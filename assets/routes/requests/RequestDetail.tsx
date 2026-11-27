@@ -24,7 +24,7 @@ import type { RequestDetailData } from './requestData';
 
 /**
  * The layout of a GitHub issue. A closed review gives an empty `allowedActions`, which hides the action bar, the plan
- * toggle, and the reply box.
+ * toggle, and the reply box. A closed review also hides the next-step line.
  */
 export function RequestDetail() {
     const request = useLoaderData<RequestDetailData>();
@@ -96,9 +96,11 @@ function Conversation({ request, caller }: { request: ReviewRequest; caller: Act
                     showHeader={false}
                     detail
                     beforeReply={
-                        <p className={'user' === request.awaiting ? `${styles.nextStep} ${styles.yourTurn}` : styles.nextStep} data-testid="next-step" data-awaiting={request.awaiting}>
-                            {requestStage(request)}
-                        </p>
+                        'open' === request.reviewState && (
+                            <p className={'user' === request.awaiting ? `${styles.nextStep} ${styles.yourTurn}` : styles.nextStep} data-testid="next-step" data-awaiting={request.awaiting}>
+                                {requestStage(request)}
+                            </p>
+                        )
                     }
                 />
             </section>

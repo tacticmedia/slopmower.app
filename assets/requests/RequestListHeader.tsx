@@ -60,7 +60,7 @@ export function RequestListHeader({ byAwaiting, commentable }: Props) {
                 <Link as={RouterLink} to={{ search: changedSearch(searchParams, { awaiting: 'none' }).toString() }} aria-current={filters.closed ? 'true' : undefined} className={styles.state}>
                     <CheckIcon /> Closed <CounterLabel>{byAwaiting.none}</CounterLabel>
                 </Link>
-                {!filters.closed && (
+                {commentable && !filters.closed && (
                     <Button size="small" variant="invisible" aria-pressed={filters.waitingForYou} className={styles.toggle} onClick={() => change({ awaiting: filters.waitingForYou ? null : 'user' })}>
                         Waiting for you
                     </Button>

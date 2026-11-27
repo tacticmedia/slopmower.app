@@ -41,6 +41,13 @@ describe('ThreadViewTest', () => {
         expect(threadView(FIXTURE).proposalPending).toBe(true);
     });
 
+    it('The pending proposal of a closed review is not approved and waits for nobody', () => {
+        const closed: ReviewRequest = { ...FIXTURE, reviewState: 'closed', allowedActions: [] };
+
+        expect(proposalStates(closed)).toEqual(['not_approved']);
+        expect(threadView(closed).proposalPending).toBe(false);
+    });
+
     it('An approved proposal of a reopened request stays approved', () => {
         const reopened = request(['request.proposal_approved', 'request.ready_for_review', 'request.reopened'], null);
 

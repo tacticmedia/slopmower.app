@@ -76,7 +76,7 @@ export function RequestList() {
                 ) : (
                     <ul className={styles.list} aria-label="Requests" data-testid="request-list">
                         {items.map((request) => (
-                            <RequestRow key={request.id} request={request} />
+                            <RequestRow key={request.id} request={request} reviewOpen={commentable} />
                         ))}
                     </ul>
                 )}

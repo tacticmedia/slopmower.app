@@ -89,8 +89,13 @@ describe('RequestStageTest', () => {
     });
 
     it('After the work, the plan shows the proposal state or No plan, never the requirement', () => {
-        expect(planState({ status: 'ready_for_review', requireApproval: true, proposal: { ...PENDING, state: 'approved' } })).toBe('Approved');
-        expect(planState({ status: 'verified', requireApproval: true, proposal: null })).toBe('No plan');
-        expect(planState({ status: 'in_progress', requireApproval: true, proposal: null })).toBe('Required before code changes');
+        expect(planState({ status: 'ready_for_review', requireApproval: true, proposal: { ...PENDING, state: 'approved' }, reviewState: 'open' })).toBe('Approved');
+        expect(planState({ status: 'verified', requireApproval: true, proposal: null, reviewState: 'open' })).toBe('No plan');
+        expect(planState({ status: 'in_progress', requireApproval: true, proposal: null, reviewState: 'open' })).toBe('Required before code changes');
+    });
+
+    it('A pending plan waits for the approval only while the review is open', () => {
+        expect(planState({ status: 'in_progress', requireApproval: true, proposal: PENDING, reviewState: 'open' })).toBe('Waiting for your approval');
+        expect(planState({ status: 'in_progress', requireApproval: true, proposal: PENDING, reviewState: 'closed' })).toBe('Not approved');
     });
 });

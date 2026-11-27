@@ -11,8 +11,8 @@ export type ProposalView = {
     eventId: Ulid;
     seq: EventSeq;
     diff: UnifiedDiff | null;
-    /** First match: the state of the current proposal, the decision before the next proposal, `superseded`, `withdrawn`. */
-    state: ProposalState | 'superseded' | 'withdrawn';
+    /** First match: `not_approved` for the pending proposal of a closed review, the state of the current proposal, the decision before the next proposal, `superseded`, `withdrawn`. */
+    state: ProposalState | 'not_approved' | 'superseded' | 'withdrawn';
 };
 
 /** A thread entry with a body, a diff, or a pull request, or an entry of {@link BODILESS_TYPES}. */
@@ -48,7 +48,7 @@ export type ThreadView = {
     replyable: boolean;
     /** The caller may approve the pending proposal. */
     decidable: boolean;
-    /** A proposal is pending, and the turn is the user's. */
+    /** A proposal of an open review is pending, and the turn is the user's. */
     proposalPending: boolean;
     /** Null for a request of the user. */
     suggestion: SuggestionState | null;
@@ -69,6 +69,8 @@ const BODILESS_TYPES: readonly ThreadEntryType[] = ['request.proposal_approved',
  */
 export function threadView(request: RequestThread): ThreadView {
     const range = request.anchor?.range ?? null;
+    // A reply is allowed in each request status of an open review, and no action in a closed one (AllowedActions).
+    const reviewOpen = request.allowedActions.includes('reply');
     const comments: CommentView[] = [];
 
     for (const [index, entry] of request.thread.entries()) {
@@ -85,7 +87,7 @@ export function threadView(request: RequestThread): ThreadView {
                 question: entry.question,
                 questions: entry.questions,
                 pending: false,
-                proposal: 'request.proposed' === entry.type ? proposalView(entry, request.thread.slice(index + 1), request.proposal) : null,
+                proposal: 'request.proposed' === entry.type ? proposalView(entry, request.thread.slice(index + 1), request.proposal, reviewOpen) : null,
             });
         }
     }
@@ -99,9 +101,9 @@ export function threadView(request: RequestThread): ThreadView {
         range: null === range ? null : { start: range.startLine, end: range.endLine },
         symbol: request.anchor?.symbol?.fqn ?? null,
         comments,
-        replyable: request.allowedActions.includes('reply'),
+        replyable: reviewOpen,
         decidable: request.allowedActions.includes('approve_proposal'),
-        proposalPending: 'pending' === request.proposal?.state && 'user' === request.awaiting,
+        proposalPending: reviewOpen && 'pending' === request.proposal?.state && 'user' === request.awaiting,
         suggestion: request.suggestion,
         suggestionButtons: suggestionButtons(request.allowedActions),
         carriedFrom: request.carriedFrom,
@@ -127,10 +129,10 @@ function withdrawnQuestions(thread: readonly ThreadEntry[]): ThreadView['withdra
     return asked.filter(({ actor }, index) => 'agent' === actor.kind && 'agent' === asked[index + 1]?.actor.kind).map(({ eventId, questions }) => ({ key: eventId, questions }));
 }
 
-function proposalView(entry: ThreadEntry, laterEntries: readonly ThreadEntry[], current: Proposal | null): ProposalView {
+function proposalView(entry: ThreadEntry, laterEntries: readonly ThreadEntry[], current: Proposal | null, reviewOpen: boolean): ProposalView {
     const state = current?.eventId === entry.eventId ? current.state : laterState(laterEntries);
 
-    return { eventId: entry.eventId, seq: entry.seq, diff: entry.diff, state };
+    return { eventId: entry.eventId, seq: entry.seq, diff: entry.diff, state: 'pending' === state && !reviewOpen ? 'not_approved' : state };
 }
 
 /**

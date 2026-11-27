@@ -17,8 +17,10 @@ function plural(count: number, noun: string): string {
     return `${count} ${noun}${1 === count ? '' : 's'}`;
 }
 
-/** One request of the list, like an issue row of GitHub. */
-export function RequestRow({ request }: { request: RequestSummary }) {
+/** One request of the list, like an issue row of GitHub. In a closed review, no request waits for the user. */
+export function RequestRow({ request, reviewOpen }: { request: RequestSummary; reviewOpen: boolean }) {
+    const waiting = reviewOpen && 'user' === request.awaiting;
+
     return (
         <li className={styles.row} data-testid="request-row" data-request-id={request.id}>
             <span className={styles.icon}>
@@ -31,8 +33,8 @@ export function RequestRow({ request }: { request: RequestSummary }) {
                     </Link>
                     <span className={styles.labels}>
                         <RequestTypeLabel type={request.type} />
-                        <WaitingForYouLabel waiting={'user' === request.awaiting} />
-                        <PlanToApproveLabel pending={'pending' === request.proposal?.state && 'user' === request.awaiting} />
+                        <WaitingForYouLabel waiting={waiting} />
+                        <PlanToApproveLabel pending={waiting && 'pending' === request.proposal?.state} />
                         <SuggestionLabel pending={'pending' === request.suggestion} />
                         <OutdatedLabel outdated={request.outdated} />
                     </span>

@@ -56,6 +56,7 @@ The **Plan** section shows one of these values:
 | Required before code changes | You asked for a plan, and the agent has not proposed one. |
 | Not required | You did not ask for a plan. |
 | Waiting for your approval | The agent proposed a plan. Approve it, or reply to ask for changes. |
+| Not approved | The review closed before you approved the plan. |
 | Approved | You approved the plan. |
 | Changes requested | An older plan that you sent back. The agent proposes again. |
 | No plan | The work is finished, and the request has no plan. |
@@ -168,4 +169,4 @@ A copy shows **Carried from the source request**, a link to the request in the o
 
 When you are finished, click **Review actions** in the review header, then **Close review**. You can add a note. If you have drafts, Slopmower warns you, because closing deletes them.
 
-A closed review is read-only. Nobody can comment, change a status, or link commits. The agent gets `review_closed` and stops. Closed reviews are hidden from the lists. Select **Show closed** to see them. While a repository has no open review, click **Show closed reviews** on its page. A closed review cannot be opened again. Start a new review instead.
+A closed review is read-only. Nobody can comment, change a status, or link commits. The agent gets `review_closed` and stops. No request waits for you: a request shows no next step, the list shows no **Waiting for you** and no **Plan to approve**, and a plan that waited for your approval shows **Not approved**. Closed reviews are hidden from the lists. Select **Show closed** to see them. While a repository has no open review, click **Show closed reviews** on its page. A closed review cannot be opened again. Start a new review instead.

@@ -61,9 +61,9 @@ const PROPOSAL_TEXT: Record<ProposalState, string> = {
 /**
  * The Plan value of the sidebar. After the work, `requireApproval` no longer counts.
  */
-export function planState({ status, requireApproval, proposal }: Pick<ReviewRequest, 'status' | 'requireApproval' | 'proposal'>): string {
+export function planState({ status, requireApproval, proposal, reviewState }: Pick<ReviewRequest, 'status' | 'requireApproval' | 'proposal' | 'reviewState'>): string {
     if (null !== proposal) {
-        return PROPOSAL_TEXT[proposal.state];
+        return 'pending' === proposal.state && 'closed' === reviewState ? 'Not approved' : PROPOSAL_TEXT[proposal.state];
     }
     if ('ready_for_review' === status || 'verified' === status || 'wont_do' === status) {
         return 'No plan';

@@ -17,6 +17,7 @@ const STATE_LABELS: Record<ProposalView['state'], { text: string; variant: 'atte
     pending: { text: 'Waiting for approval', variant: 'attention' },
     approved: { text: 'Approved', variant: 'success' },
     rejected: { text: 'Changes requested', variant: 'danger' },
+    not_approved: { text: 'Not approved', variant: 'secondary' },
     superseded: { text: 'Superseded', variant: 'secondary' },
     withdrawn: { text: 'Withdrawn', variant: 'secondary' },
 };
