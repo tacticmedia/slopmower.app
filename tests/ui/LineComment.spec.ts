@@ -1,6 +1,7 @@
 import { CODE_HOST, commentAndSubmit, commentBoxButton, dragFromPlus, focusedCommentBoxBelow, openFile, waitForHighlighting, waitForSavedThread } from './support/codeView';
 import { FakeReview } from './support/fakeReview';
 import { SMALL_FILE } from './support/files';
+import { apiError } from './support/mockApi';
 import { expect, test } from './support/test';
 
 test.describe('LineComment', () => {
@@ -29,7 +30,7 @@ test.describe('LineComment', () => {
         await waitForHighlighting(page, 9);
         await dragFromPlus(page, 5, 9);
         const textarea = await focusedCommentBoxBelow(page, 9);
-        review.close();
+        api.on('POST', '/api/v1/reviews/:reviewId/drafts', () => apiError(500, 'internal_error', 'An unexpected error occurred.'));
 
         await textarea.fill('Too late.');
         await commentBoxButton(page, 'Add comment').click();

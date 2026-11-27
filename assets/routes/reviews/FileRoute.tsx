@@ -66,7 +66,8 @@ export function FileRoute() {
     const writable = commentable && !blameMode;
     const fileThreads = useMemo(() => comments.threads.filter((thread) => null === thread.range), [comments.threads]);
     const filePendingDrafts = useMemo(() => comments.drafts.filter((draft) => null === draft.range), [comments.drafts]);
-    const fileComposer = null !== comments.composer && null === comments.composer.range ? comments.composer : null;
+    // A live close keeps the composer state; the notice of the closed review shows its text.
+    const fileComposer = commentable && null !== comments.composer && null === comments.composer.range ? comments.composer : null;
     const [wrap, setWrap] = usePreference('wrap');
     // V14 resolves names in PHP files only.
     const navigable = 'php' === content.language && null !== text && !browserOnly;
@@ -269,8 +270,9 @@ type CodeProps = {
 const draftLine = (draft: DraftView): number | null => (null === draft.range ? null : bottomLine(draft.range));
 
 function Code({ content, text, selection, comments, caller, onComment, onNavigate, overflow, onTopLineChange, blame, highlight }: CodeProps) {
-    const { composer, threads, drafts, submit, cancel } = comments;
+    const { threads, drafts, submit, cancel } = comments;
     const commentable = null !== onComment;
+    const composer = commentable ? comments.composer : null;
     const composerLine = null !== composer && null !== composer.range ? bottomLine(composer.range) : null;
     const lines = useMemo(() => threadsByLine(threads, (thread) => (null === thread.range ? null : bottomLine(thread.range)), composerLine), [threads, composerLine]);
     const draftLines = useMemo(() => threadsByLine(drafts, draftLine, null), [drafts]);

@@ -307,6 +307,40 @@ test.describe('CommentDrafts', () => {
         expect(await storedDraftKeys(page)).toEqual([]);
     });
 
+    for (const { box, open, notice } of [
+        { box: 'line', open: (page: Page) => commentOnLine(page, 5), notice: 'The review closed before you added this comment on line 5.' },
+        { box: 'file', open: (page: Page) => page.getByRole('button', { name: 'Comment on file', exact: true }).click(), notice: 'The review closed before you added this comment on the file.' },
+    ]) {
+        test(`After a live close of the review, the open ${box} comment box hides, and its text shows once, in the notice`, async ({ page, api, live }) => {
+            const review = new FakeReview(api);
+            await openFile(page, review, SMALL_FILE);
+            await open(page);
+            await page.locator(COMPOSER).fill('Rename the variable.');
+            await expect(page.locator('[data-live="connected"]')).toBeAttached();
+            review.close();
+            await live.push({ type: 'index', reviewId: review.id });
+
+            await expect(page.locator('[data-testid="review-closed"]')).toBeVisible();
+            await expect(page.locator(COMPOSER)).toHaveCount(0);
+            await expect(page.getByRole('region', { name: notice }).locator('p')).toHaveText('Rename the variable.');
+            await expect(page.getByText('Rename the variable.')).toHaveCount(1);
+        });
+    }
+
+    test('A comment sent into a review that closed unseen shows the closed banner and the notice, not the comment box', async ({ page, api }) => {
+        const review = new FakeReview(api);
+        await openFile(page, review, SMALL_FILE);
+        await page.getByRole('button', { name: 'Comment on file', exact: true }).click();
+        await page.locator(COMPOSER).fill('Too late.');
+        review.close();
+
+        await commentBoxButton(page, 'Add comment').click();
+
+        await expect(page.locator('[data-testid="review-closed"]')).toBeVisible();
+        await expect(page.locator(COMPOSER)).toHaveCount(0);
+        await expect(page.getByRole('region', { name: 'The review closed before you added this comment on the file.' }).locator('p')).toHaveText('Too late.');
+    });
+
     test('Sign-out removes the stored text', async ({ page, api }) => {
         const review = new FakeReview(api);
         const request = review.seedGeneral('Wrap long lines.');

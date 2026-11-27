@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { CODE_HOST, commentAndSubmit, commentBoxButton, COMPOSER, FILE_THREADS, lineNumber, openFile, waitForHighlighting, waitForSavedDraft, waitForSavedThread } from './support/codeView';
 import { FakeReview } from './support/fakeReview';
 import { BINARY_FILE, SMALL_FILE } from './support/files';
+import { apiError } from './support/mockApi';
 import { expect, test } from './support/test';
 
 const REQUESTS = '/api/v1/reviews/:reviewId/requests';
@@ -73,7 +74,7 @@ test.describe('FileComment', () => {
         await page.getByRole('button', { name: 'Comment on file' }).click();
         const composer = page.locator(`${FILE_THREADS} ${COMPOSER}`);
         await expect(composer).toBeVisible();
-        review.close();
+        api.on('POST', DRAFTS, () => apiError(500, 'internal_error', 'An unexpected error occurred.'));
 
         await composer.fill('Too late.');
         await commentBoxButton(page, 'Add comment').click();
