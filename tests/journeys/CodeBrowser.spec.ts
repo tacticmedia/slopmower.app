@@ -59,6 +59,12 @@ test.describe('CodeBrowser', () => {
         await waitForHighlighting(page, 23);
         await captureScreen('File with line, range, and symbol threads', page.locator('[slot="annotation-17"] [data-testid="thread"]'));
 
+        await openFile(page, review, SYMBOL_FILE, '#L14-L16');
+        await waitForHighlighting(page, 16);
+        await page.getByRole('button', { name: 'Line 14 options' }).click();
+        await captureScreen('Line options of a selected range', page.getByRole('menuitem', { name: 'Copy permalink' }));
+        await page.keyboard.press('Escape');
+
         await page.getByRole('button', { name: 'Comment on file', exact: true }).click();
         await captureScreen('Comment box with a title field', page.locator('[data-testid="file-threads"] form[data-testid="comment-box"]'));
         await page.keyboard.press('Escape');

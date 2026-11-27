@@ -1,0 +1,19 @@
+/* As high as one row of the code view, and as wide as the left padding of the line number. */
+.options {
+    --control-small-size: var(--base-size-20);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--base-size-4);
+}
+
+.options .button {
+    width: var(--base-size-16);
+    padding: 0;
+}
+
+.hint {
+    padding-inline: var(--base-size-4);
+    background-color: var(--bgColor-default);
+    color: var(--fgColor-danger);
+    font-size: var(--text-body-size-small);
+}

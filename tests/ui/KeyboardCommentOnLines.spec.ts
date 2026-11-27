@@ -60,13 +60,24 @@ function afterNextRender(page: Page): Promise<void> {
     return page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 }
 
-/** Tabs from "Download raw file", the last control before the code, to `plus`, and waits for the render of the scroll that the focus causes. */
-async function tabFromHeaderTo(page: Page, plus: Locator): Promise<void> {
+/** Tabs from "Download raw file", the last control before the code, to "Line N options" of the selection. */
+async function tabFromHeaderToLineOptions(page: Page): Promise<void> {
     await tabToButton(page, 'Copy path');
     await tabUntil(page, () => page.evaluate(() => document.activeElement?.hasAttribute('download') ?? false), '"Download raw file"');
     await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: /^Line \d+ options$/ })).toBeFocused();
+}
+
+/** Tabs from "Line N options" to `plus`, and waits for the render of the scroll that the focus causes. */
+async function tabToPlus(page: Page, plus: Locator): Promise<void> {
+    await page.keyboard.press('Tab');
     await afterNextRender(page);
     await expect(plus).toBeFocused();
+}
+
+async function tabFromHeaderTo(page: Page, plus: Locator): Promise<void> {
+    await tabFromHeaderToLineOptions(page);
+    await tabToPlus(page, plus);
 }
 
 /** Decision D31. Every step uses the keyboard, none uses the mouse. */
@@ -128,10 +139,11 @@ test.describe('KeyboardCommentOnLines', () => {
 
     test('The gutter + outside the visible code keeps the focus that Tab gives it, and Space opens the comment box', async ({ page, api }) => {
         const plus = await openWithPlusOnLine100(page, new FakeReview(api));
+        await tabFromHeaderToLineOptions(page);
         await page.keyboard.press('PageDown');
         await expect.poll(() => outsideVisibleCode(plus), 'The row of line 100 stays rendered above the visible code.').toBe(true);
 
-        await tabFromHeaderTo(page, plus);
+        await tabToPlus(page, plus);
         await page.keyboard.press('Space');
 
         await focusedCommentBoxBelow(page, 100);

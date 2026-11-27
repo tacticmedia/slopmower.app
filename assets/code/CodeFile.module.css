@@ -6,4 +6,12 @@
 .file {
     flex: 1;
     min-width: 0;
+    position: relative;
+}
+
+/* The view isolates its code, which paints over an earlier sibling without a z-index. */
+.selectionActions {
+    position: absolute;
+    z-index: 1;
+    left: 0;
 }

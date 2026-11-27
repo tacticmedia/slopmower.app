@@ -43,6 +43,8 @@ export type CodeFileProps = {
     onTopLineChange?: (line: number) => void;
     /** A column at the left of the code, for example the blame. It needs rows of one height: no annotations, no wrap. */
     beside?: (geometry: LineGeometry | null) => ReactNode;
+    /** Shown over the line number of the first line of `selection`, not while `highlight` shows. */
+    selectionActions?: (selection: LineRange) => ReactNode;
 };
 
 type FileViewOptions = FileOptions<undefined, undefined>;
@@ -106,6 +108,7 @@ const FileView = memo(function FileView({
     overflow,
     onTopLineChange,
     beside,
+    selectionActions,
 }: CodeFileProps) {
     const container = useRef<HTMLDivElement>(null);
     const rendered = useRef<{ node: HTMLElement; file: VirtualizedFile<undefined, undefined> } | null>(null);
@@ -123,6 +126,7 @@ const FileView = memo(function FileView({
     const pressedPointer = useRef<Pointer | null>(null);
     const stopDragScroll = useRef<(() => void) | null>(null);
     const [geometry, setGeometry] = useState<LineGeometry | null>(null);
+    const [selectionTopPx, setSelectionTopPx] = useState<number | null>(null);
     const commentable = null !== onComment;
     const navigable = null !== onNavigate;
     const virtualizer = useVirtualizer();
@@ -131,8 +135,29 @@ const FileView = memo(function FileView({
         commentHandler.current = onComment;
         navigateHandler.current = onNavigate;
         topLineHandler.current = onTopLineChange;
+    }, [onComment, onNavigate, onTopLineChange]);
+
+    const placeSelectionActions = useCallback((range: LineRange | null) => {
+        const current = rendered.current;
+        setSelectionTopPx(null === range || null === current ? null : lineTopPx(current.node, current.file, range.start));
+    }, []);
+
+    useLayoutEffect(() => {
         latestSelection.current = selection;
-    }, [onComment, onNavigate, onTopLineChange, selection]);
+        placeSelectionActions(selection);
+    }, [selection, placeSelectionActions]);
+
+    // Wrapped lines and resized threads move the rows, also without a render of the view.
+    useEffect(() => {
+        const element = container.current;
+        if (null === element) {
+            return;
+        }
+        const resizes = new ResizeObserver(() => placeSelectionActions(latestSelection.current));
+        resizes.observe(element);
+
+        return () => resizes.disconnect();
+    }, [placeSelectionActions]);
 
     useEffect(() => {
         let frame = 0;
@@ -335,6 +360,12 @@ const FileView = memo(function FileView({
         <div ref={container} className={undefined === beside ? undefined : styles.withBeside}>
             {beside?.(geometry)}
             <StickyScrollbar view={rendered} onViewRender={followScrollbar} className={styles.file}>
+                {/* Before the code: Tab reaches the actions of the first line before the "+" of the last line. */}
+                {undefined !== selectionActions && null !== selection && null === highlight && null !== selectionTopPx && (
+                    <div className={styles.selectionActions} style={{ top: selectionTopPx }}>
+                        {selectionActions(selection)}
+                    </div>
+                )}
                 <File file={file} lineAnnotations={lineAnnotations} selectedLines={selectedLines} options={options} renderAnnotation={renderSlot} />
             </StickyScrollbar>
         </div>
@@ -367,6 +398,19 @@ function scrollToRange(node: HTMLElement, file: VirtualizedFile<undefined, undef
     const fileTop = node.getBoundingClientRect().top + window.scrollY;
 
     return scrollWindowTo(centredScrollTop({ top: fileTop + start.top, bottom: fileTop + end.top + end.height }, headerPx, window.innerHeight), first instanceof HTMLElement);
+}
+
+/**
+ * From the top of the view. The line heights of the view lag behind its rows, so a rendered row gives the position.
+ */
+function lineTopPx(node: HTMLElement, file: VirtualizedFile<undefined, undefined>, line: number): number | null {
+    const row = node.shadowRoot?.querySelector(`[data-line="${line}"]`);
+    if (row instanceof HTMLElement) {
+        return row.getBoundingClientRect().top - node.getBoundingClientRect().top;
+    }
+    const position = file.getLinePosition(line);
+
+    return undefined === position || 0 === position.height ? null : position.top;
 }
 
 /**

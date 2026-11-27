@@ -1,6 +1,6 @@
 import { CheckIcon, DownloadIcon } from '@primer/octicons-react';
 import { Button, ButtonGroup, IconButton, SegmentedControl, Spinner } from '@primer/react';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLoaderData, useLocation, useNavigate, useRouteLoaderData } from 'react-router';
 import type { Actor } from '../../api/types/actor';
 import type { Blame } from '../../api/types/blame';
@@ -28,6 +28,7 @@ import { FileHeader } from '../../review/FileHeader';
 import { blameHref, fileHref } from '../../review/fileHref';
 import { FilePlaceholder } from '../../review/FilePlaceholder';
 import { GoToDeclaration } from '../../review/GoToDeclaration';
+import { LineOptions } from '../../review/LineOptions';
 import { formatSize } from '../../layout/byteSize';
 import { ScopeLines } from '../../review/ScopeLines';
 import { SymbolsMenu } from '../../review/SymbolsMenu';
@@ -116,6 +117,8 @@ export function FileRoute() {
     }, [writable, review.id, content.path, content.lineCount, open, commentOnLines]);
 
     const lines = useMemo(() => (null === text ? [] : text.split('\n')), [text]);
+    const viewHref = blameMode ? blameHref(review.id, content.path) : fileHref(review.id, content.path);
+    const lineOptions = useCallback((range: LineRange) => <LineOptions range={range} lines={lines} viewHref={viewHref} />, [lines, viewHref]);
     // Kept per path, so the scopes of the previous file never show.
     const [scopes, setScopes] = useState<{ path: string; symbols: readonly CodeSymbol[] }>({ path: content.path, symbols: [] });
     // A ref, so FileRoute renders again only when the scopes change, not with each line that scrolls by.
@@ -198,6 +201,7 @@ export function FileRoute() {
                         onTopLineChange={followTopLine}
                         blame={blame}
                         highlight={draftHighlight?.range ?? null}
+                        lineOptions={lineOptions}
                     />
                 </DraftLinesContext>
             )}
@@ -265,11 +269,12 @@ type CodeProps = {
     blame: Blame | null;
     /** Shown instead of the selection. */
     highlight: LineRange | null;
+    lineOptions(range: LineRange): ReactNode;
 };
 
 const draftLine = (draft: DraftView): number | null => (null === draft.range ? null : bottomLine(draft.range));
 
-function Code({ content, text, selection, comments, caller, onComment, onNavigate, overflow, onTopLineChange, blame, highlight }: CodeProps) {
+function Code({ content, text, selection, comments, caller, onComment, onNavigate, overflow, onTopLineChange, blame, highlight, lineOptions }: CodeProps) {
     const { threads, drafts, submit, cancel } = comments;
     const commentable = null !== onComment;
     const composer = commentable ? comments.composer : null;
@@ -324,6 +329,7 @@ function Code({ content, text, selection, comments, caller, onComment, onNavigat
                     overflow={overflow}
                     onTopLineChange={onTopLineChange}
                     beside={null === blame ? undefined : beside}
+                    selectionActions={lineOptions}
                 />
             </Suspense>
         </div>
