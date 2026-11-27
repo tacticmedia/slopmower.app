@@ -15,6 +15,7 @@ use App\Domain\Git\RepoPath;
 use App\Domain\Repository\CodeAccess;
 use App\Entity\Review;
 use App\Index\BlobSymbols;
+use App\Index\FileLanguage;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -29,7 +30,8 @@ final class SymbolController extends AbstractController
 {
     /**
      * docs/specs/README.md section 6. Increase it when the SymbolList representation changes, also for a changed
-     * grammar or query of the symbols service.
+     * grammar or query of the symbols service. The ETag holds the `language` of the file, so a change of
+     * {@see FileLanguage} needs no increase.
      */
     private const string ETAG_VERSION = 'v5';
 
@@ -51,7 +53,8 @@ final class SymbolController extends AbstractController
             throw new RepositoryUnavailable($review->getRepository()->getId(), RepositoryUnavailableReason::CodeInBrowser);
         }
 
-        $headers = ['ETag' => 'W/"'.self::ETAG_VERSION."-{$entry->objectId}\"", 'Cache-Control' => 'private, no-cache', 'Vary' => 'Authorization, Cookie'];
+        $language = FileLanguage::of($path) ?? 'none';
+        $headers = ['ETag' => 'W/"'.self::ETAG_VERSION."-{$language}-{$entry->objectId}\"", 'Cache-Control' => 'private, no-cache', 'Vary' => 'Authorization, Cookie'];
         $notModified = new Response(null, Response::HTTP_OK, $headers);
 
         if ($notModified->isNotModified($request)) {

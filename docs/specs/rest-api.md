@@ -641,7 +641,7 @@ Vary: Authorization, Cookie
 
 - **Request:** `GET /api/v1/reviews/{reviewId}/symbols?path=`
 - **Authentication:** S, B
-- **Success:** 200 [`SymbolList`](schemas/lists.schema.json), or 304. The ETag is `W/"v5-<blobSha>"`, see [README section 6](README.md#6-caching-and-etags).
+- **Success:** 200 [`SymbolList`](schemas/lists.schema.json), or 304. The ETag is `W/"v5-<language>-<blobSha>"`, see [README section 6](README.md#6-caching-and-etags).
 - **Errors:** as [V7](#v7-get-file-metadata), and 409 `repository_unavailable` with the reason `code_in_browser` for `browser`. The browser then parses the file itself.
 
 Rules:

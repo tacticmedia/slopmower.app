@@ -8,8 +8,8 @@ use App\Domain\Git\RepoPath;
 
 /**
  * The V7 `language`: an open set of highlighting language names, chosen by file name, case-insensitively. V9 uses it to
- * pick a {@see SymbolExtractor}. A new entry changes V7, so it increases the V7 ETag version of docs/specs/README.md
- * section 6.
+ * pick a {@see SymbolExtractor}. The V7 and V9 ETags hold the language (docs/specs/README.md section 6), so a new entry
+ * needs no ETag version increase.
  */
 final class FileLanguage
 {

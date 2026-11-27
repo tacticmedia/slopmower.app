@@ -24,6 +24,7 @@ use App\Git\CodeReader;
 use App\Git\ObjectType;
 use App\Git\TreeEntry;
 use App\Http\Cursor;
+use App\Index\FileLanguage;
 use DiceBear\Avatar;
 use DiceBear\Style;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -42,8 +43,8 @@ use Symfony\Component\Routing\Attribute\Route;
 final class CodeController extends AbstractController
 {
     /**
-     * docs/specs/README.md section 6. Increase it when the FileContent representation changes, also for a new
-     * `language` of a file name.
+     * docs/specs/README.md section 6. Increase it when the FileContent representation changes. The ETag holds the
+     * `language` of the file, so a change of {@see FileLanguage} needs no increase.
      */
     private const string FILE_ETAG_VERSION = 'v2';
 
@@ -118,7 +119,8 @@ final class CodeController extends AbstractController
         $entry = $this->files->entry($reader, $review, $path);
         // The body of Browser only differs.
         $browser = CodeAccess::Browser === $review->getRepository()->getCodeAccess() ? '-browser' : '';
-        $headers = ['ETag' => 'W/"'.self::FILE_ETAG_VERSION."{$browser}-{$entry->objectId}\""] + self::FILE_CACHE_HEADERS;
+        $language = FileLanguage::of($path) ?? 'none';
+        $headers = ['ETag' => 'W/"'.self::FILE_ETAG_VERSION."-{$language}{$browser}-{$entry->objectId}\""] + self::FILE_CACHE_HEADERS;
         $notModified = new Response(null, Response::HTTP_OK, $headers);
 
         return $notModified->isNotModified($request) ? $notModified : $this->json($this->files->get($reader, $review, $entry), Response::HTTP_OK, $headers);
