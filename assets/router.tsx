@@ -33,7 +33,14 @@ const routes: RouteObject[] = [
     {
         id: 'root',
         path: '/',
-        loader: ({ request }: LoaderFunctionArgs): Promise<Me> => apiGet<Me>('/api/v1/me', request.signal),
+        loader: ({ request, url }: LoaderFunctionArgs): Promise<Me> => {
+            // A first load of `/` redirects before A1. A navigation to `/` in the app skips this loader, so the index route redirects it.
+            if ('/' === url.pathname) {
+                throw redirect('/repositories');
+            }
+
+            return apiGet<Me>('/api/v1/me', request.signal);
+        },
         shouldRevalidate: shouldRevalidateRoot,
         element: <RootLayout />,
         errorElement: <RouteError />,

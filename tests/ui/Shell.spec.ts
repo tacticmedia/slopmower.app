@@ -30,6 +30,25 @@ test.describe('Shell', () => {
         await expect(page.locator(`header ${CURRENT_USER}`)).toHaveText('jan');
     });
 
+    test('A first load of / opens the repository list and reads the caller once', async ({ page, api }) => {
+        await openShell(page, api);
+
+        await expect(page).toHaveURL('/repositories');
+        expect(api.callsTo('GET', '/api/v1/me')).toHaveLength(1);
+    });
+
+    test('The brand link on the project list opens the repository list', async ({ page, api }) => {
+        new FakeIssues(api);
+        new FakeRepositories(api);
+        await page.goto('/projects');
+        await expect(page.locator(CURRENT_USER)).toHaveText('jan');
+
+        await page.getByRole('link', { name: 'Slopmower', exact: true }).click();
+
+        await expect(page).toHaveURL('/repositories');
+        await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome to Slopmower');
+    });
+
     test('At 320, 360, and 390 px the header does not scroll, and Sign out is inside the window', async ({ page, api }) => {
         const caller = me();
         api.me = { ...caller, user: { ...caller.user, avatarUrl: 'https://avatars.githubusercontent.com/u/1?v=4' } };
