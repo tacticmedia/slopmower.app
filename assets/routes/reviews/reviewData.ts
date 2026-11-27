@@ -17,6 +17,27 @@ export type ReviewData = {
     viewedPaths: string[];
 };
 
+/** The session draft keys of the review-wide text fields (D109): the form writes them, a closed review shows them. */
+export function newRequestDraftKey(reviewId: string): string {
+    return `review:${reviewId}:new-request`;
+}
+
+export function feedbackSummaryDraftKey(reviewId: string): string {
+    return `review:${reviewId}:feedback-summary`;
+}
+
+export function closeNoteDraftKey(reviewId: string): string {
+    return `review:${reviewId}:close-note`;
+}
+
+export function pendingCommentEditKeyPrefix(reviewId: string): string {
+    return `review:${reviewId}:draft:`;
+}
+
+export function pendingCommentEditKey(reviewId: string, draftId: string): string {
+    return `${pendingCommentEditKeyPrefix(reviewId)}${draftId}:edit`;
+}
+
 export async function reviewLoader({ request, params }: LoaderFunctionArgs): Promise<ReviewData> {
     const review = `/api/v1/reviews/${encodedRouteParam(params, 'reviewId')}`;
     const [loaded, drafts, viewed] = await Promise.all([

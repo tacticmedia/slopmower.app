@@ -6,6 +6,7 @@ import type { Delivery } from '../api/types/common';
 import { ActionErrorMessage } from '../layout/ActionErrorMessage';
 import { removeSessionDraft, useSessionDraft } from '../layout/useSessionDraft';
 import { useSubmitOnce } from '../layout/useSubmitOnce';
+import { feedbackSummaryDraftKey } from '../routes/reviews/reviewData';
 import styles from './SubmitFeedbackOverlay.module.css';
 
 const WORKSPACE_OPTIONS = [
@@ -40,7 +41,7 @@ export function SubmitFeedbackOverlay({ reviewId, draftCount, delivery, pullRequ
     const submitOnce = useSubmitOnce(submission.submit);
     const summary = useRef<HTMLTextAreaElement>(null);
     const busy = 'idle' !== submission.state;
-    const draftKey = `review:${reviewId}:feedback-summary`;
+    const draftKey = feedbackSummaryDraftKey(reviewId);
     const [summaryText, setSummaryText, revertSummary] = useSessionDraft(draftKey);
     const close = (): void => {
         if (!busy) {

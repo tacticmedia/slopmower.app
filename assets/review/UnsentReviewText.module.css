@@ -1,0 +1,10 @@
+.unsent {
+    display: flex;
+    flex-direction: column;
+    gap: var(--base-size-8);
+}
+
+/* No notice has typed text. */
+.unsent:empty {
+    display: none;
+}

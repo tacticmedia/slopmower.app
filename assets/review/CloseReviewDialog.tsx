@@ -5,6 +5,7 @@ import type { ActionResult } from '../api/actionResult';
 import { ActionErrorMessage } from '../layout/ActionErrorMessage';
 import { removeSessionDraft, useSessionDraft } from '../layout/useSessionDraft';
 import { useSubmitOnce } from '../layout/useSubmitOnce';
+import { closeNoteDraftKey } from '../routes/reviews/reviewData';
 import styles from './CloseReviewDialog.module.css';
 
 type Props = {
@@ -24,7 +25,7 @@ export function CloseReviewDialog({ reviewId, draftCount, returnFocusRef, onClos
     const note = useRef<HTMLTextAreaElement>(null);
     const formId = useId();
     const busy = 'idle' !== close.state;
-    const draftKey = `review:${reviewId}:close-note`;
+    const draftKey = closeNoteDraftKey(reviewId);
     const [noteText, setNoteText] = useSessionDraft(draftKey);
     const closeUnlessBusy = (): void => {
         if (!busy) {

@@ -16,8 +16,10 @@ import { CommentBox, type CommentText } from '../../comments/CommentBox';
 import { CommentOnLinesForm } from '../../comments/CommentOnLinesForm';
 import { type DraftLines, DraftLinesContext } from '../../comments/draftLines';
 import { type DraftView, fileDraftViews } from '../../comments/draftView';
+import { UnsentDraft } from '../../comments/Questions';
 import { ThreadList } from '../../comments/ThreadList';
-import { type Composer, storedComposerRange, useFileComments } from '../../comments/useFileComments';
+import { linesText } from '../../comments/threadView';
+import { type Composer, storedComposerRange, storedComposers, useFileComments } from '../../comments/useFileComments';
 import { CopyButton } from '../../layout/CopyButton';
 import { usePreference } from '../../layout/usePreference';
 import { BlameColumn } from '../../review/BlameColumn';
@@ -169,6 +171,7 @@ export function FileRoute() {
                     Ignoring revisions in <code>.git-blame-ignore-revs</code>.
                 </p>
             )}
+            {!commentable && !blameMode && <UnsentComposers key={content.path} reviewId={review.id} path={content.path} />}
             {!blameMode && (fileThreads.length > 0 || filePendingDrafts.length > 0 || null !== fileComposer) && (
                 <div className={styles.fileThreads} data-testid="file-threads">
                     <ThreadList threads={fileThreads} caller={caller} drafts={filePendingDrafts} draftsEditable={commentable}>
@@ -351,6 +354,24 @@ function ComposerBox({ composer, onSubmit, onCancel }: ComposerBoxProps) {
             busy={false}
             focusOnMount
         />
+    );
+}
+
+/** The comment boxes of the file whose text the tab keeps in a closed review, read once per file (D109). */
+function UnsentComposers({ reviewId, path }: { reviewId: string; path: string }) {
+    const [composers] = useState(() => storedComposers(reviewId, path));
+
+    return (
+        <div className={styles.unsent}>
+            {composers.map(({ draftKey, range }) => (
+                <UnsentDraft
+                    key={draftKey}
+                    title={`The review closed before you added this comment on ${null === range ? 'the file' : linesText(range).toLowerCase()}.`}
+                    questions={null}
+                    draftKey={draftKey}
+                />
+            ))}
+        </div>
     );
 }
 

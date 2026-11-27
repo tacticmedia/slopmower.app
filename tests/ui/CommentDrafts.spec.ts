@@ -4,6 +4,7 @@ import { FakeReview } from './support/fakeReview';
 import { ROUND_FQN, SMALL_FILE, SYMBOL_FILE } from './support/files';
 import { apiError, redirect } from './support/mockApi';
 import { clickRequestButton, DETAIL_THREAD, openRequest } from './support/requestScreens';
+import { chooseReviewAction } from './support/reviewHeader';
 import { expect, test } from './support/test';
 
 const PENDING_DRAFTS = '[data-testid="pending-drafts"] [data-testid="draft"][data-draft-id]';
@@ -248,6 +249,61 @@ test.describe('CommentDrafts', () => {
         await page.locator('form[data-testid="submit-feedback-form"]').getByRole('button', { name: 'Submit feedback', exact: true }).click();
         await expect(page.locator(SUBMIT_FEEDBACK)).toHaveCount(0);
         expect(api.bodies('POST', '/api/v1/reviews/:reviewId/drafts/submit')).toEqual([{ summary: 'One general request.', delivery: { workspace: null, pullRequest: null } }]);
+        expect(await storedDraftKeys(page)).toEqual([]);
+    });
+
+    test('After the review closes, typed text of the review shows below the closed banner, and "Discard" removes it', async ({ page, api }) => {
+        const review = new FakeReview(api);
+        review.seedDraft({ kind: 'new_request', anchor: null, body: 'Wrap long lines.' });
+        await page.goto(`/reviews/${review.id}/requests`);
+        await page.getByRole('button', { name: 'New request', exact: true }).click();
+        await page.locator('form[aria-label="New request"] textarea').fill('Add a CSV export.');
+        const draft = page.locator(PENDING_DRAFTS);
+        await draft.getByRole('button', { name: 'Pending comment actions' }).click();
+        await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
+        await draft.locator('textarea').fill('Wrap lines at 120 characters.');
+        await page.locator(SUBMIT_FEEDBACK).click();
+        await page.locator('form[data-testid="submit-feedback-form"] textarea[name="summary"]').fill('One general request.\nNo rush.');
+        await page.reload();
+        await chooseReviewAction(page, 'Close review');
+        await page.locator('[role="dialog"] textarea[name="note"]').fill('Shipped in 2.4');
+        review.close();
+        await page.reload();
+        const newRequest = page.getByRole('region', { name: 'The review closed before you added this new request.' });
+        const edit = page.getByRole('region', { name: 'The review closed before you saved this edit of a pending comment.' });
+        const summary = page.getByRole('region', { name: 'The review closed before you submitted this feedback summary.' });
+        const closeNote = page.getByRole('region', { name: 'The review closed before you closed it with this note.' });
+
+        await expect(newRequest.locator('p')).toHaveText('Add a CSV export.');
+        await expect(edit.locator('p')).toHaveText('Wrap lines at 120 characters.');
+        await expect(summary.locator('p')).toHaveText(/^One general request\.\nNo rush\.$/, { useInnerText: true });
+        await expect(closeNote.locator('p')).toHaveText('Shipped in 2.4');
+        for (const notice of [newRequest, edit, summary, closeNote]) {
+            await notice.getByRole('button', { name: 'Discard' }).click();
+            await expect(notice).toHaveCount(0);
+        }
+        await page.reload();
+        await expect(page.locator('[data-testid="review-closed"]')).toBeVisible();
+        await expect(page.getByRole('region', { name: /^The review closed before you/ })).toHaveCount(0);
+        expect(await storedDraftKeys(page)).toEqual([]);
+    });
+
+    test('After the review closes, a typed comment of the code view shows in its file with its lines, and "Discard" removes it', async ({ page, api }) => {
+        const review = new FakeReview(api);
+        await openFile(page, review, SMALL_FILE);
+        await commentOnLine(page, 5);
+        await composerBelow(page, 5).fill('Rename the variable.');
+        review.close();
+        await page.reload();
+        const notice = page.getByRole('region', { name: 'The review closed before you added this comment on line 5.' });
+
+        await expect(notice.locator('p')).toHaveText('Rename the variable.');
+        await expect(page.locator(COMPOSER)).toHaveCount(0);
+        await notice.getByRole('button', { name: 'Discard' }).click();
+        await expect(notice).toHaveCount(0);
+        await page.reload();
+        await expect(page.locator('[data-testid="review-closed"]')).toBeVisible();
+        await expect(notice).toHaveCount(0);
         expect(await storedDraftKeys(page)).toEqual([]);
     });
 

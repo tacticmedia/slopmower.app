@@ -131,18 +131,22 @@ export function composerDraftKey(reviewId: string, path: string, range: LineRang
 
 /** The anchor of a composer whose text a reload kept: its lines, null for the file, undefined without one. */
 export function storedComposerRange(reviewId: string, path: string): LineRange | null | undefined {
+    return storedComposers(reviewId, path)[0]?.range;
+}
+
+/** The composers of the file whose text the tab keeps: the file comment first, then by start line. */
+export function storedComposers(reviewId: string, path: string): { draftKey: string; range: LineRange | null }[] {
     const prefix = composerKeyPrefix(reviewId, path);
-    // Sorted, because the order of the storage keys is not specified.
-    for (const key of sessionDraftKeys(prefix).sort()) {
-        const anchor = key.slice(prefix.length);
-        if ('file' === anchor) {
-            return null;
-        }
+    const composers: { draftKey: string; range: LineRange | null }[] = [];
+    for (const draftKey of sessionDraftKeys(prefix)) {
+        const anchor = draftKey.slice(prefix.length);
         const lines = /^lines:(\d+)-(\d+)$/.exec(anchor);
-        if (null !== lines) {
-            return lineRange(Number(lines[1]), Number(lines[2]));
+        if ('file' === anchor) {
+            composers.push({ draftKey, range: null });
+        } else if (null !== lines) {
+            composers.push({ draftKey, range: lineRange(Number(lines[1]), Number(lines[2])) });
         }
     }
 
-    return undefined;
+    return composers.sort((first, second) => (first.range?.start ?? 0) - (second.range?.start ?? 0) || (first.range?.end ?? 0) - (second.range?.end ?? 0));
 }

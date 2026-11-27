@@ -8,6 +8,20 @@
     border-bottom: var(--borderWidth-thin) solid var(--borderColor-default);
 }
 
+.unsent {
+    display: flex;
+    flex-direction: column;
+    gap: var(--base-size-8);
+    padding: var(--base-size-12);
+    border-inline: var(--borderWidth-thin) solid var(--borderColor-default);
+    border-bottom: var(--borderWidth-thin) solid var(--borderColor-default);
+}
+
+/* No notice has typed text. */
+.unsent:empty {
+    display: none;
+}
+
 /* The code has the height of the code, and the window scrolls. */
 .code {
     border: var(--borderWidth-thin) solid var(--borderColor-default);

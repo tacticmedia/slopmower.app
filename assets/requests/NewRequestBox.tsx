@@ -6,7 +6,7 @@ import type { ActionResult } from '../api/actionResult';
 import { CommentBox } from '../comments/CommentBox';
 import type { CommentIntent } from '../comments/commentIntent';
 import { readSessionDraft } from '../layout/useSessionDraft';
-import type { ReviewData } from '../routes/reviews/reviewData';
+import { newRequestDraftKey, type ReviewData } from '../routes/reviews/reviewData';
 import shared from './Requests.module.css';
 
 /**
@@ -17,7 +17,7 @@ export function NewRequestBox() {
     const fetcher = useFetcher<ActionResult>();
     const [writing, startWrite] = useTransition();
     const reviewId = useRouteLoaderData<ReviewData>('review')?.review.id;
-    const draftKey = undefined === reviewId ? null : `review:${reviewId}:new-request`;
+    const draftKey = undefined === reviewId ? null : newRequestDraftKey(reviewId);
     const [open, setOpen] = useState(() => null !== draftKey && null !== readSessionDraft(draftKey));
     const [sent, setSent] = useState(false);
     // The fetcher keeps the result of an earlier box, so only a submit since the box opened shows an error.

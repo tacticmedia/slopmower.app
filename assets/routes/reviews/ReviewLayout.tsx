@@ -1,5 +1,6 @@
 import { CodeIcon, CommentDiscussionIcon } from '@primer/octicons-react';
 import { Banner, Heading, Link, RelativeTime, UnderlineNav } from '@primer/react';
+import { lazy, Suspense } from 'react';
 import { Outlet, Link as RouterLink, useLoaderData, useMatch } from 'react-router';
 import type { Review } from '../../api/types/review';
 import { useDocumentTitle } from '../../layout/useDocumentTitle';
@@ -11,6 +12,9 @@ import { ReviewActionsMenu } from '../../review/ReviewActionsMenu';
 import { shortSha } from '../../review/shortSha';
 import styles from './ReviewLayout.module.css';
 import type { ReviewData } from './reviewData';
+
+// A separate chunk, so the notice of typed text stays out of the shell bundle.
+const UnsentReviewText = lazy(() => import('../../review/UnsentReviewText').then(({ UnsentReviewText }) => ({ default: UnsentReviewText })));
 
 function ClosedBanner({ review }: { review: Extract<Review, { state: 'closed' }> }) {
     return (
@@ -80,7 +84,14 @@ export function ReviewLayout() {
                 <IndexProgress index={review.index} />
                 <ReviewNavigation review={review} />
             </header>
-            {'closed' === review.state && <ClosedBanner review={review} />}
+            {'closed' === review.state && (
+                <>
+                    <ClosedBanner review={review} />
+                    <Suspense fallback={null}>
+                        <UnsentReviewText key={review.id} reviewId={review.id} />
+                    </Suspense>
+                </>
+            )}
             <Outlet />
         </div>
     );

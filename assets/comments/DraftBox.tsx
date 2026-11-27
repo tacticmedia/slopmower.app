@@ -2,11 +2,12 @@ import { KebabHorizontalIcon } from '@primer/octicons-react';
 import { ActionList, ActionMenu, IconButton, Label, Link } from '@primer/react';
 import { InlineMessage } from '@primer/react/experimental';
 import { lazy, Suspense, useContext, useEffect, useOptimistic, useRef, useState, useTransition } from 'react';
-import { Link as RouterLink, useFetcher } from 'react-router';
+import { Link as RouterLink, useFetcher, useRouteLoaderData } from 'react-router';
 import type { ActionResult } from '../api/actionResult';
 import type { LineRange } from '../code/lineHash';
 import { readSessionDraft } from '../layout/useSessionDraft';
 import { RequestTypeLabel } from '../requests/RequestTypeLabel';
+import { pendingCommentEditKey, type ReviewData } from '../routes/reviews/reviewData';
 import { CommentBox, type CommentText } from './CommentBox';
 import type { CommentIntent } from './commentIntent';
 import { DraftLinesContext } from './draftLines';
@@ -33,7 +34,8 @@ export function DraftBox({ draft, editable }: Props) {
     const [writing, startWrite] = useTransition();
     const [deleted, markDeleted] = useOptimistic(false, (_current: boolean, next: boolean) => next);
     const { draftId } = draft;
-    const editKey = null === draftId ? null : `draft:${draftId}:edit`;
+    const reviewId = useRouteLoaderData<ReviewData>('review')?.review.id;
+    const editKey = null === draftId || undefined === reviewId ? null : pendingCommentEditKey(reviewId, draftId);
     // An edit that a reload kept opens the editor again.
     const [editing, setEditing] = useState(() => editable && null !== editKey && null !== readSessionDraft(editKey));
     const [savedEdit, setSavedEdit] = useState(false);
