@@ -8,6 +8,7 @@ import { type LineRange, lineRange } from './lineHash';
 import type { GestureRange } from './rangeSelection';
 import styles from './CodeFile.module.css';
 import { centredScrollTop, dragScrollStepPx, isBelowHeader, stickyHeaderPx, USER_INPUT_EVENTS } from './scrollTarget';
+import { NO_CODE_SCROLLBAR_CSS, StickyScrollbar } from './StickyScrollbar';
 import { HIGHLIGHTER_OPTIONS, POOL_OPTIONS, THEME } from './workerPool';
 
 export type Overflow = 'scroll' | 'wrap';
@@ -53,6 +54,7 @@ const BASE_VIEW_OPTIONS = {
     theme: THEME,
     disableFileHeader: true,
     enableLineSelection: true,
+    unsafeCSS: NO_CODE_SCROLLBAR_CSS,
 } as const satisfies FileViewOptions;
 
 /** The scroll to a line moves the window at most this often. */
@@ -115,6 +117,7 @@ const FileView = memo(function FileView({
     const navigateHandler = useRef(onNavigate);
     const topLineHandler = useRef(onTopLineChange);
     const measureTopLine = useRef<() => void>(() => undefined);
+    const followScrollbar = useRef<() => void>(() => undefined);
     const latestSelection = useRef(selection);
     const hoveredToken = useRef<HTMLElement | null>(null);
     const pressedPointer = useRef<Pointer | null>(null);
@@ -295,6 +298,7 @@ const FileView = memo(function FileView({
                 }
                 scrollWhenRendered();
                 measureTopLine.current();
+                followScrollbar.current();
             },
             ...(navigable
                 ? {
@@ -330,7 +334,9 @@ const FileView = memo(function FileView({
     return (
         <div ref={container} className={undefined === beside ? undefined : styles.withBeside}>
             {beside?.(geometry)}
-            <File file={file} lineAnnotations={lineAnnotations} selectedLines={selectedLines} options={options} renderAnnotation={renderSlot} className={styles.file} />
+            <StickyScrollbar view={rendered} onViewRender={followScrollbar} className={styles.file}>
+                <File file={file} lineAnnotations={lineAnnotations} selectedLines={selectedLines} options={options} renderAnnotation={renderSlot} />
+            </StickyScrollbar>
         </div>
     );
 });

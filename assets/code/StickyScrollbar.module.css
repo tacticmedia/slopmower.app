@@ -1,0 +1,40 @@
+/* The look of the code scrollbar of `@pierre/diffs`. Its colour token does not reach this element outside the shadow root. */
+.scrollbar {
+    position: sticky;
+    bottom: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
+.scrollbar::-webkit-scrollbar {
+    height: 6px;
+}
+
+.scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.scrollbar::-webkit-scrollbar-thumb {
+    border: 1px solid transparent;
+    border-radius: 3px;
+    background-color: transparent;
+    background-clip: content-box;
+}
+
+.view:hover .scrollbar::-webkit-scrollbar-thumb {
+    background-color: var(--bgColor-neutral-muted);
+}
+
+/* Not in Chrome: a `scrollbar-width` or `scrollbar-color` there turns off the `::-webkit-scrollbar` rules. */
+@supports (-moz-appearance: none) {
+    .scrollbar {
+        /* Room for an overlay scrollbar, which takes no height. */
+        min-height: 8px;
+        scrollbar-width: thin;
+        scrollbar-color: var(--bgColor-neutral-muted) transparent;
+    }
+}
+
+.track {
+    height: 1px;
+}
