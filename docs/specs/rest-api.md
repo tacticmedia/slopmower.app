@@ -641,12 +641,12 @@ Vary: Authorization, Cookie
 
 - **Request:** `GET /api/v1/reviews/{reviewId}/symbols?path=`
 - **Authentication:** S, B
-- **Success:** 200 [`SymbolList`](schemas/lists.schema.json), or 304. The ETag is `W/"v6-<language>-<blobSha>"`, see [README section 6](README.md#6-caching-and-etags).
+- **Success:** 200 [`SymbolList`](schemas/lists.schema.json), or 304. The ETag is `W/"v7-<language>-<blobSha>"`, see [README section 6](README.md#6-caching-and-etags).
 - **Errors:** as [V7](#v7-get-file-metadata), and 409 `repository_unavailable` with the reason `code_in_browser` for `browser`. The browser then parses the file itself.
 
 Rules:
 
-- The server parses the files whose [V7](#v7-get-file-metadata) `language` is `php`, `javascript`, `jsx`, `typescript`, `tsx`, `python`, `go`, `rust`, `java`, `csharp`, `ruby`, `shellscript`, `scala`, `zig`, `lua`, or `twig`, and returns that `language`. It reads the symbols from the `symbol` table by blob SHA. If the blob is not indexed yet, or is indexed for another language, the server parses it synchronously. It stores the result only for a blob that is not indexed. So this endpoint never waits for the index job.
+- The server parses the files whose [V7](#v7-get-file-metadata) `language` is `php`, `javascript`, `jsx`, `typescript`, `tsx`, `python`, `go`, `rust`, `java`, `csharp`, `ruby`, `shellscript`, `scala`, `zig`, `lua`, `c`, `cpp`, `elixir`, or `twig`, and returns that `language`. It reads the symbols from the `symbol` table by blob SHA. If the blob is not indexed yet, or is indexed for another language, the server parses it synchronously. It stores the result only for a blob that is not indexed. So this endpoint never waits for the index job.
 - Other files return `language: null` and `items: []`. A file of one of these languages that is not renderable, see [V7](#v7-get-file-metadata), returns its `language`, `parseError: false`, and `items: []`. The extension match ignores case.
 - A parse error returns `parseError: true` and `items: []`. A parse that takes more than 2 seconds is a parse error.
 - `range` includes the doc comment. See decision D7 in [architecture.md](../architecture.md). The FQN format of each language is in [architecture.md](../architecture.md#symbol-languages).

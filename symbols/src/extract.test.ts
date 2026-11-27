@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SYMBOL_KINDS } from '../../assets/api/types/common.ts';
-import { extract, ROLES, type SymbolTable } from './extract.ts';
+import { extract, isKind, type SymbolTable } from './extract.ts';
 import { BROWSER_LANGUAGES, type LoadedLanguage, loadLanguage, loadLanguages } from './languages.ts';
 import { NODE_FILES } from './nodeFiles.ts';
 
@@ -254,6 +254,75 @@ describe('ExtractTest', () => {
         ]);
     });
 
+    it('The C fixture with macros, a typedef of an anonymous struct, a prototype, and a struct in a function body gives its table', () => {
+        expect(fixture('c', 'totals.c')).toEqual([
+            ['constant', 'SCALE', 'SCALE', null, 4, 4, 4, null],
+            ['function', 'SQUARE()', 'SQUARE', null, 5, 5, 5, null],
+            ['struct', 'line', 'line', null, 7, 12, 8, 7],
+            ['property', 'line.cents', 'cents', 'line', 9, 9, 9, null],
+            ['property', 'line.label', 'label', 'line', 10, 10, 10, null],
+            ['property', 'line.round', 'round', 'line', 11, 11, 11, null],
+            ['struct', 'totals_t', 'totals_t', null, 14, 17, 14, null],
+            ['property', 'totals_t.lines', 'lines', 'totals_t', 15, 15, 15, null],
+            ['property', 'totals_t.count', 'count', 'totals_t', 16, 16, 16, null],
+            ['struct', 'amount', 'amount', null, 19, 19, 19, null],
+            ['property', 'amount.cents', 'cents', 'amount', 19, 19, 19, null],
+            ['property', 'amount.units', 'units', 'amount', 19, 19, 19, null],
+            ['enum', 'currency', 'currency', null, 21, 21, 21, null],
+            ['enum_case', 'currency.EUR', 'EUR', 'currency', 21, 21, 21, null],
+            ['enum_case', 'currency.USD', 'USD', 'currency', 21, 21, 21, null],
+            ['type', 'cents_t', 'cents_t', null, 23, 23, 23, null],
+            ['function', 'sum()', 'sum', null, 27, 36, 28, 27],
+            ['function', 'label()', 'label', null, 38, 38, 38, null],
+        ]);
+    });
+
+    it('The C++ header fixture with an include guard, a class template, an out-of-class definition, and extern "C" gives its table', () => {
+        expect(fixture('cpp', 'totals.hpp')).toEqual([
+            ['constant', 'BILLING_SCALE', 'BILLING_SCALE', null, 4, 4, 4, null],
+            ['module', 'billing', 'billing', null, 6, 33, 6, null],
+            ['class', 'billing::Totals', 'Totals', 'billing', 8, 21, 9, 8],
+            ['method', 'billing::Totals::Totals()', 'Totals', 'billing::Totals', 12, 12, 12, null],
+            ['method', 'billing::Totals::~Totals()', '~Totals', 'billing::Totals', 13, 13, 13, null],
+            ['method', 'billing::Totals::total()', 'total', 'billing::Totals', 14, 14, 14, null],
+            ['method', 'billing::Totals::count()', 'count', 'billing::Totals', 15, 15, 15, null],
+            ['method', 'billing::Totals::operator==()', 'operator==', 'billing::Totals', 16, 16, 16, null],
+            ['property', 'billing::Totals::lines', 'lines', 'billing::Totals', 19, 19, 19, null],
+            ['property', 'billing::Totals::SCALE', 'SCALE', 'billing::Totals', 20, 20, 20, null],
+            ['enum', 'billing::Currency', 'Currency', 'billing', 23, 23, 23, null],
+            ['enum_case', 'billing::Currency::Eur', 'Eur', 'billing::Currency', 23, 23, 23, null],
+            ['enum_case', 'billing::Currency::Usd', 'Usd', 'billing::Currency', 23, 23, 23, null],
+            ['type', 'billing::Id', 'Id', 'billing', 25, 25, 25, null],
+            ['struct', 'billing::Line', 'Line', 'billing', 27, 29, 27, null],
+            ['property', 'billing::Line::cents', 'cents', 'billing::Line', 28, 28, 28, null],
+            ['function', 'billing::make()', 'make', 'billing', 31, 31, 31, null],
+            ['method', 'Totals::total()', 'total', 'Totals', 35, 40, 35, null],
+            ['function', 'legacy_total()', 'legacy_total', null, 42, 42, 42, null],
+        ]);
+    });
+
+    it('The Elixir fixture with function clauses, @doc and @spec, types, a nested module, a def in a quote, a protocol, implementations, and a delegate gives its table', () => {
+        expect(fixture('elixir', 'totals.ex')).toEqual([
+            ['module', 'Billing.Totals', 'Billing.Totals', null, 1, 29, 1, null],
+            ['type', 'Billing.Totals.t', 't', 'Billing.Totals', 4, 4, 4, null],
+            ['type', 'Billing.Totals.cents', 'cents', 'Billing.Totals', 5, 5, 5, null],
+            ['function', 'Billing.Totals.add()', 'add', 'Billing.Totals', 9, 14, 11, 9],
+            ['function', 'Billing.Totals.round()', 'round', 'Billing.Totals', 16, 16, 16, null],
+            ['function', 'Billing.Totals.zero()', 'zero', 'Billing.Totals', 18, 18, 18, null],
+            ['function', 'Billing.Totals.__using__()', '__using__', 'Billing.Totals', 20, 24, 20, null],
+            ['module', 'Billing.Totals.Line', 'Line', 'Billing.Totals', 26, 28, 26, null],
+            ['function', 'Billing.Totals.Line.cents()', 'cents', 'Billing.Totals.Line', 27, 27, 27, null],
+            ['interface', 'Billing.Amount', 'Billing.Amount', null, 31, 34, 31, null],
+            ['function', 'Billing.Amount.cents()', 'cents', 'Billing.Amount', 33, 33, 33, null],
+            ['module', 'Inspect', 'Inspect', null, 36, 38, 36, null],
+            ['function', 'Inspect.inspect()', 'inspect', 'Inspect', 37, 37, 37, null],
+            ['module', 'Billing.Math', 'Billing.Math', null, 40, 46, 40, null],
+            ['function', 'Billing.Math.add()', 'add', 'Billing.Math', 41, 41, 41, null],
+            ['module', 'Billing.Math.String.Chars', 'String.Chars', 'Billing.Math', 43, 45, 43, null],
+            ['function', 'Billing.Math.String.Chars.to_string()', 'to_string', 'Billing.Math.String.Chars', 44, 44, 44, null],
+        ]);
+    });
+
     it('Line breaks in the type and trait of an impl become one space', () => {
         const source = 'impl<T>\n    From<\n        Vec<T>,\n    > for &\'static\n    [T]\n{\n    fn from() {}\n}\n';
 
@@ -273,6 +342,9 @@ describe('ExtractTest', () => {
             scala: 'class InvoiceTotals {\n  def total(): Long = {\n',
             zig: 'pub fn total() i64 {\n',
             lua: 'function M.total()\n  return 1\n',
+            c: 'long total(void) {\n    return 1;\n',
+            cpp: 'class Totals {\n    long total() {\n',
+            elixir: 'defmodule Billing.Totals do\n  def total do\n',
         };
 
         for (const [id, source] of Object.entries(broken)) {
@@ -463,7 +535,7 @@ describe('ExtractTest', () => {
     });
 
     it('Every kind that a query captures is a SymbolKind of the contract', () => {
-        const kinds = [...languages.values()].flatMap(({ query }) => query.captureNames.filter((name) => !ROLES.has(name)));
+        const kinds = [...languages.values()].flatMap(({ query }) => query.captureNames.filter(isKind));
 
         expect(kinds.filter((kind) => !(SYMBOL_KINDS as readonly string[]).includes(kind))).toEqual([]);
     });

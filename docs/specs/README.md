@@ -159,7 +159,7 @@ The [plan of the tenant](webhooks-and-live-updates.md#marketplace-plans) sets ea
 |---|---|---|---|
 | `GET /reviews/{id}/raw`, `GET /repositories/{id}/blobs/{sha}` | `"<blobSha>"`, strong | `private, max-age=31536000, immutable` | When `If-None-Match` matches with the weak comparison, or is `*` |
 | `GET /reviews/{id}/file` | `W/"v2-<language>-<blobSha>"`, and `W/"v2-<language>-browser-<blobSha>"` for `browser`. `<language>` is the `language` of the file, or `none`, so a new `language` value of a file name changes the ETag. Increase `v2` when the representation changes. | `private, no-cache` | Same rule |
-| `GET /reviews/{id}/symbols` | `W/"v6-<language>-<blobSha>"`, with `<language>` as for the file. Increase `v6` when the representation changes, also for a changed grammar, query, or extraction rule of a language. | `private, no-cache` | Same rule |
+| `GET /reviews/{id}/symbols` | `W/"v7-<language>-<blobSha>"`, with `<language>` as for the file. Increase `v7` when the representation changes, also for a changed grammar, query, or extraction rule of a language. | `private, no-cache` | Same rule |
 | `GET /reviews/{id}/blame` | `W/"v2-<codeAccess>-<commitSha>-<blobSha>"`, from the code access of the repository, the review commit, and the file. Increase `v2` when the representation changes. | `private, no-cache` | Same rule |
 | Everything else | none | `no-store` | never |
 

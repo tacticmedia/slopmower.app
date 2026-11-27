@@ -105,7 +105,7 @@ final class SymbolsApiTest extends WebTestCase
     {
         $review = $this->startReview();
         $uri = "/api/v1/reviews/{$review['id']}/symbols?path=src%2FBilling%2FInvoiceTotals.php";
-        $etag = 'W/"v6-php-'.$this->source->revParse('main:src/Billing/InvoiceTotals.php').'"';
+        $etag = 'W/"v7-php-'.$this->source->revParse('main:src/Billing/InvoiceTotals.php').'"';
 
         $first = self::apiRequest($this->client, 'GET', $uri);
         $notModified = self::apiRequest($this->client, 'GET', $uri, server: ['HTTP_IF_NONE_MATCH' => $etag]);
@@ -126,7 +126,7 @@ final class SymbolsApiTest extends WebTestCase
         $response = self::apiRequest($this->client, 'GET', "/api/v1/reviews/{$review['id']}/symbols?path=assets%2Ftotals.ts");
         $symbols = self::assertApiResponse($response, 200, 'lists.schema.json#/$defs/SymbolList');
 
-        self::assertSame('W/"v6-typescript-'.$this->source->revParse('main:assets/totals.ts').'"', $response->headers->get('ETag'));
+        self::assertSame('W/"v7-typescript-'.$this->source->revParse('main:assets/totals.ts').'"', $response->headers->get('ETag'));
         self::assertSame(['typescript', false], [$symbols['language'], $symbols['parseError']]);
         self::assertSame([
             ['kind' => 'class', 'fqn' => 'InvoiceTotals', 'name' => 'InvoiceTotals', 'parentFqn' => null, 'range' => ['startLine' => 1, 'endLine' => 8], 'declarationStartLine' => 4, 'docStartLine' => 1],
@@ -148,6 +148,10 @@ final class SymbolsApiTest extends WebTestCase
             'scala/Totals.scala' => "object Totals {\n  def empty: Long = 0\n}\n",
             'zig/totals.zig' => "pub const Totals = struct {\n    cents: i64,\n};\n",
             'lua/totals.lua' => "function M:count()\n  return 0\nend\n",
+            'native/totals.c' => "struct totals {\n    long cents;\n};\n",
+            'native/totals.cpp' => "namespace billing {\nclass Totals {\n    long total();\n};\n}\n",
+            'native/totals.h' => "class Totals {\npublic:\n    long total();\n};\n",
+            'lib/totals.ex' => "defmodule Billing.Totals do\n  def total(lines), do: lines\nend\n",
         ]);
         $review = $this->startReview();
         $expected = [
@@ -161,13 +165,17 @@ final class SymbolsApiTest extends WebTestCase
             'scala/Totals.scala' => ['scala', [['module', 'Totals', null], ['method', 'Totals.empty()', 'Totals']]],
             'zig/totals.zig' => ['zig', [['struct', 'Totals', null], ['property', 'Totals.cents', 'Totals']]],
             'lua/totals.lua' => ['lua', [['method', 'M.count()', 'M']]],
+            'native/totals.c' => ['c', [['struct', 'totals', null], ['property', 'totals.cents', 'totals']]],
+            'native/totals.cpp' => ['cpp', [['module', 'billing', null], ['class', 'billing::Totals', 'billing'], ['method', 'billing::Totals::total()', 'billing::Totals']]],
+            'native/totals.h' => ['cpp', [['class', 'Totals', null], ['method', 'Totals::total()', 'Totals']]],
+            'lib/totals.ex' => ['elixir', [['module', 'Billing.Totals', null], ['function', 'Billing.Totals.total()', 'Billing.Totals']]],
         ];
 
         foreach ($expected as $path => [$language, $items]) {
             $response = self::apiRequest($this->client, 'GET', "/api/v1/reviews/{$review['id']}/symbols?path=".rawurlencode($path));
             $symbols = self::assertApiResponse($response, 200, 'lists.schema.json#/$defs/SymbolList');
 
-            self::assertSame("W/\"v6-{$language}-".$this->source->revParse("main:{$path}").'"', $response->headers->get('ETag'));
+            self::assertSame("W/\"v7-{$language}-".$this->source->revParse("main:{$path}").'"', $response->headers->get('ETag'));
             self::assertSame([$language, false, $items], [
                 $symbols['language'],
                 $symbols['parseError'],
@@ -185,7 +193,7 @@ final class SymbolsApiTest extends WebTestCase
         $response = self::apiRequest($this->client, 'GET', "/api/v1/reviews/{$review['id']}/symbols?path=templates%2Finvoice.html.twig");
         $symbols = self::assertApiResponse($response, 200, 'lists.schema.json#/$defs/SymbolList');
 
-        self::assertSame('W/"v6-twig-'.$this->source->revParse('main:templates/invoice.html.twig').'"', $response->headers->get('ETag'));
+        self::assertSame('W/"v7-twig-'.$this->source->revParse('main:templates/invoice.html.twig').'"', $response->headers->get('ETag'));
         self::assertSame(['twig', false], [$symbols['language'], $symbols['parseError']]);
         self::assertSame([
             ['kind' => 'block', 'fqn' => 'body', 'name' => 'body', 'parentFqn' => null, 'range' => ['startLine' => 1, 'endLine' => 4], 'declarationStartLine' => 2, 'docStartLine' => 1],

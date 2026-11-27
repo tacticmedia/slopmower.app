@@ -24,7 +24,12 @@ const MEMBERS: ReadonlySet<string> = new Set(['method', 'property', 'class_const
 const SUFFIXES: Readonly<Record<string, string>> = { function: '()', method: '()', macro: '!' };
 
 /** Captures that are no kind: the name, the parent inside the enclosing container, and the trait of a Rust trait impl. */
-export const ROLES: ReadonlySet<string> = new Set(['name', 'parent', 'as']);
+const ROLES: ReadonlySet<string> = new Set(['name', 'parent', 'as']);
+
+/** A capture that starts with `_` only feeds a predicate of the query, such as the keyword of an Elixir definition. */
+export function isKind(capture: string): boolean {
+    return !ROLES.has(capture) && !capture.startsWith('_');
+}
 
 /** `node` carries the kind capture, `outer` is its outermost wrapper. `parent` and `as` are capture texts. */
 type Declaration = { kind: string; name: string; node: Node; outer: Node; pattern: number; parent: string | null; as: string | null };
@@ -97,7 +102,7 @@ function declarations(row: LanguageRow, matches: QueryMatch[]): Declaration[] {
 
     for (const { patternIndex, captures } of matches) {
         const name = captures.find((capture) => 'name' === capture.name)?.node;
-        const kind = captures.find((capture) => !ROLES.has(capture.name));
+        const kind = captures.find((capture) => isKind(capture.name));
         const known = undefined === name ? undefined : byNameNode.get(name.id);
 
         if (undefined !== name && undefined !== kind && (undefined === known || patternIndex < known.pattern)) {

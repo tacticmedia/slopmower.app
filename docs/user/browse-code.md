@@ -65,7 +65,7 @@ Slopmower indexes the symbols of the review commit: classes, methods, functions,
 
 A repository with the [code access](code-access.md#browser-only) Browser only has no symbol index: **Symbols** and **Go to declaration** are not shown, and **Quick open** finds files only. Your browser finds the symbols of the open file for the lines that stay at the top, and **View on GitHub** replaces **Raw**.
 
-Symbols are available for PHP, Twig, JavaScript, JSX, TypeScript, TSX, Python, Go, Rust, Java, C#, Ruby, Bash, Scala, Zig, and Lua files. In Twig, a block and a macro are symbols, for example `content` and `row()`, and a `{## #}` documentation comment above the tag is part of the range. A block inside `{% embed %}` is not a symbol. A Zig file with an empty `struct {}`, `enum {}`, `union {}`, or `opaque {}` has no symbols, because the Zig grammar refuses an empty container.
+Symbols are available for PHP, Twig, JavaScript, JSX, TypeScript, TSX, Python, Go, Rust, Java, C#, Ruby, Bash, Scala, Zig, Lua, C, C++, and Elixir files. A `.h` file counts as C++. In Twig, a block and a macro are symbols, for example `content` and `row()`, and a `{## #}` documentation comment above the tag is part of the range. A block inside `{% embed %}` is not a symbol. A Zig file with an empty `struct {}`, `enum {}`, `union {}`, or `opaque {}` has no symbols, because the Zig grammar refuses an empty container.
 
 A symbol range includes the doc comment above the symbol, and the decorators, annotations, or attributes of its declaration. A Python docstring is inside the range.
 

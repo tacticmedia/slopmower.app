@@ -224,6 +224,51 @@ const LUA: LanguageRow = {
     docCommentAdjacent: true,
 };
 
+/** No declaration of the query can be in a function body. */
+const C: LanguageRow = {
+    grammar: 'tree-sitter-c/tree-sitter-c.wasm',
+    query: 'c',
+    separator: '.',
+    wrappers: [],
+    attributes: [],
+    opaque: ['compound_statement'],
+    transparent: [],
+    docComment: /^\/[/*]/,
+    docCommentContinuation: null,
+    docCommentAdjacent: true,
+};
+
+/** A template or an `extern "C"` before a single declaration is part of its range. */
+const CPP: LanguageRow = {
+    grammar: 'tree-sitter-cpp/tree-sitter-cpp.wasm',
+    query: 'cpp',
+    separator: '::',
+    wrappers: ['template_declaration', 'linkage_specification'],
+    attributes: [],
+    opaque: ['compound_statement'],
+    transparent: [],
+    docComment: /^\/[/*]/,
+    docCommentContinuation: null,
+    docCommentAdjacent: true,
+};
+
+/**
+ * Module attributes are siblings of the definition. `@doc` starts the range, and a `@spec` between it and the
+ * definition joins it. Other attributes, also `@type`, end it.
+ */
+const ELIXIR: LanguageRow = {
+    grammar: 'tree-sitter-elixir/tree-sitter-elixir.wasm',
+    query: 'elixir',
+    separator: '.',
+    wrappers: [],
+    attributes: [],
+    opaque: [],
+    transparent: [],
+    docComment: /^@doc\b/,
+    docCommentContinuation: /^@spec\b/,
+    docCommentAdjacent: true,
+};
+
 /**
  * For the outline of Browser only (D114), which reads no symbols from the server. The server parses PHP with
  * nikic/php-parser, so FQNs can differ: no namespace, and `::` before every member.
@@ -257,6 +302,9 @@ export const LANGUAGES: Readonly<Record<string, LanguageRow>> = {
     scala: SCALA,
     zig: ZIG,
     lua: LUA,
+    c: C,
+    cpp: CPP,
+    elixir: ELIXIR,
 };
 
 /** The languages of the outline in the browser: those of the service, and PHP. */
