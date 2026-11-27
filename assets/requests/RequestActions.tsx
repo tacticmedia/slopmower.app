@@ -1,7 +1,7 @@
 import { Button } from '@primer/react';
 import { InlineMessage } from '@primer/react/experimental';
 import type { Action, Ulid } from '../api/types/common';
-import { REQUEST_BUTTON_LABELS, type RequestButton, requestButtons } from './allowedActions';
+import { noteDraftKey, REQUEST_BUTTON_LABELS, type RequestButton, requestButtons } from './allowedActions';
 import { NoteDialog, type NoteDialogSpec } from './NoteDialog';
 import type { RequestCommandIntent } from './requestIntent';
 import styles from './Requests.module.css';
@@ -54,7 +54,6 @@ function dialogIntent(button: DialogButton, text: string): RequestCommandIntent 
 export function RequestActions({ requestId, allowedActions }: { requestId: Ulid; allowedActions: readonly Action[] }) {
     const { busy, sent, error, dialog, opener, send, openDialog, closeDialog } = useRequestCommand<DialogButton>();
     const buttons = requestButtons(allowedActions);
-    const noteKey = `request:${requestId}:${dialog}`;
 
     if (0 === buttons.length) {
         return null;
@@ -88,10 +87,10 @@ export function RequestActions({ requestId, allowedActions }: { requestId: Ulid;
                 <NoteDialog
                     key={dialog}
                     {...DIALOGS[dialog]}
-                    draftKey={noteKey}
+                    draftKey={noteDraftKey(requestId, dialog)}
                     busy={busy}
                     error={error}
-                    onSubmit={(text) => send({ ...dialogIntent(dialog, text), draftKey: noteKey })}
+                    onSubmit={(text) => send({ ...dialogIntent(dialog, text), draftKey: noteDraftKey(requestId, dialog) })}
                     onClose={closeDialog}
                     returnFocusRef={opener}
                 />

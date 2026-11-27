@@ -5,6 +5,7 @@ import { Link as RouterLink, useFetcher } from 'react-router';
 import type { ActionResult } from '../api/actionResult';
 import type { Actor } from '../api/types/actor';
 import type { Ulid } from '../api/types/common';
+import { NOTE_BUTTON_LABELS, NOTE_BUTTONS, noteDraftKey } from '../requests/allowedActions';
 import { OutdatedLabel } from '../requests/OutdatedLabel';
 import { PlanToApproveLabel } from '../requests/PlanToApproveLabel';
 import { ProposalDecision, ProposalEntry } from '../requests/ProposalEntry';
@@ -144,6 +145,15 @@ export function ThreadBox({ thread, caller, showHeader = true, detail = false, b
                         />
                     )}
                     {!thread.replyable && null !== draftKey && <UnsentDraft title="The review closed before you sent this reply." questions={null} draftKey={draftKey} />}
+                    {!thread.replyable &&
+                        NOTE_BUTTONS.map((button) => (
+                            <UnsentDraft
+                                key={button}
+                                title={`The review closed before you sent this note for "${NOTE_BUTTON_LABELS[button]}".`}
+                                questions={null}
+                                draftKey={noteDraftKey(requestId, button)}
+                            />
+                        ))}
                 </div>
             )}
             {thread.replyable && null !== requestId && null !== thread.openQuestions && (

@@ -1,4 +1,4 @@
-import type { Action } from '../api/types/common';
+import type { Action, Ulid } from '../api/types/common';
 
 /** The user buttons of the action bar of the request detail, in display order. */
 const REQUEST_BUTTONS = ['verify', 'reopen', 'mark_wont_do', 'release'] as const;
@@ -27,4 +27,20 @@ export type SuggestionButton = (typeof SUGGESTION_BUTTONS)[number];
 
 export function suggestionButtons(allowedActions: readonly Action[]): SuggestionButton[] {
     return SUGGESTION_BUTTONS.filter((button) => allowedActions.includes(button));
+}
+
+/** The buttons that open a note dialog. */
+export const NOTE_BUTTONS = ['reopen', 'mark_wont_do', 'release', 'dismiss_suggestion'] as const;
+
+export type NoteButton = (typeof NOTE_BUTTONS)[number];
+
+export const NOTE_BUTTON_LABELS: Record<NoteButton, string> = {
+    reopen: REQUEST_BUTTON_LABELS.reopen,
+    mark_wont_do: REQUEST_BUTTON_LABELS.mark_wont_do,
+    release: REQUEST_BUTTON_LABELS.release,
+    dismiss_suggestion: 'Dismiss',
+};
+
+export function noteDraftKey(requestId: Ulid, button: NoteButton): string {
+    return `request:${requestId}:${button}`;
 }

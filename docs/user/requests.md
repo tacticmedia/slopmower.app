@@ -69,7 +69,7 @@ Each request has a conversation. The agent can ask a question before it changes 
 
 The agent can also attach up to 10 short questions to its comment. They show above the reply box, each with its context, **Yes**, **No**, and a field for another answer. **Send answers** is available when every question has an answer. It adds one comment with each question and your answer, and hands the turn back to the agent. A question and an answer show inline Markdown, such as code and bold text, and each issue key in them is a link to its issue. When the agent asks new questions before you send your answers, your typed answers show above the new questions in the notice **The agent replaced these questions.** Click **Discard** to remove them. In a closed review, the questions show in the comment of the agent, and you cannot answer them.
 
-When the review closes before you send your answers, your typed answers show in the notice **The review closed before you sent these answers.** Click **Discard** to remove them. A typed reply shows in the same way, in the notice **The review closed before you sent this reply.**
+When the review closes before you send your answers, your typed answers show in the notice **The review closed before you sent these answers.** Click **Discard** to remove them. A typed reply shows in the same way, in the notice **The review closed before you sent this reply.** A typed note of **Reopen**, **Close as won't do**, **Unassign**, or **Dismiss** shows in a notice that names its button, for example **The review closed before you sent this note for "Close as won't do".**
 
 New replies from the agent show in the open request without a reload.
 

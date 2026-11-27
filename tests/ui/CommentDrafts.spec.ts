@@ -73,6 +73,27 @@ test.describe('CommentDrafts', () => {
         expect(await storedDraftKeys(page)).toEqual([]);
     });
 
+    test('After the review closes, a typed note of an action dialog shows as typed in a notice that names its button, and "Discard" removes it', async ({ page, api }) => {
+        const review = new FakeReview(api);
+        const request = review.seedLines(SMALL_FILE, 9, 12, 'Extract the tax calculation.');
+        review.agentClaims(request.id);
+        review.agentMarksReady(request.id, 'The calculation is one line, so I left it.');
+        await openRequest(page, request.id);
+        await clickRequestButton(page, 'Reopen');
+        await page.getByRole('dialog').locator('textarea').fill('Please extract it anyway.\nKeep the rounding.');
+        review.close();
+        await page.reload();
+        const notice = page.locator(DETAIL_THREAD).getByRole('region', { name: 'The review closed before you sent this note for "Reopen".' });
+
+        await expect(notice.locator('p')).toHaveText(/^Please extract it anyway\.\nKeep the rounding\.$/, { useInnerText: true });
+        await notice.getByRole('button', { name: 'Discard' }).click();
+        await expect(notice).toHaveCount(0);
+        await page.reload();
+        await expect(page.locator(DETAIL_THREAD).getByText('Extract the tax calculation.')).toBeVisible();
+        await expect(notice).toHaveCount(0);
+        expect(await storedDraftKeys(page)).toEqual([]);
+    });
+
     test('The reply boxes of two requests keep their own text', async ({ page, api }) => {
         const review = new FakeReview(api);
         const first = review.seedGeneral('Wrap long lines.');

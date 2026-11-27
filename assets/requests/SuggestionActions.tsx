@@ -2,7 +2,7 @@ import { Button, Checkbox, FormControl } from '@primer/react';
 import { InlineMessage } from '@primer/react/experimental';
 import { useState } from 'react';
 import type { Ulid } from '../api/types/common';
-import type { SuggestionButton } from './allowedActions';
+import { NOTE_BUTTON_LABELS, noteDraftKey, type SuggestionButton } from './allowedActions';
 import { NoteDialog } from './NoteDialog';
 import styles from './Requests.module.css';
 import { SplitDecisionButton } from './SplitDecisionButton';
@@ -23,7 +23,7 @@ export function SuggestionActions({ requestId, buttons, detail = false }: Props)
     const { busy, sent, error, dialog, opener, send, openDialog, closeDialog } = useRequestCommand<'dismiss_suggestion'>(`/requests/${encodeURIComponent(requestId)}`);
     const [requireApproval, setRequireApproval] = useState(true);
     const accept = (next: boolean): void => send({ intent: 'accept_suggestion', input: { requireApproval }, next });
-    const noteKey = `request:${requestId}:dismiss_suggestion`;
+    const noteKey = noteDraftKey(requestId, 'dismiss_suggestion');
 
     if (0 === buttons.length) {
         return null;
@@ -49,7 +49,7 @@ export function SuggestionActions({ requestId, buttons, detail = false }: Props)
                 )}
                 {buttons.includes('dismiss_suggestion') && (
                     <Button onClick={(event) => openDialog('dismiss_suggestion', event)} disabled={busy}>
-                        Dismiss
+                        {NOTE_BUTTON_LABELS.dismiss_suggestion}
                     </Button>
                 )}
             </div>
