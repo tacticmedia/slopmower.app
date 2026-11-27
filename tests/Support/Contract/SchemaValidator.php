@@ -18,6 +18,13 @@ final class SchemaValidator
     private static ?Validator $validator = null;
 
     /**
+     * The validator keeps each schema object that it loads until the process ends, so each schema text is decoded once.
+     *
+     * @var array<string, mixed>
+     */
+    private static array $decodedSchemas = [];
+
+    /**
      * @param string $schema A schema file, with an optional JSON pointer: "lists.schema.json#/$defs/RepositoryPage"
      *
      * @return list<string> One line per error, empty for valid JSON
@@ -34,7 +41,9 @@ final class SchemaValidator
      */
     public static function errorsAgainst(string $json, string $schemaJson): array
     {
-        return self::format(self::validator()->validate(json_decode($json, flags: \JSON_THROW_ON_ERROR), json_decode($schemaJson, flags: \JSON_THROW_ON_ERROR)));
+        self::$decodedSchemas[$schemaJson] ??= json_decode($schemaJson, flags: \JSON_THROW_ON_ERROR);
+
+        return self::format(self::validator()->validate(json_decode($json, flags: \JSON_THROW_ON_ERROR), self::$decodedSchemas[$schemaJson]));
     }
 
     /**

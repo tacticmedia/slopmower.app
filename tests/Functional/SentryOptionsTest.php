@@ -24,6 +24,12 @@ final class SentryOptionsTest extends KernelTestCase
 {
     private static ?ContainerBuilder $container = null;
 
+    public static function tearDownAfterClass(): void
+    {
+        self::$container = null;
+        parent::tearDownAfterClass();
+    }
+
     #[TestDox('In prod, an error event gets no user, cookie, body, frame argument, query data, message content, or AI input or output')]
     public function testCollectsNoUserDataBodiesOrFrameArguments(): void
     {
