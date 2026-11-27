@@ -103,6 +103,18 @@ export function planChangeRequest(issue: Issue, thread: IssueEntry[]): IssueEntr
     return null === issue.planRevision ? undefined : thread.findLast((entry) => 'comment' === entry.kind && issue.planRevision === entry.planRevision && null === entry.replacedBy);
 }
 
+/** A question comment is open while it has a question and no comment replaced it (D124). */
+export function isOpenQuestion({ label, questions, replacedBy }: IssueEntry): boolean {
+    return 'question' === label && questions.length > 0 && null === replacedBy;
+}
+
+/** Answers or a dismissal (D124) came after the plan revision that the page shows, in the order of the thread. */
+export function answeredAfterPlan(issue: Issue, thread: IssueEntry[]): boolean {
+    const plan = thread.findIndex(({ id }) => id === issue.planRevision);
+
+    return -1 !== plan && thread.slice(plan + 1).some(({ label }) => 'answer' === label || 'dismissal' === label);
+}
+
 function changesDraftKey(issue: Issue, section: Section): string {
     return `issue:${issue.key}:changes:${section}`;
 }

@@ -7,7 +7,7 @@ import type { Issue, IssueEntry } from '../../api/types/issue';
 import { MarkdownBody } from '../../comments/MarkdownBody';
 import { QuestionList } from '../../comments/Questions';
 import { ActorName, CommentLabelBadge, CommentLabelFilter, NoCommentWithLabel } from './CommentParts';
-import { hasText, planChangeRequest, SectionEditor, sectionTitle, useSectionWrite } from './IssueSection';
+import { answeredAfterPlan, canApprove, hasText, isOpenQuestion, planChangeRequest, SectionEditor, sectionTitle, useSectionWrite } from './IssueSection';
 import { IssueStatusLabel } from './IssueStatusLabel';
 import styles from './Issues.module.css';
 import { labelFilter } from './issueData';
@@ -46,6 +46,9 @@ export function IssueTimeline({ issue, thread }: { issue: Issue; thread: IssueEn
     const entries = null === filter ? thread : thread.filter((entry) => filter === entry.label);
     const closed = new Map(thread.flatMap(({ label, replaces }) => (null === label || undefined === CLOSED_QUESTIONS[label] ? [] : [[replaces, CLOSED_QUESTIONS[label]] as const])));
     const changesRequest = planChangeRequest(issue, thread);
+    const openQuestion = thread.find(isOpenQuestion);
+    const planFooter = undefined !== changesRequest ? <ChangesRequested request={changesRequest} /> : undefined !== openQuestion && canApprove(issue) ? <AnswerFirst question={openQuestion} /> : null;
+    const answered = answeredAfterPlan(issue, thread);
     const earlierVersions = new Map(thread.flatMap((entry) => (null === entry.section || null === entry.replacedBy ? [] : [[entry.replacedBy, entry] as const])));
 
     // The browser does not move to the hash of a navigation of the router. `key` moves again for the same link.
@@ -92,6 +95,8 @@ export function IssueTimeline({ issue, thread }: { issue: Issue; thread: IssueEn
                             linked={hash === `#${entryId(entry.id)}`}
                             closed={closed.get(entry.id) ?? null}
                             changesRequest={changesRequest}
+                            planFooter={planFooter}
+                            answered={answered}
                         />
                     ))}
                 </Timeline>
@@ -107,6 +112,11 @@ export function IssueTimeline({ issue, thread }: { issue: Issue; thread: IssueEn
 
 export function entryId(id: string): string {
     return `entry-${id}`;
+}
+
+/** The form of an open question comment. */
+export function questionsId(id: string): string {
+    return `questions-${id}`;
 }
 
 /** To an entry of this page, without the label filter, which can hide the entry. */
@@ -148,8 +158,28 @@ function WriteSection({ issue, section }: { issue: Issue; section: Section }) {
  * @param linked         The hash of the URL names the entry
  * @param closed         The entry is a question comment that the answers or a dismissal replaced
  * @param changesRequest The request for changes of the current plan revision
+ * @param planFooter     The footer of the current plan entry in the place of "Approve plan"
+ * @param answered       Answers or a dismissal came after the current plan revision
  */
-function TimelineEntry({ issue, entry, earlier, linked, closed, changesRequest }: { issue: Issue; entry: IssueEntry; earlier: IssueEntry | undefined; linked: boolean; closed: ClosedQuestion | null; changesRequest: IssueEntry | undefined }) {
+function TimelineEntry({
+    issue,
+    entry,
+    earlier,
+    linked,
+    closed,
+    changesRequest,
+    planFooter,
+    answered,
+}: {
+    issue: Issue;
+    entry: IssueEntry;
+    earlier: IssueEntry | undefined;
+    linked: boolean;
+    closed: ClosedQuestion | null;
+    changesRequest: IssueEntry | undefined;
+    planFooter: ReactNode;
+    answered: boolean;
+}) {
     const EntryIcon = ENTRY_ICONS[entry.kind] ?? DotFillIcon;
     const replaced = null !== entry.replacedBy;
     const text = (entry.body ?? entry.note ?? entry.reviewNote ?? '').trim();
@@ -192,7 +222,7 @@ function TimelineEntry({ issue, entry, earlier, linked, closed, changesRequest }
                             <Details.Summary className={styles.replacedLine}>
                                 <ChevronRightIcon className={styles.chevron} aria-hidden /> {line}
                             </Details.Summary>
-                            <SectionEntry issue={issue} section={entry.section} line={null} author={entry.actor} earlier={earlier} changesRequested={null} />
+                            <SectionEntry issue={issue} section={entry.section} line={null} author={entry.actor} earlier={earlier} planFooter={null} answered={false} />
                         </Details>
                     </div>
                 ) : isCurrentVersion(issue, entry) ? (
@@ -202,7 +232,8 @@ function TimelineEntry({ issue, entry, earlier, linked, closed, changesRequest }
                         line={line}
                         author={entry.actor}
                         earlier={earlier}
-                        changesRequested={'plan' === entry.section && undefined !== changesRequest ? <ChangesRequested request={changesRequest} /> : null}
+                        planFooter={'plan' === entry.section ? planFooter : null}
+                        answered={answered}
                     />
                 ) : null !== entry.replacedBy ? (
                     <div className={styles.entryHeader}>
@@ -237,6 +268,18 @@ function ChangesRequested({ request }: { request: IssueEntry }) {
                 <ActorName actor={request.actor} /> asked for changes of this plan.
             </span>
             <EntryLink id={request.id}>Read the request</EntryLink>
+        </div>
+    );
+}
+
+/** In the place of "Approve plan" while a question comment is open: its answers can change the plan. */
+function AnswerFirst({ question }: { question: IssueEntry }) {
+    return (
+        <div className={`${styles.sectionFooter} ${styles.changesRequested}`} data-testid="plan-questions-open">
+            <span>Answer the questions first.</span>
+            <Link as={RouterLink} to={{ hash: questionsId(question.id) }}>
+                Go to the questions
+            </Link>
         </div>
     );
 }

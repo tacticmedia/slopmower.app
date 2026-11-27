@@ -17,9 +17,10 @@ import { ActorName, COMMENT_LABEL_MEANINGS, COMMENT_LABEL_TEXT } from './Comment
 import { IssueClaimLine } from './IssueClaimLine';
 import { IssueCommitList } from './IssueCommitList';
 import { ApprovalOfIssue, CategoryOfIssue, PartyOfIssue } from './IssueFieldMenu';
+import { isOpenQuestion } from './IssueSection';
 import { BugLabel, IssueStatusLabel } from './IssueStatusLabel';
 import { IssueStatusMenu } from './IssueStatusMenu';
-import { EntryLink, entryId, IssueTimeline } from './IssueTimeline';
+import { EntryLink, entryId, IssueTimeline, questionsId } from './IssueTimeline';
 import { IssueTitle } from './IssueTitle';
 import styles from './Issues.module.css';
 import type { IssueData, IssueIntent } from './issueData';
@@ -216,11 +217,6 @@ function useFocusOnReply(thread: IssueEntry[]): (questionId: string) => void {
     };
 }
 
-/** A question comment is open while it has a question and no comment replaced it (D124). */
-function isOpenQuestion({ label, questions, replacedBy }: IssueEntry): boolean {
-    return 'question' === label && questions.length > 0 && null === replacedBy;
-}
-
 /** The agent replaced a question comment with a comment that is no answer and no dismissal, so the form of the comment is gone. */
 function isWithdrawnQuestion({ label, questions, replacedBy }: IssueEntry, thread: IssueEntry[]): boolean {
     return 'question' === label && questions.length > 0 && thread.some(({ id, label: replacing }) => id === replacedBy && 'answer' !== replacing && 'dismissal' !== replacing);
@@ -259,7 +255,7 @@ function OpenQuestions({
     };
 
     return (
-        <section className={styles.questions} data-testid="issue-questions">
+        <section id={questionsId(entry.id)} tabIndex={-1} className={styles.questions} data-testid="issue-questions">
             <p className={styles.questionsLine}>
                 <EntryLink id={entry.id}>Questions</EntryLink> of <ActorName actor={entry.actor} /> <RelativeTime datetime={entry.createdAt} />
             </p>

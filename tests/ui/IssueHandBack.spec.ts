@@ -7,6 +7,7 @@ import { expect, test } from './support/test';
 
 const ISSUE_KEY = 'BILL-12';
 const COMMENTS = '/api/v1/issues/:issueKey/comments';
+const PLAN_APPROVAL = '/api/v1/issues/:issueKey/plan-approval';
 const QUESTIONS: Question[] = [
     { question: 'Cover the shipping totals too?', detail: null, answer: null },
     { question: 'Which type holds the amounts?', detail: null, answer: null },
@@ -121,6 +122,68 @@ test.describe('Issue hand-back', () => {
         await expect(plan.getByTestId('plan-changes-requested')).toHaveCount(0);
         await expect(plan.getByRole('button', { name: 'Approve plan' })).toBeEnabled();
         await expect(request).toContainText('requested changes to the plan');
+    });
+
+    test('While a question is open, the plan shows "Answer the questions first." in the place of its buttons, and the answers bring them back with the next step', async ({ page, api }) => {
+        const issues = new FakeIssues(api);
+        issues.add(issueDetail({ waitingFor: 'requester' }));
+        issues.agentAsks(ISSUE_KEY, 'Two choices before the test.', QUESTIONS);
+        await page.goto(`/issues/${ISSUE_KEY}`);
+        const plan = section(page, 'plan');
+        const form = page.getByRole('form', { name: /^Questions of / });
+
+        await expect(plan.getByTestId('plan-questions-open')).toHaveText(/^Answer the questions first\.\s*Go to the questions$/);
+        await expect(plan.getByRole('button', { name: 'Approve plan' })).toHaveCount(0);
+        await expect(plan.getByRole('button', { name: 'Request changes' })).toHaveCount(0);
+        await plan.getByRole('link', { name: 'Go to the questions' }).click();
+        await expect(page.getByTestId('issue-questions')).toBeFocused();
+
+        await answer(form);
+        await form.getByRole('button', { name: 'Send answers', exact: true }).click();
+
+        await expect(plan.getByTestId('plan-answered')).toHaveText('Approve the plan with your answers, or request changes.');
+        await expect(plan.getByRole('button', { name: 'Approve plan' })).toBeEnabled();
+        await expect(plan.getByRole('button', { name: 'Request changes' })).toBeVisible();
+        expect(api.bodies('POST', PLAN_APPROVAL)).toEqual([]);
+    });
+
+    test('After "Send answers and hand over", the plan says "Approve the plan with your answers." without "Request changes"', async ({ page, api }) => {
+        const issues = new FakeIssues(api);
+        issues.add(issueDetail({ waitingFor: 'requester' }));
+        issues.agentAsks(ISSUE_KEY, 'Two choices before the test.', QUESTIONS);
+        await page.goto(`/issues/${ISSUE_KEY}`);
+        const plan = section(page, 'plan');
+        const form = page.getByRole('form', { name: /^Questions of / });
+        await answer(form);
+
+        await form.getByRole('button', { name: 'Send answers and hand over' }).click();
+
+        await expect(plan.getByTestId('plan-answered')).toHaveText('Approve the plan with your answers.');
+        await expect(plan.getByRole('button', { name: 'Approve plan' })).toBeEnabled();
+        await expect(plan.getByRole('button', { name: 'Request changes' })).toHaveCount(0);
+    });
+
+    test('A question older than the plan also holds back "Approve plan", "Dismiss" brings the next step, and a newer plan shows the buttons without it', async ({ page, api }) => {
+        const issues = new FakeIssues(api);
+        issues.add(issueDetail({ waitingFor: 'requester' }));
+        issues.agentAsks(ISSUE_KEY, 'Two choices before the test.', QUESTIONS);
+        issues.changePlan(ISSUE_KEY, 'Round once per invoice.');
+        await page.goto(`/issues/${ISSUE_KEY}`);
+        const plan = section(page, 'plan');
+
+        await expect(plan.getByTestId('plan-questions-open')).toBeVisible();
+        await expect(plan.getByRole('button', { name: 'Approve plan' })).toHaveCount(0);
+
+        await page.getByRole('form', { name: /^Questions of / }).getByRole('button', { name: 'Dismiss' }).click();
+
+        await expect(plan.getByTestId('plan-answered')).toHaveText('Approve the plan with your answers, or request changes.');
+
+        issues.changePlan(ISSUE_KEY, 'Round once per invoice, and keep the shipping totals as they are.');
+        await page.goto(`/issues/${ISSUE_KEY}`);
+
+        await expect(plan.getByRole('button', { name: 'Approve plan' })).toBeEnabled();
+        await expect(plan.getByRole('button', { name: 'Request changes' })).toBeVisible();
+        await expect(plan.getByTestId('plan-answered')).toHaveCount(0);
     });
 
     test('The plan has no "Request changes" while the issue waits for the agent, and in backlog, in review, or approved', async ({ page, api }) => {
