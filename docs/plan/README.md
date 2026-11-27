@@ -378,12 +378,12 @@ The session writes it into `reports/MNN.md`:
 
 ## Verified versions
 
-Checked on 2026-09-29. The `@playwright/test` and `playwright-php/playwright` rows on 2026-10-03; the Symfony, Doctrine ORM, PHPUnit, PHPStan, Symfony AI Mate, `@primer/behaviors`, and `@pierre/diffs` rows on 2026-10-07; the tree-sitter and `symbols` image rows on 2026-10-08; the `symfony/scheduler` row on 2026-10-13; the `sentry/*` row on 2026-10-15; the `tacticmedia/qa-bundle` and `@tacticmedia/qa-capture` rows on 2026-10-16; the `react-joyride` row on 2026-10-19; the `@sentry/react` row on 2026-10-28; the `@sentry/vite-plugin` row and the F100 versions on 2026-11-03; the Composer rows and the `@symfony/reprise` version on 2026-11-22 (F125); the PHP and FrankenPHP rows on 2026-11-22 (SM-8); the `dicebear/*` row on 2026-11-25 (SM-44); the Node.js rows on 2026-11-25 (SM-93); the PostgreSQL row on 2026-11-25 (SM-176); the Node.js rows of CI and the host on 2026-11-25 (SM-175). `composer.lock`, `package-lock.json`, `symbols/package-lock.json`, and the images hold these versions.
+Checked on 2026-09-29. The `@playwright/test` and `playwright-php/playwright` rows on 2026-10-03; the Symfony, Doctrine ORM, PHPUnit, PHPStan, Symfony AI Mate, `@primer/behaviors`, and `@pierre/diffs` rows on 2026-10-07; the tree-sitter and `symbols` image rows on 2026-10-08; the `symfony/scheduler` row on 2026-10-13; the `sentry/*` row on 2026-10-15; the `tacticmedia/qa-bundle` and `@tacticmedia/qa-capture` rows on 2026-10-16; the `react-joyride` row on 2026-10-19; the `@sentry/react` row on 2026-10-28; the `@sentry/vite-plugin` row and the F100 versions on 2026-11-03; the Composer rows and the `@symfony/reprise` version on 2026-11-22 (F125); the PHP and FrankenPHP rows on 2026-11-22 (SM-8); the `dicebear/*` row on 2026-11-25 (SM-44); the Node.js rows on 2026-11-25 (SM-93); the PostgreSQL row on 2026-11-25 (SM-176); the Node.js rows of CI and the host on 2026-11-25 (SM-175); the Symfony rows on 2026-11-27 (SM-229). `composer.lock`, `package-lock.json`, `symbols/package-lock.json`, and the images hold these versions.
 
 | Package | Version | Source |
 |---|---|---|
 | PHP | 8.5.13 | https://www.php.net/releases/index.php?json&version=8 |
-| Symfony | 8.1.11. 8.2 is at 8.2.0-BETA2. 8.1 ends 01/2027. | https://symfony.com/releases/8.1.json |
+| Symfony | 8.1.12. 8.2 is at 8.2.0-RC1. 8.1 ends 01/2027. | https://symfony.com/releases/8.1.json |
 | PostgreSQL | 18.7, Docker tag `18.7-alpine` | https://www.postgresql.org/versions.json |
 | FrankenPHP | 1.14.0, Docker tag `dunglas/frankenphp:1.14.0-php8.5-trixie`, with Caddy 2.11.9 and Mercure 1.1.6, worker mode through Symfony Runtime's `FrankenPhpWorkerRunner` | https://github.com/php/frankenphp/releases/tag/v1.14.0 |
 | dunglas/symfony-docker | Template, guide "Using Symfony Docker with an existing project" | https://github.com/dunglas/symfony-docker |
@@ -392,14 +392,14 @@ Checked on 2026-09-29. The `@playwright/test` and `playwright-php/playwright` ro
 | Node.js in CI | 24.22.3, `node-version` of `actions/setup-node` in `.github/workflows/qa.yml` | https://nodejs.org/dist/index.json |
 | Node.js on the host | The Node.js 24 of each developer runs `npm`, `make front`, and `make ui`. Checked with 24.12.0. | `node --version` on the host |
 | `doctrine/orm`, `doctrine/doctrine-bundle`, `doctrine/doctrine-migrations-bundle`, `symfony/messenger` with the Doctrine transport | 3.8.0, 3.4.2, 4.0.1, 8.1, installed, with `doctrine/dbal` 4.6.0 | `composer show` |
-| `symfony/process`, `symfony/uid` | 8.1.10, 8.1.9 | https://repo.packagist.org/p2/symfony/process.json |
+| `symfony/process`, `symfony/uid` | 8.1.12, 8.1.9 | https://repo.packagist.org/p2/symfony/process.json |
 | `mcp/sdk`, `symfony/mcp-bundle` | 0.9.0, 0.15.0, exact pins. `mcp/sdk` 0.10.0 exists, and no bundle release accepts it. | https://repo.packagist.org/p2/mcp/sdk.json |
 | `nyholm/psr7` | 1.8 | https://repo.packagist.org/p2/nyholm/psr7.json |
 | `hwi/oauth-bundle` | 2.6.0 of 2026-10-27, MIT, PHP 8.3 or later, Symfony `^6.4\|^7.4\|^8.1`, uses Symfony HttpClient | https://repo.packagist.org/p2/hwi/oauth-bundle.json |
 | `lcobucci/jwt` | 5.7.0, for the GitHub App JWT | https://repo.packagist.org/p2/lcobucci/jwt.json |
 | `symfony/mercure-bundle` | 0.7.0, with `symfony/mercure` 0.10.0 | https://repo.packagist.org/p2/symfony/mercure-bundle.json |
 | `symfony/webhook`, `symfony/remote-event` | 8.1.7, 8.1.0 | https://repo.packagist.org/p2/symfony/webhook.json |
-| `symfony/scheduler` | 8.1.10 | https://repo.packagist.org/p2/symfony/scheduler.json |
+| `symfony/scheduler` | 8.1.12 | https://repo.packagist.org/p2/symfony/scheduler.json |
 | `sentry/sentry`, `sentry/sentry-symfony` | 4.38.0, 5.17.0 | https://repo.packagist.org/p2/sentry/sentry-symfony.json |
 | `symfony/reprise`, `@symfony/reprise` | 1.4.0, exact pins, stable since 1.0.0 of 2026-08-26 | https://repo.packagist.org/p2/symfony/reprise.json |
 | `nikic/php-parser` | 5.9.0 | https://repo.packagist.org/p2/nikic/php-parser.json |
