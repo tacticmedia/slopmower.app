@@ -52,14 +52,16 @@ export function FileRoute() {
     const { review, drafts, viewedPaths } = loaded(useRouteLoaderData<ReviewData>('review'), 'review');
     const fileDrafts = useMemo(() => fileDraftViews(drafts, content.path), [drafts, content.path]);
     const selection = useLineSelection(content.path, content.lineCount);
-    const comments = useFileComments({ reviewId: review.id, path: content.path, threads, drafts: fileDrafts, select: selection.select });
+    // Browser only (D114): V7 gives no raw URL, and the server has no symbols.
+    const browserOnly = null === content.rawUrl;
+    const { symbols, failed: symbolsFailed } = useFileSymbols(review.id, content.path, null === text ? null : { language: content.language, text, inBrowser: browserOnly });
+    // An exact symbol range anchors to the symbol.
+    const symbolAt = useCallback((range: LineRange) => (null === symbols || browserOnly ? null : matchingSymbol(symbols, range)), [symbols, browserOnly]);
+    const comments = useFileComments({ reviewId: review.id, path: content.path, threads, drafts: fileDrafts, select: selection.select, symbolAt });
     const commentable = 'open' === review.state;
     // The blame view keeps one row height, so it has no threads and no line wrap.
     const blameMode = null !== blame;
     const writable = commentable && !blameMode;
-    // Browser only (D114): V7 gives no raw URL, and the server has no symbols.
-    const browserOnly = null === content.rawUrl;
-    const { symbols, failed: symbolsFailed } = useFileSymbols(review.id, content.path, null === text ? null : { language: content.language, text, inBrowser: browserOnly });
     const fileThreads = useMemo(() => comments.threads.filter((thread) => null === thread.range), [comments.threads]);
     const filePendingDrafts = useMemo(() => comments.drafts.filter((draft) => null === draft.range), [comments.drafts]);
     const fileComposer = null !== comments.composer && null === comments.composer.range ? comments.composer : null;
@@ -69,14 +71,12 @@ export function FileRoute() {
     const goTo = useGoToDeclaration(review.id, content.path);
     const { select } = selection;
     const { open } = comments;
-    // An exact symbol range anchors to the symbol.
-    const openLines = useCallback((range: LineRange) => open(range, null === symbols || browserOnly ? null : matchingSymbol(symbols, range)), [open, symbols, browserOnly]);
     const commentOnLines = useCallback(
         (range: LineRange) => {
             select(range);
-            openLines(range);
+            open(range);
         },
-        [select, openLines],
+        [select, open],
     );
     // The pending comment whose edit highlights its lines.
     const [draftHighlight, setDraftHighlight] = useState<{ key: string; range: LineRange } | null>(null);
@@ -86,10 +86,8 @@ export function FileRoute() {
         if (null === lineCount) {
             return null;
         }
-        const symbolAt = (range: LineRange): string | null => (null === symbols || browserOnly ? null : (matchingSymbol(symbols, range)?.fqn ?? null));
-
-        return { lineCount, anchor: (range) => anchorInput(path, range, symbolAt(range)), highlight: highlightDraft };
-    }, [lineCount, path, symbols, browserOnly, highlightDraft]);
+        return { lineCount, anchor: (range) => anchorInput(path, range, symbolAt(range)?.fqn ?? null), highlight: highlightDraft };
+    }, [lineCount, path, symbolAt, highlightDraft]);
     const commentOnSymbol = useCallback(
         (symbol: CodeSymbol) => {
             const range = lineRange(symbol.range.startLine, symbol.range.endLine);
@@ -99,8 +97,7 @@ export function FileRoute() {
         [select, open],
     );
 
-    // Once per file (D109). shortcut: a restored comment on a symbol anchors to its lines when the symbols load after it,
-    // as a click does then; a restore that waited for the symbols stalled in the UI suite, see the F113 report.
+    // Once per file (D109).
     const restoredPath = useRef<string | null>(null);
     useEffect(() => {
         if (!writable || restoredPath.current === content.path) {
@@ -191,7 +188,7 @@ export function FileRoute() {
                         selection={selection}
                         comments={comments}
                         caller={caller}
-                        onComment={writable ? openLines : null}
+                        onComment={writable ? open : null}
                         onNavigate={navigable ? goTo.atPosition : null}
                         overflow={wrap && !blameMode ? 'wrap' : 'scroll'}
                         onTopLineChange={followTopLine}

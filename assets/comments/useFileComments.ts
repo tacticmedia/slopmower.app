@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useOptimistic, useRef, useState, useTransition } from 'react';
+import { useCallback, useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from 'react';
 import { useFetcher } from 'react-router';
 import type { ActionResult } from '../api/actionResult';
 import type { RequestType } from '../api/types/common';
@@ -36,6 +36,8 @@ type Options = {
     drafts: DraftView[];
     /** Sets the line selection. Gap G1: while a selection exists, the "+" stays on its last line. */
     select(range: LineRange | null): void;
+    /** The symbol of a composer on lines without a chosen symbol. Null while the symbols load. */
+    symbolAt(range: LineRange): CodeSymbol | null;
 };
 
 type Sent = { path: string; range: LineRange | null; symbol: CodeSymbol | null; text: CommentText };
@@ -44,7 +46,7 @@ type Sent = { path: string; range: LineRange | null; symbol: CodeSymbol | null; 
  * The one comment box of a file and D2 (D84). The pending comment shows at once; when the write fails, the box opens
  * again with the text, the error, and the line selection.
  */
-export function useFileComments({ reviewId, path, threads, drafts, select }: Options) {
+export function useFileComments({ reviewId, path, threads, drafts, select, symbolAt }: Options) {
     const fetcher = useFetcher<ActionResult>();
     const [sending, startSending] = useTransition();
     const [shownDrafts, addDraft] = useOptimistic(drafts, (current: DraftView[], added: DraftView) => [...current, added]);
@@ -63,7 +65,15 @@ export function useFileComments({ reviewId, path, threads, drafts, select }: Opt
         }
     }
 
-    const shownComposer = composer?.path === path ? composer : null;
+    // The symbols can arrive after the box opens, for example on a restored composer (D109).
+    const shownComposer = useMemo(() => {
+        if (composer?.path !== path) {
+            return null;
+        }
+        const symbol = composer.symbol ?? (null === composer.range ? null : symbolAt(composer.range));
+
+        return symbol === composer.symbol ? composer : { ...composer, symbol };
+    }, [composer, path, symbolAt]);
     const failedRange = null === shownComposer || null === shownComposer.error ? null : shownComposer.range;
 
     useEffect(() => {

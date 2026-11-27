@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
-import { COMPOSER, commentBoxButton, dragFromPlus, focusedCommentBoxBelow, openFile, SUBMIT_FEEDBACK, waitForHighlighting } from './support/codeView';
+import { COMPOSER, commentAndSubmit, commentBoxButton, commentBoxHeader, dragFromPlus, focusedCommentBoxBelow, openFile, SAVED_THREAD, SUBMIT_FEEDBACK, waitForHighlighting, waitForSymbols } from './support/codeView';
 import { FakeReview } from './support/fakeReview';
-import { SMALL_FILE, SYMBOL_FILE } from './support/files';
+import { ROUND_FQN, SMALL_FILE, SYMBOL_FILE } from './support/files';
 import { apiError, redirect } from './support/mockApi';
 import { clickRequestButton, DETAIL_THREAD, openRequest } from './support/requestScreens';
 import { expect, test } from './support/test';
@@ -89,6 +89,35 @@ test.describe('CommentDrafts', () => {
         await expect(composerBelow(page, 10)).toHaveValue('Use a named constant.');
         await commentOnLine(page, 5);
         await expect(composerBelow(page, 5)).toHaveValue('Rename the variable.');
+    });
+
+    test('A comment on a symbol comes back on its symbol when the symbols load after the reload', async ({ page, api }) => {
+        const review = new FakeReview(api);
+        await openFile(page, review, SYMBOL_FILE);
+        await waitForSymbols(page);
+        await page.locator('[data-testid="file-header"]').getByRole('button', { name: 'Symbols' }).click();
+        await page.getByRole('option').filter({ hasText: /^round\(\)/ }).click();
+        await (await focusedCommentBoxBelow(page, 17)).fill('Round half to even.');
+        let release = (): void => undefined;
+        const held = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        api.on('GET', '/api/v1/reviews/:reviewId/symbols', async () => {
+            await held;
+
+            return undefined;
+        });
+
+        await page.reload();
+
+        const textarea = await focusedCommentBoxBelow(page, 17);
+        await expect(textarea).toHaveValue('Round half to even.');
+        await expect(commentBoxHeader(page, 17)).toHaveText('Comment on lines 11 to 17');
+        release();
+        await expect(commentBoxHeader(page, 17)).toHaveText(`Comment on method ${ROUND_FQN}`);
+        await commentAndSubmit(page, textarea, 'Round half to even.', '[slot="annotation-17"]');
+        expect(api.bodies('POST', '/api/v1/reviews/:reviewId/drafts')).toEqual([{ kind: 'new_request', anchor: { kind: 'symbol', path: SYMBOL_FILE, symbol: { fqn: ROUND_FQN } }, body: 'Round half to even.', requireApproval: true, type: 'change' }]);
+        await expect(page.locator(`[slot="annotation-17"] ${SAVED_THREAD} [data-testid="thread-symbol"]`)).toHaveText(ROUND_FQN);
     });
 
     test('Discard in the unsaved-comment dialog removes the stored text, so the file opens without the comment box', async ({ page, api }) => {
