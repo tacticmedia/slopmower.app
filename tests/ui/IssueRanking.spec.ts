@@ -55,6 +55,12 @@ function changes(page: Page) {
     return page.getByRole('list', { name: 'Change requests' }).getByTestId('issue-row');
 }
 
+async function expectHandleOpacity(scope: Page | Locator, opacity: string): Promise<void> {
+    for (const handle of await scope.getByRole('button', { name: /^Move / }).all()) {
+        await expect(handle).toHaveCSS('opacity', opacity);
+    }
+}
+
 async function chooseMove(page: Page, issueKey: string, name: string): Promise<void> {
     await page.getByRole('button', { name: `Move ${issueKey}` }).click();
     await page.getByRole('menuitem', { name }).click();
@@ -67,6 +73,19 @@ test.describe('Issue ranking', () => {
 
         await expect(bugs).toHaveText([/BILL-12.*active/, /BILL-13.*No activity yet/]);
         await expect(changes(page)).toHaveText([/BILL-14/, /BILL-15/, /BILL-16/]);
+    });
+
+    test('The handles of a list show at the right end of its rows only while the pointer is over that list', async ({ page, api }) => {
+        await openList(page, api);
+        await expectHandleOpacity(page, '0');
+
+        await changes(page).first().hover();
+
+        await expectHandleOpacity(page.getByRole('list', { name: 'Change requests' }), '1');
+        await expectHandleOpacity(page.getByRole('list', { name: 'Bug reports' }), '0');
+        const row = await changes(page).first().boundingBox();
+        const handle = await page.getByRole('button', { name: 'Move BILL-14' }).boundingBox();
+        expect(null !== row && null !== handle && handle.x > row.x + row.width / 2).toBe(true);
     });
 
     test('"Move up" sends I13 with before and the key of the row above', async ({ page, api }) => {
@@ -125,10 +144,14 @@ test.describe('Issue ranking', () => {
     test('A move with the keyboard says the new place, and the focus stays on the handle', async ({ page, api }) => {
         await openList(page, api);
         const handle = page.getByRole('button', { name: 'Move BILL-16' });
+        await page.mouse.move(0, 0);
+        await expect(handle).toHaveCSS('opacity', '0');
 
         await handle.focus();
+        await expect(handle).toHaveCSS('opacity', '1');
         await page.keyboard.press('Enter');
         await expect(page.getByRole('menuitem', { name: 'Move to top' })).toBeFocused();
+        await expect(handle).toHaveCSS('opacity', '1');
         await page.keyboard.press('Enter');
 
         await expect(changes(page)).toHaveText([/BILL-16/, /BILL-14/, /BILL-15/]);

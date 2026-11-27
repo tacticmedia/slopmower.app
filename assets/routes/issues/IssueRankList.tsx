@@ -79,6 +79,38 @@ export function IssueRankList({ heading, issues, rankable }: { heading: string; 
                             onDragOver={(event) => dragOver(event, issue.key)}
                             onDrop={(event) => dropOn(event, issue.key)}
                         >
+                            <div className={rowStyles.body}>
+                                <div className={rowStyles.headline}>
+                                    <Link as={RouterLink} to={`/issues/${issue.key}`} className={rowStyles.title}>
+                                        {issue.title}
+                                    </Link>
+                                    <span className={rowStyles.labels}>
+                                        <IssueStatusLabel status={issue.status} />
+                                        <WaitingLabel issue={issue} />
+                                        <BugLabel category={issue.category} />
+                                        <NoApprovalLabel approval={issue.approval} />
+                                    </span>
+                                </div>
+                                <div className={rowStyles.meta}>
+                                    {issue.key}
+                                    {null !== issue.claim && ` · held by ${issue.claim.session}`}
+                                </div>
+                            </div>
+                            <div className={rowStyles.aside}>
+                                <span>
+                                    {!rankable ? (
+                                        <>
+                                            updated <RelativeTime datetime={issue.updatedAt} />
+                                        </>
+                                    ) : null === issue.lastActivityAt ? (
+                                        'No activity yet'
+                                    ) : (
+                                        <>
+                                            active <RelativeTime datetime={issue.lastActivityAt} />
+                                        </>
+                                    )}
+                                </span>
+                            </div>
                             {rankable && undefined !== first && undefined !== last && (
                                 <div className={rowStyles.icon}>
                                     <ActionMenu>
@@ -117,38 +149,6 @@ export function IssueRankList({ heading, issues, rankable }: { heading: string; 
                                     </ActionMenu>
                                 </div>
                             )}
-                            <div className={rowStyles.body}>
-                                <div className={rowStyles.headline}>
-                                    <Link as={RouterLink} to={`/issues/${issue.key}`} className={rowStyles.title}>
-                                        {issue.title}
-                                    </Link>
-                                    <span className={rowStyles.labels}>
-                                        <IssueStatusLabel status={issue.status} />
-                                        <WaitingLabel issue={issue} />
-                                        <BugLabel category={issue.category} />
-                                        <NoApprovalLabel approval={issue.approval} />
-                                    </span>
-                                </div>
-                                <div className={rowStyles.meta}>
-                                    {issue.key}
-                                    {null !== issue.claim && ` · held by ${issue.claim.session}`}
-                                </div>
-                            </div>
-                            <div className={rowStyles.aside}>
-                                <span>
-                                    {!rankable ? (
-                                        <>
-                                            updated <RelativeTime datetime={issue.updatedAt} />
-                                        </>
-                                    ) : null === issue.lastActivityAt ? (
-                                        'No activity yet'
-                                    ) : (
-                                        <>
-                                            active <RelativeTime datetime={issue.lastActivityAt} />
-                                        </>
-                                    )}
-                                </span>
-                            </div>
                         </li>
                     );
                 })}

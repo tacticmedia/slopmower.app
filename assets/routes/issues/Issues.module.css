@@ -71,10 +71,10 @@ li.row {
     grid-template-areas: 'body aside';
 }
 
-/* With the handle of a move in the icon column (D137). */
+/* With the handle of a move in the icon column at the right end (D137). */
 li.rankedRow {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas: 'icon body aside';
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: 'body aside icon';
 }
 
 @media (width < 544px) {
@@ -86,10 +86,10 @@ li.rankedRow {
     }
 
     li.rankedRow {
-        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr) auto;
         grid-template-areas:
-            'icon body'
-            'icon aside';
+            'body icon'
+            'aside icon';
     }
 }
 
@@ -115,6 +115,13 @@ li.rankedRow {
 
 .handle {
     cursor: grab;
+}
+
+/* Opacity keeps the column and the tab stop. The focus of an open menu is in its portal, outside the row. */
+@media (hover: hover) {
+    .rankList ul:not(:hover) > li:not(:focus-within) .handle:not([aria-expanded='true']) {
+        opacity: 0;
+    }
 }
 
 /* The line that marks the place of a drop. */

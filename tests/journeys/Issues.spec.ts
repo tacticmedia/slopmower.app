@@ -62,6 +62,7 @@ test.describe('Issues', () => {
         await captureScreen('Projects', page.getByTestId('projects').locator('table'));
 
         await page.getByRole('link', { name: 'BILL', exact: true }).click();
+        await page.getByTestId('issue-row').first().hover();
         await captureScreen('Issues of a project', page.getByTestId('issue-list'));
         await page.getByRole('button', { name: 'Move BILL-13' }).click();
         await captureScreen('Issues move menu', page.getByRole('menuitem', { name: 'Move to bottom' }));
