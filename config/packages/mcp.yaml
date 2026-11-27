@@ -1,4 +1,3 @@
-# Written by hand: the Flex recipe of symfony/mcp-bundle is not installed. docs/specs/mcp.md section 1.
 mcp:
     servers:
         slopmower:
