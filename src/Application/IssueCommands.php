@@ -232,8 +232,9 @@ final class IssueCommands
      * Without $waitingFor, no rule of {@see IssueRules} and no claim refuses a comment, in any status. With questions
      * (D124), an agent asks, a user answers the open question comment of $replaces, and the label is `question` or
      * `answer`, whatever $label is. With $dismiss, a user dismisses that comment, and the label is `dismissal`. With
-     * $waitingFor, a user hands the issue over in its status after the comment, and the content rules then check the
-     * issue (D136).
+     * $waitingFor, the caller hands the issue over in its status after the comment, an agent under the claim of its
+     * session (D130), and the content rules then check the issue (D136). The claim then ends when the issue waits for no
+     * agent.
      *
      * @param IssueEntryId|null     $replaces     A comment of the issue that the new comment replaces (D123)
      * @param list<CommentQuestion> $questions
@@ -248,7 +249,9 @@ final class IssueCommands
             $issue = $this->issues->issue($key, LockMode::PESSIMISTIC_WRITE);
 
             if (ActorKind::Agent === $actor->kind) {
-                $issue->claim(IssueClaim::renew($issue->getClaim(), $actor, self::session($session), $now));
+                $issue->claim(null === $waitingFor
+                    ? IssueClaim::renew($issue->getClaim(), $actor, self::session($session), $now)
+                    : IssueClaim::take($issue->getClaim(), $issue->getKey(), $actor, self::session($session), $now));
             }
 
             if ($dismiss && ActorKind::User !== $actor->kind) {
@@ -257,10 +260,6 @@ final class IssueCommands
 
             if ($dismiss && [] !== $questions) {
                 throw InvalidInput::field('dismiss', 'A dismissal takes no questions.');
-            }
-
-            if (null !== $waitingFor && ActorKind::User !== $actor->kind) {
-                throw InvalidInput::field('waitingFor', 'Only a signed-in user hands over with a comment. Call set_issue_status.');
             }
 
             if (null !== $planRevision && ActorKind::User !== $actor->kind) {
@@ -304,6 +303,11 @@ final class IssueCommands
             if (null !== $waitingFor) {
                 $before = $this->issues->state($issue);
                 $this->move($issue, $actor, $session, $issue->getStatus(), $waitingFor, null, null, $now);
+
+                if (IssuePartyKind::Agent !== $issue->waitsFor()?->kind) {
+                    $issue->claim(null);
+                }
+
                 $this->entityManager->flush();
                 IssueRules::check($before, $this->issues->state($issue), $issue->getApprovalMode(), $actor->kind);
             }

@@ -184,6 +184,32 @@ final class IssueClaimsTest extends WebTestCase
         self::assertSame([null, 'assignee'], [$assigneeToUser['claim'], $assigneeToUser['waitingFor']]);
     }
 
+    #[TestDox('comment_on_issue with waitingFor is refused on session while another session holds the issue, and stores no comment')]
+    public function testHandOverWithACommentOfAnotherSessionIsRefused(): void
+    {
+        $this->call('update_issue', self::of(self::HOLDER) + ['plan' => self::PLAN]);
+
+        $refusal = $this->refusal('comment_on_issue', self::of(self::OTHER) + ['body' => 'One choice before the test.', 'questions' => [['question' => 'Round once per invoice?']], 'waitingFor' => 'requester']);
+        $issue = $this->call('get_issue', ['issue' => 'SM-1']);
+
+        self::assertSame('session', $refusal['field']);
+        self::assertNotContains('comment', array_column($issue['thread'], 'kind'));
+        self::assertSame([self::HOLDER, 'assignee'], [$issue['issue']['claim']['session'] ?? null, $issue['issue']['waitingFor']]);
+    }
+
+    #[TestDox('A second question of an agent with waitingFor requester writes no hand-over and leaves no claim')]
+    public function testSecondQuestionWithHandOverLeavesNoClaim(): void
+    {
+        $ask = fn (string $question): array => $this->call('comment_on_issue', self::of(self::HOLDER) + ['body' => 'One choice before the plan.', 'questions' => [['question' => $question]], 'waitingFor' => 'requester']);
+        $ask('Round once per invoice?');
+
+        $second = $ask('Keep `round()` as deprecated?');
+        $thread = $this->call('get_issue', ['issue' => 'SM-1', 'history' => true])['thread'];
+
+        self::assertNull($second['claim']);
+        self::assertSame(['status_changed', 'comment'], array_column(\array_slice($thread, -2), 'kind'), 'The second question writes no hand-over.');
+    }
+
     #[TestDox('A refused write takes no claim')]
     public function testRefusedWriteTakesNoClaim(): void
     {

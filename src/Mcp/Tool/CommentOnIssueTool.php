@@ -10,6 +10,7 @@ use App\Application\Query\IssueView;
 use App\Domain\Identity\IssueEntryId;
 use App\Domain\Issue\CommentLabel;
 use App\Domain\Issue\IssueKey;
+use App\Domain\Issue\WaitingFor;
 use App\Domain\Request\CommentQuestion;
 use App\Mcp\BundledSchemas;
 use App\Mcp\ToolCall;
@@ -24,7 +25,7 @@ use Mcp\Schema\ToolAnnotations;
 #[McpTool(
     name: 'comment_on_issue',
     title: 'Comment on issue',
-    description: 'Add a Markdown comment to the thread of an issue, in any status. Work on a tracked issue goes into its thread and its notes, not into a new issue. label says what the comment is, and list_comments finds the comments of a project by it. When the user must decide something, put each decision in questions, then hand the issue to the requester with set_issue_status, the status that it has, and waitingFor requester: the user answers each question with Yes, No, or text, and the answers replace your comment, so get_issue has each question with its answer. When the user does not answer, a comment with the label dismissal replaces your comment: do not ask again; decide, or leave the issue as the user left it. Do not ask for the approval of a plan: the user approves it with a button. When a comment of an agent no longer holds, write the new one with replaces, the id of the old one, and do not write a second comment about it: the old one stays in the history, and get_issue and list_comments leave it out. Replace a question comment in this way to withdraw its questions. You cannot replace a comment of a user. A claim of another session never refuses a comment, and a comment renews the claim of your session. Write technical English, as short as possible, and only what a later reader needs.',
+    description: 'Add a Markdown comment to the thread of an issue, in any status. Work on a tracked issue goes into its thread and its notes, not into a new issue. label says what the comment is, and list_comments finds the comments of a project by it. When the user must decide something, put each decision in questions, and send waitingFor requester in the same call: the user answers each question with Yes, No, or text, and the answers replace your comment, so get_issue has each question with its answer. When the user does not answer, a comment with the label dismissal replaces your comment: do not ask again; decide, or leave the issue as the user left it. Do not ask for the approval of a plan: the user approves it with a button. When a comment of an agent no longer holds, write the new one with replaces, the id of the old one, and do not write a second comment about it: the old one stays in the history, and get_issue and list_comments leave it out. Replace a question comment in this way to withdraw its questions. You cannot replace a comment of a user. A claim of another session never refuses a comment without waitingFor, and a comment renews the claim of your session. waitingFor hands the issue to that party in the status that it has, and holds the issue for your session as set_issue_status does: the comment is refused on session while another session holds the issue, and the claim ends when the issue then waits for a user. Write technical English, as short as possible, and only what a later reader needs.',
     annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false),
     outputSchema: BundledSchemas::ISSUE,
 )]
@@ -56,13 +57,15 @@ final readonly class CommentOnIssueTool
         ?string $replaces = null,
         #[Schema(description: 'Questions for the user, each answered with Yes, No, or text: one decision per question, your recommendation in detail. The comment gets the label question.', items: Input::QUESTION, maxItems: 10)]
         array $questions = [],
+        #[Schema(description: 'requester or assignee: hand the issue to this party with the comment, in the status that it has. Null: no hand-over')]
+        ?WaitingFor $waitingFor = null,
     ): array {
         $asked = array_map(static fn (array $item): CommentQuestion => new CommentQuestion($item['question'], $item['detail'] ?? null), $questions);
 
-        return $this->toolCall->run('comment_on_issue', function () use ($issue, $session, $body, $label, $replaces, $asked): IssueView {
+        return $this->toolCall->run('comment_on_issue', function () use ($issue, $session, $body, $label, $replaces, $asked, $waitingFor): IssueView {
             $actor = $this->currentActor->get();
 
-            return $this->issues->view($this->issueCommands->comment(IssueKey::fromString($issue, 'issue'), $body, $label, $actor, $session, null === $replaces ? null : IssueEntryId::fromString($replaces, 'replaces'), $asked), $actor);
+            return $this->issues->view($this->issueCommands->comment(IssueKey::fromString($issue, 'issue'), $body, $label, $actor, $session, null === $replaces ? null : IssueEntryId::fromString($replaces, 'replaces'), $asked, waitingFor: $waitingFor), $actor);
         });
     }
 }

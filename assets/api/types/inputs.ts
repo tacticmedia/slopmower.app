@@ -177,7 +177,7 @@ export type IssueCommentInput = {
     questions?: QuestionInput[];
     /** A user does not answer the open question comment of `replaces` (D124). */
     dismiss?: boolean;
-    /** A user hands the issue to this role with the comment, in the status that it has (D136). Refused from a token. */
+    /** A user or an agent hands the issue to this role with the comment, in the status that it has (D136). A token needs the claim of its session. */
     waitingFor?: WaitingFor | null;
     /** `Issue.planRevision` of the plan that a `review` comment of a user asks to change (D136). Refused from a token. */
     planRevision?: Ulid | null;

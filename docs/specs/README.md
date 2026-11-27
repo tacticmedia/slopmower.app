@@ -295,6 +295,7 @@ All cacheable responses send `Vary: Authorization, Cookie`. A 304 has no body an
     - Claims of issues, decision D130, amended by SM-211 and SM-169: a write after which the issue waits for no agent ends the claim, also a change of a party. It changes a rule and no field.
     - Sessions on thread entries, SM-148: the property `session` of `IssueEntry`, and the optional input `session` of I10 and `get_issue_updates`. Additive: a new property and an optional input, without which I10 and `get_issue_updates` leave out every entry of the token. A stored entry has `session` null.
     - Entries with text in the current content, SM-16: without `history`, I2 and `get_issue` keep only a `comment`, a `status_changed` entry with a `note`, and a `plan_approved` entry with a `reviewNote`. Not additive: a changed default. `history: true` returns every entry, and I10 and `get_issue_updates` do not change.
+    - Hand-over with a question, SM-164: the optional input `waitingFor` of `comment_on_issue`, and `waitingFor` of I3 from a token. It relaxes validation, so it is additive.
 
 ## 9. Contract tests
 

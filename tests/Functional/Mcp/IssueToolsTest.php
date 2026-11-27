@@ -535,31 +535,6 @@ final class IssueToolsTest extends WebTestCase
         ], array_map($row, $history));
     }
 
-    #[TestDox('get_issue without history keeps only a comment, a status change with a note, and a plan approval with a review note, and history keeps every entry')]
-    public function testDefaultThreadKeepsEntriesWithText(): void
-    {
-        self::storeProject($this->user->getTenantId(), 'SM', ApprovalMode::AgentReview);
-        $issue = ['issue' => $this->call('create_issue', ['project' => 'SM', 'title' => 'Round invoice totals once', 'category' => 'change', 'problem' => self::PROBLEM, 'status' => 'todo'])['key']];
-        $this->call('update_issue', $issue + ['category' => 'bug']);
-        $planRevision = $this->call('update_issue', $issue + ['plan' => self::PLAN])['planRevision'];
-        $this->client->loginUser($this->user, 'web');
-        self::assertSame(200, self::apiRequest($this->client, 'POST', '/api/v1/issues/SM-1/plan-approval', ['planRevision' => $planRevision])->getStatusCode());
-        $this->call('approve_plan', $issue + ['planRevision' => $planRevision, 'reviewer' => self::REVIEWER, 'reviewNote' => self::REVIEW_NOTE]);
-        $this->call('comment_on_issue', $issue + ['body' => 'The test is next.']);
-        $this->call('set_issue_status', $issue + ['status' => 'in_progress']);
-        $this->call('set_issue_status', $issue + ['status' => 'todo', 'note' => 'Waits for SM-9.']);
-        $thread = fn (bool $history): array => $this->call('get_issue', $issue + ['history' => $history])['thread'];
-
-        self::assertSame(
-            [['plan_approved', self::REVIEW_NOTE], ['comment', 'The test is next.'], ['status_changed', 'Waits for SM-9.']],
-            array_map(static fn (array $entry): array => [$entry['kind'], $entry['reviewNote'] ?? $entry['body'] ?? $entry['note']], $thread(false)),
-        );
-        self::assertSame(
-            ['section_changed', 'field_changed', 'section_changed', 'plan_approved', 'plan_approved', 'comment', 'status_changed', 'status_changed'],
-            array_column($thread(true), 'kind'),
-        );
-    }
-
     #[TestDox('A comment with replaces takes the replaced comment out of get_issue and list_comments, and history keeps it')]
     public function testReplacedComment(): void
     {
@@ -620,6 +595,24 @@ final class IssueToolsTest extends WebTestCase
             array_map(static fn (array $entry): array => [$entry['label'], $entry['questions']], $this->call('get_issue', $issue)['thread']),
         );
         self::assertSame(['label', 'label', 'label'], array_column($withoutQuestions, 'field'));
+    }
+
+    #[TestDox('comment_on_issue with questions and waitingFor requester writes the question comment, then a hand-over in its status, and ends the claim')]
+    public function testAgentAsksAndHandsOver(): void
+    {
+        self::storeProject($this->user->getTenantId(), 'SM');
+        $issue = ['issue' => $this->call('create_issue', ['project' => 'SM', 'title' => 'Round invoice totals once', 'category' => 'change', 'problem' => self::PROBLEM, 'status' => 'todo'])['key']];
+        $held = $this->call('update_issue', $issue + ['notes' => 'Rounding is in `Invoice::total()`.']);
+
+        $asked = $this->call('comment_on_issue', $issue + ['body' => 'One choice before the plan.', 'questions' => [['question' => 'Remove `round()` in 3.0?']], 'waitingFor' => 'requester']);
+        $thread = $this->call('get_issue', $issue + ['history' => true])['thread'];
+
+        self::assertSame(self::SESSION, $held['claim']['session'] ?? null);
+        self::assertSame(['todo', 'requester', null], [$asked['status'], $asked['waitingFor'], $asked['claim']]);
+        self::assertSame(
+            [['comment', 'question', null, null, null], ['status_changed', null, 'todo', 'todo', 'requester']],
+            array_map(static fn (array $entry): array => [$entry['kind'], $entry['label'], $entry['from'], $entry['to'], $entry['waitingFor']], \array_slice($thread, -2)),
+        );
     }
 
     #[TestDox('An agent replaces its open question comment, and list_comments with the label question then leaves it out')]

@@ -107,13 +107,12 @@ An entry is replaced when its `replacedBy` is not null, as the [issue tools](mcp
 - **Success:** 201 [`Issue`](schemas/issue.schema.json), without its links and its thread. The comment is a `comment` entry of the thread with the label and with the caller as its actor. Without `waitingFor`, it is allowed in any status. With `replaces`, the named comment is replaced: it stays stored, and I2 without `history` and I5 leave it out.
 - **Questions:** "Questions" of the [issue tools](mcp.md#issue-tools) has the rules (D124). A token asks: no item has an `answer`, and the comment gets the label `question`. A session answers: `replaces` names an open question comment, `questions` repeats its questions in order, each with an `answer`, and the comment gets the label `answer` and the `detail` of each question. The server sets both labels, whatever `label` says, and changes no status: only `waitingFor` hands the issue over. Example of an answer: `{"body":"","replaces":"01K7F3G0H1J2K3M4N5P6Q7R8S9","questions":[{"question":"Remove `InvoiceTotals::round()` in 3.0?","answer":"Yes"}]}`.
 - **Dismissal:** a session that does not answer an open question comment sends `dismiss: true` and `replaces`, which names that comment (D124). The comment gets the label `dismissal`, whatever `label` says, and the questions of that comment without answers, and it replaces the question comment. An empty or whitespace `body` becomes "Dismissed.". It changes no status: only `waitingFor` hands the issue over. Example: [fixtures/inputs.issue-comment-dismiss.json](fixtures/inputs.issue-comment-dismiss.json).
-- **Hand-over:** a session that sends `waitingFor` hands the issue over with the comment, in one write (D136). After the comment, the issue waits for that role in the status that it has, as a hand-over of I8: a `status_changed` entry with `from` equal to `to` and the session as its actor follows the comment. The `waitingFor` that the issue has writes no entry. The content rules check the state after the write, and a refusal stores no comment.
+- **Hand-over:** a caller that sends `waitingFor` hands the issue over with the comment, in one write (D136). After the comment, the issue waits for that role in the status that it has, as a hand-over of I8: a `status_changed` entry with `from` equal to `to` and the caller as its actor follows the comment. The `waitingFor` that the issue has writes no entry. A token takes the claim of its session, as I8 does. The claim ends when the issue then waits for a user, also without a change of `waitingFor` (D130). The rules of the issue tools check the state after the write, and a refusal stores no comment.
 - **Request for changes of a plan:** a session that sends `planRevision` with the label `review` asks for changes of that plan revision (D136). `planRevision` is the newest plan revision of the issue. The comment entry stores it in `planRevision`, and a new plan version does not replace the comment. Example, with a hand-over: [fixtures/inputs.issue-comment-review.json](fixtures/inputs.issue-comment-review.json).
 - **Errors**, in this order:
   - 422 `invalid_input`:
-    - on `session`, for a token without it;
+    - on `session`, for a token without it, and for a token with `waitingFor` while another session holds the issue;
     - on `dismiss`, for a token, and with `questions`;
-    - on `waitingFor`, for a token;
     - on `planRevision`, for a token;
     - on `body`, "Must contain a non-whitespace character.", for a comment without questions and without `dismiss`;
     - on `label`, for a value outside `CommentLabel`, and for `question`, `answer`, or `dismissal` on a comment without questions and without `dismiss`;
@@ -124,7 +123,7 @@ An entry is replaced when its `replacedBy` is not null, as the [issue tools](mcp
   - 422 `invalid_input` on `replaces`, for an entry that is no comment of this issue, for a comment that is replaced already, for a comment of a user when the caller is a token, and, with answers or `dismiss`, for a comment that is no open question comment;
   - 422 `invalid_input` on `questions`, for answers that do not repeat the questions of that comment in order;
   - 422 `invalid_input` on `planRevision`, for a comment whose label is not `review`, and for a revision that is not the newest plan revision of the issue;
-  - 422 `invalid_input` with `waitingFor`, on the field of a broken content rule of the [issue tools](mcp.md#issue-tools): `waitingFor` for an issue in `backlog`, `done`, or `wont_do`.
+  - 422 `invalid_input` with `waitingFor`, on the field of a broken rule of the [issue tools](mcp.md#issue-tools): `waitingFor` for an issue in `backlog`, and from a session also in `done` or `wont_do`; from a token, `issue` for an issue in `done` or `wont_do`.
 
 A token call gives the same result as the MCP tool `comment_on_issue`.
 

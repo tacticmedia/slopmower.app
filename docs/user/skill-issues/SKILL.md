@@ -34,7 +34,7 @@ This skill has the workflow. The rules of each call are in three places:
 | `create_issue` | `project`, `title`, `category`, `problem?`, `acceptanceCriteria?`, `status?`, `approval?`, `requester?`, `assignee?`, `priority?` | Start an issue |
 | `update_issue` | `issue`, `session`, `title?`, `category?`, `problem?`, `acceptanceCriteria?`, `plan?`, `result?`, `followUps?`, `notes?`, `approval?`, `requester?`, `assignee?` | Write the title, the category, a section, or a party |
 | `set_issue_status` | `issue`, `session`, `status`, `waitingFor?`, `note?`, `reviewer?` | Move an issue, or hand it to the other party |
-| `comment_on_issue` | `issue`, `session`, `body`, `label?`, `replaces?`, `questions?` | Record a decision or a finding, ask the user, or replace a comment |
+| `comment_on_issue` | `issue`, `session`, `body`, `label?`, `replaces?`, `questions?`, `waitingFor?` | Record a decision or a finding, ask the user, or replace a comment |
 | `list_comments` | `project`, `issue?`, `label?`, `cursor?`, `limit?` | Read the comments of a project or of one issue, by label |
 | `link_issues` | `issue`, `target`, `note`, `kind?` | Link two issues, or say that one waits for the other |
 | `approve_plan` | `issue`, `session`, `planRevision`, `reviewer`, `reviewNote` | Record the plan review of another agent |
@@ -125,14 +125,15 @@ and on the work in `in_review`.
    and keep its `cursor`. Do this first, because your own writes are not in
    the updates. With your `session`, the writes of your other sessions are.
 2. Ask with `questions` of `comment_on_issue`, not in the text of a comment.
+   Send `waitingFor: requester` in the same call: it hands the issue to the
+   requester in the status that it has.
    - One decision per question, in one line, with a Yes or No answer where
      possible. Put your recommendation and its reason into `detail`.
    - Ask only when the user has a real choice. Decide the rest. A choice
      that the user could object to goes into `plan`, the others into `notes`.
    - Do not ask for the approval of a plan. The button is the approval.
-3. Hand the issue to the requester: call `set_issue_status` with the status
-   that the issue has and `waitingFor: requester`. In `in_progress`, set
-   `todo` with `waitingFor: requester`. Tell the user.
+3. Tell the user. In `in_progress`, send no `waitingFor` in step 2, and
+   then call `set_issue_status` with `todo` and `waitingFor: requester`.
 4. Call `get_issue_updates` with your `session` and your last `cursor`, and
    keep the new one. Go on when an entry of your issue allows it: a comment
    with the label `answer`, `dismissal`, or `review`, a `plan_approved`
@@ -144,8 +145,7 @@ means that the user does not answer: do not ask again. Decide, or leave the
 issue as the user left it.
 
 If the user answers in the session, write a `decision` comment that quotes
-the answer and `replaces` your question comment. Then take the issue back:
-`set_issue_status` with the status that the issue has and
+the answer, `replaces` your question comment, and takes the issue back with
 `waitingFor: assignee`.
 
 In Claude Code, the `Monitor` tool does step 4 for you. Give it the

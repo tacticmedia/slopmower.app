@@ -44,7 +44,7 @@ final readonly class IssueClaim
     }
 
     /**
-     * A comment is never refused: it renews only a claim of its own session.
+     * A comment without waitingFor is never refused: it renews only a claim of its own session.
      */
     public static function renew(?self $claim, Actor $agent, string $session, \DateTimeImmutable $now): ?self
     {

@@ -207,22 +207,19 @@ final class IssueApiTest extends WebTestCase
         );
     }
 
-    #[TestDox('I3 refuses waitingFor from a token on an issue in todo and from a user in backlog, and stores no comment')]
+    #[TestDox('I3 refuses waitingFor in backlog from a user and from a token, and stores no comment')]
     public function testHandOverRefusals(): void
     {
         self::storeProject($this->user->getTenantId(), 'SM');
-        $this->agent('create_issue', ['project' => 'SM', 'title' => 'Round invoice totals once', 'category' => 'change', 'problem' => self::PROBLEM, 'status' => 'todo']);
         $this->agent('create_issue', ['project' => 'SM', 'title' => 'Show the rounding mode', 'category' => 'change', 'problem' => self::PROBLEM, 'status' => 'backlog']);
         $body = ['body' => 'Drop step 3.', 'label' => 'review', 'waitingFor' => 'assignee'];
         $violation = static fn (Response $response): array => self::assertApiError($response, 422, 'invalid_input')['details']['violations'][0] ?? [];
-        $kinds = fn (string $issueKey): array => array_column($this->agent('get_issue', ['issue' => $issueKey, 'history' => true])['thread'], 'kind');
 
         $byToken = $violation(self::bearerRequest($this->client, $this->secret, 'POST', '/api/v1/issues/SM-1/comments', $body + ['session' => self::SESSION]));
-        $inBacklog = $violation(self::apiRequest($this->client, 'POST', '/api/v1/issues/SM-2/comments', $body));
+        $byUser = $violation(self::apiRequest($this->client, 'POST', '/api/v1/issues/SM-1/comments', $body));
 
-        self::assertSame(['waitingFor', 'Only a signed-in user hands over with a comment. Call set_issue_status.'], [$byToken['field'] ?? null, $byToken['message'] ?? null]);
-        self::assertSame('waitingFor', $inBacklog['field'] ?? null);
-        self::assertSame([['section_changed'], ['section_changed']], [$kinds('SM-1'), $kinds('SM-2')], 'A refused hand-over stores no comment.');
+        self::assertSame(['waitingFor', 'waitingFor'], [$byToken['field'] ?? null, $byUser['field'] ?? null]);
+        self::assertSame(['section_changed'], array_column($this->agent('get_issue', ['issue' => 'SM-1', 'history' => true])['thread'], 'kind'), 'A refused hand-over stores no comment.');
     }
 
     #[TestDox('I3 of a user with planRevision stores it on the review comment, which stays current after a new plan')]

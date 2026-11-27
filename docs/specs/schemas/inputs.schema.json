@@ -750,7 +750,7 @@
               "type": "null"
             }
           ],
-          "description": "D136. A user hands the issue over with the comment, in one write: after the comment, the issue waits for this role in the status that it has. Absent or null: no hand-over. Refused from a token, and in backlog, done, and wont_do."
+          "description": "D136. A user or an agent hands the issue over with the comment, in one write: after the comment, the issue waits for this role in the status that it has. Absent or null: no hand-over. A token needs the claim of its session (D130). Refused in backlog, done, and wont_do."
         },
         "planRevision": {
           "anyOf": [
