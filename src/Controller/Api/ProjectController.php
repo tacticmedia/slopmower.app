@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Api;
 
+use App\Application\GitHubRepositoriesLock;
 use App\Application\Query\IssueQuery;
 use App\Controller\Api\Input\CreateProjectInput;
 use App\Controller\Api\Input\ProjectListQuery;
@@ -84,7 +85,8 @@ final class ProjectController extends AbstractController
 
     /**
      * Every check runs before the first change: the 404 of each ID, then the 422 of a repository of another project
-     * (docs/specs/README.md section 4).
+     * (docs/specs/README.md section 4). Under the tenant lock, the later of two saves that add one repository sees the
+     * earlier one.
      */
     #[Route('/{projectKey}', name: 'update', requirements: ['projectKey' => IssueKey::PROJECT_KEY_REQUIREMENT], methods: ['PATCH'])]
     #[IsGranted(User::ROLE, message: CurrentActor::SESSION_ONLY)]
@@ -92,49 +94,52 @@ final class ProjectController extends AbstractController
         #[MapEntity(mapping: ['projectKey' => 'key'])] Project $project,
         #[MapRequestPayload(acceptFormat: 'json')] UpdateProjectInput $input,
         RepositoryRepository $repositories,
+        GitHubRepositoriesLock $repositoriesLock,
     ): JsonResponse {
-        if (null !== $input->repositoryIds) {
-            $members = [];
+        $project = $repositoriesLock->run($project->getTenantId(), static function () use ($project, $input, $repositories): Project {
+            if (null !== $input->repositoryIds) {
+                $members = [];
 
-            foreach ($input->repositoryIds as $id) {
-                $repository = $repositories->find(RepositoryId::fromString($id, 'repositoryIds')) ?? throw new NotFound('The repository does not exist.');
-                $members[$repository->getId()->toString()] = $repository;
-            }
+                foreach ($input->repositoryIds as $id) {
+                    $repository = $repositories->find(RepositoryId::fromString($id, 'repositoryIds')) ?? throw new NotFound('The repository does not exist.');
+                    $members[$repository->getId()->toString()] = $repository;
+                }
 
-            foreach ($members as $repository) {
-                $owner = $repository->getProject();
+                foreach ($members as $repository) {
+                    $owner = $repository->getProject();
 
-                if (null !== $owner && !$owner->getId()->equals($project->getId())) {
-                    throw InvalidInput::field('repositoryIds', "The repository {$repository->getName()->toString()} belongs to the project {$owner->getName()}.");
+                    if (null !== $owner && !$owner->getId()->equals($project->getId())) {
+                        throw InvalidInput::field('repositoryIds', "The repository {$repository->getName()->toString()} belongs to the project {$owner->getName()}.");
+                    }
+                }
+
+                foreach ($repositories->findBy(['project' => $project]) as $member) {
+                    $member->assignProject(null);
+                }
+
+                foreach ($members as $repository) {
+                    $repository->assignProject($project);
                 }
             }
 
-            foreach ($repositories->findBy(['project' => $project]) as $member) {
-                $member->assignProject(null);
+            if (null !== $input->name) {
+                $project->rename(trim($input->name));
             }
 
-            foreach ($members as $repository) {
-                $repository->assignProject($project);
+            if (null !== $input->approvalMode) {
+                $project->setApprovalMode($input->approvalMode);
             }
-        }
 
-        if (null !== $input->name) {
-            $project->rename(trim($input->name));
-        }
+            if (null !== $input->approvalGuidelines) {
+                $project->setApprovalGuidelines($input->approvalGuidelines);
+            }
 
-        if (null !== $input->approvalMode) {
-            $project->setApprovalMode($input->approvalMode);
-        }
+            if (null !== $input->yoloMode) {
+                $project->setYoloMode($input->yoloMode);
+            }
 
-        if (null !== $input->approvalGuidelines) {
-            $project->setApprovalGuidelines($input->approvalGuidelines);
-        }
-
-        if (null !== $input->yoloMode) {
-            $project->setYoloMode($input->yoloMode);
-        }
-
-        $this->entityManager->flush();
+            return $project;
+        }) ?? throw new NotFound();
 
         return $this->json($this->issues->projectView($project));
     }

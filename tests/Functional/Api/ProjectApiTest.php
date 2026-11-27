@@ -7,20 +7,24 @@ namespace App\Tests\Functional\Api;
 use App\Domain\Identity\ProjectId;
 use App\Domain\Issue\ApprovalMode;
 use App\Entity\Project;
+use App\Entity\Repository;
 use App\Entity\User;
 use App\Tests\Support\Api\ApiFixtures;
 use App\Tests\Support\Contract\JsonApiAssertions;
+use App\Tests\Support\Database\LockStores;
 use App\Tests\Support\Database\ResetDatabase;
 use App\Tests\Support\Fixtures\TenantFixtures;
 use App\Tests\Support\Mcp\McpAssertions;
 use App\Tests\Support\Mcp\McpTestClient;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Event\PostLoadEventArgs;
 use Doctrine\ORM\Event\PrePersistEventArgs;
 use Doctrine\ORM\Events;
 use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Lock\LockFactory;
 
 /**
  * P2 and P3 of docs/specs/rest-api-issues.md. The signed-in user creates the project BILL and sets its repositories.
@@ -162,6 +166,46 @@ final class ProjectApiTest extends WebTestCase
         self::assertSame(['repositoryIds.1'], array_column($malformed['details']['violations'] ?? [], 'field'));
         self::assertSame([['field' => 'repositoryIds', 'message' => 'The repository alpha belongs to the project Project DOC.']], $otherProject['details']['violations'] ?? null);
         self::assertSame([['Project BILL', []], ['Project DOC', ['alpha']]], array_map(static fn (array $project): array => [$project['name'], $project['repositories']], $this->projects()));
+    }
+
+    /**
+     * Another database session tries the tenant lock each time the request loads a repository.
+     */
+    #[TestDox('P3 reads and changes the repositories under the tenant lock of the repositories')]
+    public function testRepositoriesChangeUnderTheTenantLock(): void
+    {
+        $tenantId = $this->user->getTenantId();
+        $alpha = self::storeRepository($tenantId, 'alpha')->getId()->toString();
+        self::storeProject($tenantId, 'BILL');
+        $listener = new class(new LockFactory(LockStores::inAnotherSession(self::getContainer())), "github-repositories:{$tenantId}") {
+            /** @var list<bool> */
+            public array $lockFree = [];
+
+            public function __construct(private readonly LockFactory $lockFactory, private readonly string $lockKey)
+            {
+            }
+
+            public function postLoad(PostLoadEventArgs $event): void
+            {
+                if (!$event->getObject() instanceof Repository) {
+                    return;
+                }
+
+                $lock = $this->lockFactory->createLock($this->lockKey, ttl: null);
+                $free = $lock->acquire();
+                $this->lockFree[] = $free;
+
+                if ($free) {
+                    $lock->release();
+                }
+            }
+        };
+        self::getContainer()->get(EntityManagerInterface::class)->getEventManager()->addEventListener(Events::postLoad, $listener);
+
+        $saved = $this->change('BILL', ['repositoryIds' => [$alpha]]);
+
+        self::assertSame(['alpha'], $saved['repositories']);
+        self::assertSame([false], $listener->lockFree);
     }
 
     #[TestDox('A token of one repository gets a project of P2 from list_projects after P3 gave the project that repository')]

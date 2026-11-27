@@ -55,7 +55,7 @@ The key never changes, because the issue keys hold it. The server stores the nam
   - 404 `not_found`, for an ID of `repositoryIds` that the caller cannot see;
   - 422 `invalid_input` on `repositoryIds`, for a repository of another project. The message names the repository and that project.
 
-`repositoryIds` is the whole list of the repositories of the project, at most 500 IDs: a repository that the list leaves out leaves the project, an empty list removes every repository, and an ID twice counts once. A refused call changes nothing. A token of one repository sees the project only while its repository belongs to it.
+`repositoryIds` is the whole list of the repositories of the project, at most 500 IDs: a repository that the list leaves out leaves the project, an empty list removes every repository, and an ID twice counts once. A refused call changes nothing. Of two concurrent calls that add one repository to two projects, the later answers 422 on `repositoryIds`. A token of one repository sees the project only while its repository belongs to it.
 
 A new `approvalMode` holds for each later write. After a change to `user`, an issue in `in_progress`, `in_review`, or `approved` whose plan no user approved needs that approval ([I4](#i4-approve-the-plan)) before an agent writes its sections or sets `in_review` or `done`. In `by_issue`, the `approval` of each issue binds it, as "Approval mode" of the [issue tools](mcp.md#issue-tools) says (D129).
 

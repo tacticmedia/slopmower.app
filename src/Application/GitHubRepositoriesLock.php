@@ -10,8 +10,8 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Lock\LockFactory;
 
 /**
- * The tenant lock of the connected repositories, for their count and the GitHub names, and of the GitHub installations
- * and candidates.
+ * The tenant lock of the connected repositories, for their count, the GitHub names, and the project of each, and of the
+ * GitHub installations and candidates.
  */
 final class GitHubRepositoriesLock
 {
