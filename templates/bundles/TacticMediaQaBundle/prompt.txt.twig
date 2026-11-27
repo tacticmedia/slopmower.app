@@ -4,10 +4,12 @@ visual feedback below: incorrect layout, incorrect colours, insufficient contras
 and rendering errors. Correct each reported item.
 
 Read AGENTS.md in the root of this repository before you make a change, and follow
-it. Its conventions have precedence over other conventions. Its hard rule applies to
-each item: an item that asks for more than a local fix, for example a new behaviour,
-a new screen state, or a contract change, gets a row in docs/plan/features.md and a
-scope file docs/plan/Fnn-<name>.md before any code. Correct a local item directly.
+it. Its conventions have precedence over other conventions. Its hard rule "every
+feature request is an issue" applies to each item: an item that asks for more than
+a local fix, for example a new behaviour, a new screen state, or a contract change,
+gets an issue of the project SM in the Slopmower issue tracker, and its plan is
+approved, before any code. The skill slopmower-issues has the workflow. Correct a
+local item directly.
 
 To find the code for a screenshot: each image comes from a journey spec in
 tests/journeys/, a Playwright Test spec that runs the SPA against the mocked API of
