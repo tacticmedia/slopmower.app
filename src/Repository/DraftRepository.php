@@ -23,7 +23,8 @@ final class DraftRepository extends ServiceEntityRepository
     }
 
     /**
-     * Sorted by createdAt. The ID orders drafts of the same second. Refreshes managed instances.
+     * Sorted by createdAt. The ID orders drafts of the same second. Refreshes managed instances, with the request of
+     * each reply.
      *
      * @return list<Draft>
      */
@@ -31,6 +32,8 @@ final class DraftRepository extends ServiceEntityRepository
     {
         /** @var list<Draft> $drafts */
         $drafts = $this->ofUser($userId, $reviewId)
+            ->leftJoin('draft.request', 'request')
+            ->addSelect('request')
             ->orderBy('draft.createdAt')
             ->addOrderBy('draft.id')
             ->getQuery()

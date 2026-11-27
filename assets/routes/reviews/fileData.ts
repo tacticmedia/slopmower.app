@@ -3,8 +3,7 @@ import { type ActionResult, writeResult } from '../../api/actionResult';
 import { apiGet, apiGetAllPages, apiGetText, apiWrite } from '../../api/client';
 import type { Blame } from '../../api/types/blame';
 import type { FileContent } from '../../api/types/file-content';
-import type { RequestPage } from '../../api/types/lists';
-import type { Request as ReviewRequest } from '../../api/types/request';
+import type { RequestThreadPage } from '../../api/types/lists';
 import { gitHubBlob, isBinary, lineCount, reviewRepositoryId } from '../../code/githubCode';
 import { writeComment } from '../../comments/commentAction';
 import type { CommentIntent } from '../../comments/commentIntent';
@@ -73,15 +72,10 @@ export async function fileAction({ request, params }: ActionFunctionArgs): Promi
     return writeResult(() => writeComment(reviewId, submitted, signal), submitted.draftKey);
 }
 
-/**
- * Q1 matches a path prefix, and its summaries have no thread, so each request of the file is read with Q3.
- */
+/** Q1 matches a path prefix, so the requests of other files under it are left out. */
 async function fileThreads(reviewId: string, path: string, signal: AbortSignal): Promise<ThreadView[]> {
-    const query = new URLSearchParams({ path, sort: 'path', limit: String(REQUEST_PAGE_LIMIT) });
-    const page = await apiGetAllPages<RequestPage>(`/api/v1/reviews/${reviewId}/requests?${query.toString()}`, signal);
-    const requests = await Promise.all(
-        page.items.filter((summary) => summary.anchor?.path === path).map((summary) => apiGet<ReviewRequest>(`/api/v1/requests/${encodeURIComponent(summary.id)}`, signal)),
-    );
+    const query = new URLSearchParams({ path, sort: 'path', limit: String(REQUEST_PAGE_LIMIT), thread: 'true' });
+    const page = await apiGetAllPages<RequestThreadPage>(`/api/v1/reviews/${reviewId}/requests?${query.toString()}`, signal);
 
-    return requests.map(threadView);
+    return page.items.filter((request) => request.anchor?.path === path).map(threadView);
 }

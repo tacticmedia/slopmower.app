@@ -84,6 +84,7 @@ import listsMercureAuthorization from '../../docs/specs/fixtures/lists.mercure-a
 import listsProjectPage from '../../docs/specs/fixtures/lists.project-page.json';
 import listsRepositoryPage from '../../docs/specs/fixtures/lists.repository-page.json';
 import listsRequestPage from '../../docs/specs/fixtures/lists.request-page.json';
+import listsRequestThreadPage from '../../docs/specs/fixtures/lists.request-thread-page.json';
 import listsReviewPage from '../../docs/specs/fixtures/lists.review-page.json';
 import listsSearchHitList from '../../docs/specs/fixtures/lists.search-hit-list.json';
 import listsSymbolList from '../../docs/specs/fixtures/lists.symbol-list.json';
@@ -185,6 +186,7 @@ import type {
     ProjectPage,
     RepositoryPage,
     RequestPage,
+    RequestThreadPage,
     ReviewPage,
     SearchHitList,
     SymbolList,
@@ -298,6 +300,7 @@ const checkedFixtures = {
     'lists.project-page.json': listsProjectPage satisfies Widen<ProjectPage>,
     'lists.repository-page.json': listsRepositoryPage satisfies Widen<RepositoryPage>,
     'lists.request-page.json': listsRequestPage satisfies Widen<RequestPage>,
+    'lists.request-thread-page.json': listsRequestThreadPage satisfies Widen<RequestThreadPage>,
     'lists.review-page.json': listsReviewPage satisfies Widen<ReviewPage>,
     'lists.search-hit-list.json': listsSearchHitList satisfies Widen<SearchHitList>,
     'lists.symbol-list.json': listsSymbolList satisfies Widen<SymbolList>,

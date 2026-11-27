@@ -127,6 +127,65 @@
         }
       }
     },
+    "RequestThreadPage": {
+      "type": "object",
+      "description": "Q1 with thread=true.",
+      "required": ["reviewId", "reviewState", "total", "items", "nextCursor"],
+      "properties": {
+        "reviewId": {
+          "$ref": "common.schema.json#/$defs/Ulid"
+        },
+        "reviewState": {
+          "$ref": "common.schema.json#/$defs/ReviewState"
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "request-summary.schema.json"
+              },
+              {
+                "type": "object",
+                "required": ["thread", "pullRequests", "allowedActions"],
+                "properties": {
+                  "thread": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "$ref": "thread-entry.schema.json"
+                    },
+                    "description": "As Request.thread."
+                  },
+                  "pullRequests": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "request.schema.json#/$defs/PullRequest"
+                    },
+                    "description": "As Request.pullRequests."
+                  },
+                  "allowedActions": {
+                    "type": "array",
+                    "uniqueItems": true,
+                    "items": {
+                      "$ref": "common.schema.json#/$defs/Action"
+                    },
+                    "description": "As Request.allowedActions."
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "nextCursor": {
+          "$ref": "#/$defs/NextCursor"
+        }
+      }
+    },
     "TreeListing": {
       "type": "object",
       "required": ["reviewId", "commitSha", "dir", "recursive", "items", "nextCursor"],

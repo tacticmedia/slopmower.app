@@ -2,7 +2,7 @@ import { type ActionFunctionArgs, type LoaderFunctionArgs, redirect } from 'reac
 import { type ActionResult, actionError } from '../../api/actionResult';
 import { apiGet, apiGetAllPages, apiWrite } from '../../api/client';
 import { REQUEST_STATUSES, type RequestStatus, type Ulid } from '../../api/types/common';
-import type { DraftList, RequestPage } from '../../api/types/lists';
+import type { RequestPage } from '../../api/types/lists';
 import type { Request as ReviewRequest } from '../../api/types/request';
 import type { RequestCommandResult } from '../../api/types/request-command-result';
 import { rememberListFilters } from '../../layout/listFilters';
@@ -65,13 +65,7 @@ export function requestFilters(search: URLSearchParams): RequestFilters {
     };
 }
 
-/** The data of the request list route. */
-export type RequestListData = RequestPage & {
-    /** The summaries of the requests of reply drafts that the filters hide. */
-    hiddenReplySummaries: Record<Ulid, string>;
-};
-
-export async function requestListLoader({ request, params }: LoaderFunctionArgs): Promise<RequestListData> {
+export async function requestListLoader({ request, params }: LoaderFunctionArgs): Promise<RequestPage> {
     rememberListFilters(request, `/reviews/${encodedRouteParam(params, 'reviewId')}/requests`);
     const { closed, status, waitingForYou, path, outdated, suggestions, group, sort } = requestFilters(new URL(request.url).searchParams);
     const awaiting = closed ? 'none' : waitingForYou ? 'user' : 'user,agent';
@@ -91,17 +85,8 @@ export async function requestListLoader({ request, params }: LoaderFunctionArgs)
     if (null !== group) {
         query.set('group', group);
     }
-    const review = `/api/v1/reviews/${encodedRouteParam(params, 'reviewId')}`;
-    // Open and Closed always filter, so a reply draft can name a request that the page does not list.
-    const [page, drafts] = await Promise.all([apiGetAllPages<RequestPage>(`${review}/requests?${query.toString()}`, request.signal), apiGet<DraftList>(`${review}/drafts`, request.signal)]);
-    const listed = new Set(page.items.map(({ id }) => id));
-    const hidden = new Set(drafts.items.flatMap((draft) => ('reply' === draft.kind && !listed.has(draft.requestId) ? [draft.requestId] : [])));
-    // A summary only labels a draft, so a failed read keeps the list and the default label.
-    const summaries = await Promise.all(
-        [...hidden].map((id) => apiGet<ReviewRequest>(`/api/v1/requests/${encodeURIComponent(id)}`, request.signal).then(({ summary }): [Ulid, string][] => [[id, summary]], () => [])),
-    );
 
-    return { ...page, hiddenReplySummaries: Object.fromEntries(summaries.flat()) };
+    return apiGetAllPages<RequestPage>(`/api/v1/reviews/${encodedRouteParam(params, 'reviewId')}/requests?${query.toString()}`, request.signal);
 }
 
 /** The data of the request detail route. */

@@ -17,6 +17,10 @@ final class DraftNormalizer implements NormalizerInterface, NormalizerAwareInter
 {
     use NormalizerAwareTrait;
 
+    public function __construct(private readonly RequestSummaryNormalizer $requestSummaries)
+    {
+    }
+
     /**
      * @param array<string, mixed> $context
      *
@@ -26,13 +30,15 @@ final class DraftNormalizer implements NormalizerInterface, NormalizerAwareInter
     {
         \assert($data instanceof Draft);
         $anchor = $data->getAnchor();
+        $request = $data->getRequest();
 
         $normalized = $this->normalizer->normalize([
             'id' => $data->getId(),
             'reviewId' => $data->getReview()->getId(),
             'kind' => $data->getKind(),
             'anchor' => null === $anchor ? null : AnchorCodec::encode($anchor),
-            'requestId' => $data->getRequest()?->getId(),
+            'requestId' => $request?->getId(),
+            'requestSummary' => null === $request ? null : $this->requestSummaries->summary($request->getState()),
             'title' => $data->getTitle(),
             'body' => $data->getBody(),
             'requireApproval' => $data->requiresApproval(),

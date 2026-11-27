@@ -43,7 +43,11 @@ final class RequestController extends AbstractController
         #[MapQueryString(validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
         RequestListQuery $query = new RequestListQuery(),
     ): JsonResponse {
-        return $this->json($this->requests->list($review, $query->filter(), $query->limit, $query->cursor));
+        $filter = $query->filter();
+
+        return $this->json($query->thread
+            ? $this->requests->listWithThreads($review, $filter, $query->limit, $query->cursor, $this->currentActor->get())
+            : $this->requests->list($review, $filter, $query->limit, $query->cursor));
     }
 
     #[Route('/api/v1/reviews/{reviewId}/requests', name: 'open', methods: ['POST'])]

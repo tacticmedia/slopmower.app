@@ -8,6 +8,7 @@ use App\Application\Query\RequestSummaryView;
 use App\Domain\Event\Codec\AnchorCodec;
 use App\Domain\Request\CommitLinkState;
 use App\Domain\Request\LinkedCommit;
+use App\Domain\Request\RequestState;
 use League\CommonMark\GithubFlavoredMarkdownConverter;
 use League\CommonMark\MarkdownConverter;
 use League\CommonMark\Util\HtmlFilter;
@@ -53,7 +54,7 @@ final class RequestSummaryNormalizer implements NormalizerInterface, NormalizerA
             'closed' => $state->closed(),
             'anchor' => null === $state->anchor ? null : array_intersect_key(AnchorCodec::encode($state->anchor), self::ANCHOR_SUMMARY_FIELDS),
             'title' => $state->title,
-            'summary' => $state->title ?? $this->summary($state->body),
+            'summary' => $this->summary($state),
             'author' => $state->author,
             'claimedBy' => $state->claimedBy,
             'claimedAt' => $state->claimedAt,
@@ -90,11 +91,16 @@ final class RequestSummaryNormalizer implements NormalizerInterface, NormalizerA
     }
 
     /**
-     * The plain text of the first non-blank line that has plain text, else the first non-blank line.
+     * The title, else the plain text of the first non-blank line of the body that has plain text, else its first
+     * non-blank line.
      */
-    private function summary(string $body): string
+    public function summary(RequestState $state): string
     {
-        $lines = array_filter(array_map(trim(...), explode("\n", $body)), static fn (string $line): bool => '' !== $line);
+        if (null !== $state->title) {
+            return $state->title;
+        }
+
+        $lines = array_filter(array_map(trim(...), explode("\n", $state->body)), static fn (string $line): bool => '' !== $line);
 
         foreach ($lines as $line) {
             $text = trim(html_entity_decode(strip_tags($this->markdown->convert($line)->getContent()), \ENT_QUOTES | \ENT_HTML5, 'UTF-8'));

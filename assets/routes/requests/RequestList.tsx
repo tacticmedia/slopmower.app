@@ -2,6 +2,7 @@ import { Link } from '@primer/react';
 import { useMemo } from 'react';
 import { Link as RouterLink, useLoaderData, useRouteLoaderData } from 'react-router';
 import type { Draft } from '../../api/types/draft';
+import type { RequestPage } from '../../api/types/lists';
 import { DraftBox } from '../../comments/DraftBox';
 import type { DraftView } from '../../comments/draftView';
 import { HelpLink } from '../../layout/HelpLink';
@@ -11,20 +12,17 @@ import { RequestListHeader } from '../../requests/RequestListHeader';
 import { RequestRow } from '../../requests/RequestRow';
 import shared from '../../requests/Requests.module.css';
 import type { ReviewData } from '../reviews/reviewData';
-import type { RequestListData } from './requestData';
 import styles from './RequestList.module.css';
 
 /**
  * Every pending draft of the caller. A reply names its request by its summary.
  */
-function pendingDraftViews(reviewId: string, drafts: readonly Draft[], { items, hiddenReplySummaries }: RequestListData): DraftView[] {
+function pendingDraftViews(reviewId: string, drafts: readonly Draft[]): DraftView[] {
     return drafts.map((draft) => {
         const view = { key: draft.id, draftId: draft.id, title: draft.title, body: draft.body, requireApproval: 'reply' === draft.kind ? null : draft.requireApproval, type: draft.type, group: draft.group };
 
         if ('reply' === draft.kind) {
-            const summary = items.find(({ id }) => id === draft.requestId)?.summary ?? hiddenReplySummaries[draft.requestId];
-
-            return { ...view, range: null, label: undefined === summary ? 'Reply to a request' : `Reply to ${summary}`, href: `/requests/${encodeURIComponent(draft.requestId)}` };
+            return { ...view, range: null, label: `Reply to ${draft.requestSummary}`, href: `/requests/${encodeURIComponent(draft.requestId)}` };
         }
 
         if (null === draft.anchor) {
@@ -38,11 +36,10 @@ function pendingDraftViews(reviewId: string, drafts: readonly Draft[], { items, 
 }
 
 export function RequestList() {
-    const listData = useLoaderData<RequestListData>();
-    const { reviewId, items } = listData;
+    const { reviewId, items } = useLoaderData<RequestPage>();
     const reviewData = useRouteLoaderData<ReviewData>('review');
     const drafts = reviewData?.drafts;
-    const pendingDrafts = useMemo(() => pendingDraftViews(reviewId, drafts ?? [], listData), [reviewId, drafts, listData]);
+    const pendingDrafts = useMemo(() => pendingDraftViews(reviewId, drafts ?? []), [reviewId, drafts]);
 
     if (undefined === reviewData) {
         throw new Error('The request list renders below the review route.');

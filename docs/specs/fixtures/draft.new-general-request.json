@@ -4,6 +4,7 @@
   "kind": "new_request",
   "anchor": null,
   "requestId": null,
+  "requestSummary": null,
   "title": "Wrap long lines",
   "body": "Wrap long lines in the code view.",
   "requireApproval": false,

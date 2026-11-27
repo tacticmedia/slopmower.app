@@ -96,6 +96,21 @@ final class PullRequestLinkTest extends WebTestCase
         }
     }
 
+    #[TestDox('Q1 with thread gives each request the thread, the pull requests, and the allowed actions of Q3, and Q1 without it none of them')]
+    public function testRequestListWithThreadMatchesTheSingleRead(): void
+    {
+        $this->link([$this->first, $this->second]);
+        self::runQueuedMessages();
+        $threadFields = static fn (array $request): array => array_intersect_key($request, array_flip(['id', 'thread', 'pullRequests', 'allowedActions']));
+
+        $withThreads = self::assertApiResponse(self::apiRequest($this->client, 'GET', "/api/v1/reviews/{$this->reviewId}/requests?thread=true"), 200, 'lists.schema.json#/$defs/RequestThreadPage');
+        $summaries = self::assertApiResponse(self::apiRequest($this->client, 'GET', "/api/v1/reviews/{$this->reviewId}/requests"), 200, 'lists.schema.json#/$defs/RequestPage');
+
+        self::assertSame(array_map(fn (string $id): array => $threadFields(self::readRequest($this->client, $id)), [$this->first, $this->second]), array_map($threadFields, $withThreads['items']));
+        self::assertSame('open', $withThreads['items'][1]['pullRequests'][0]['state'], 'The state comes from the pull request record.');
+        self::assertSame([['id' => $this->first], ['id' => $this->second]], array_map($threadFields, $summaries['items']));
+    }
+
     #[TestDox('A repeated call writes no event')]
     public function testRepeatedCallWritesNoEvent(): void
     {

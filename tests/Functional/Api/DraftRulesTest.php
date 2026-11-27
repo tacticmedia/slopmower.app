@@ -76,6 +76,17 @@ final class DraftRulesTest extends WebTestCase
         self::assertArrayNotHasKey('lines', $draft['anchor']['snapshot'], 'A draft stores no code text (D113).');
     }
 
+    #[TestDox('D1 gives a reply draft the current summary of its request, and a new request draft none')]
+    public function testDraftListGivesTheRequestSummaryOfAReply(): void
+    {
+        $requestId = (string) self::openRequest($this->client, $this->reviewId)['id'];
+        self::createDraft($this->client, $this->reviewId);
+        self::createReplyDraft($this->client, $this->reviewId, $requestId);
+        self::requestCommand($this->client, $requestId, 'title', ['title' => 'Money for totals']);
+
+        self::assertSame([null, 'Money for totals'], array_column(self::listDrafts($this->client, $this->reviewId), 'requestSummary'));
+    }
+
     #[TestDox('A 501st draft gives 422')]
     public function testFiveHundredFirstDraftGivesInvalidInput(): void
     {

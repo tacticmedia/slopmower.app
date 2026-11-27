@@ -103,7 +103,7 @@ Titles: a request has an optional one-line `title`, and its Markdown `body` is t
 
 - **Request:** `GET /api/v1/reviews/{reviewId}/requests`
 - **Authentication:** S, B
-- **Success:** 200 [`RequestPage`](schemas/lists.schema.json). `total` counts all matches, independent of the cursor. Closed reviews can be listed.
+- **Success:** 200 [`RequestPage`](schemas/lists.schema.json), or [`RequestThreadPage`](schemas/lists.schema.json) with `thread=true`. `total` counts all matches, independent of the cursor. Closed reviews can be listed.
 - **Errors:** 422 `invalid_input` for a cursor sent with filters other than those of the page that returned it.
 
 | Query | Type | Default | Notes |
@@ -114,6 +114,7 @@ Titles: a request has an optional one-line `title`, and its Markdown `body` is t
 | `outdated` | boolean | none | Filters on `RequestSummary.outdated`. Null values never match. |
 | `suggestion` | SuggestionState | none | Filters on `RequestSummary.suggestion`. A request of the user, with `suggestion` null, never matches. The "Suggestions" filter of the UI is `suggestion=pending`. |
 | `group` | string of at most 80 characters | none | Exact match of `RequestSummary.group`. A request without a group never matches. |
+| `thread` | boolean | false | Each item also has `thread`, `pullRequests`, and `allowedActions` as in [Q3](#q3-get-a-request), with one query each for the page. It has no `location`, `excerpt`, or `commits`, so the server reads no code. Not part of the cursor filters. Example: [fixtures/lists.request-thread-page.json](fixtures/lists.request-thread-page.json). |
 | `sort` | `created`\|`updated`\|`path` | `created` | `created`: `id` ascending. `updated`: `updatedAt` descending, then `id`. `path`: general requests first, then `anchor.path`, then `anchor.range.startLine` with file anchors first, then `id`. |
 | `limit` | integer 1-200 | 50 | |
 | `cursor` | Cursor | none | |
@@ -586,7 +587,7 @@ Drafts are the pending batch. They are private to their user and are not events.
 
 - **Request:** `GET /api/v1/reviews/{reviewId}/drafts`
 - **Authentication:** S
-- **Success:** 200 [`DraftList`](schemas/lists.schema.json), sorted by `createdAt`. Example: [fixtures/lists.draft-list.json](fixtures/lists.draft-list.json).
+- **Success:** 200 [`DraftList`](schemas/lists.schema.json), sorted by `createdAt`. A reply draft has `requestSummary`, the `summary` of its request. Example: [fixtures/lists.draft-list.json](fixtures/lists.draft-list.json).
 - **Errors:** common errors only.
 
 It also works on a closed review, so the user can delete drafts that are left.

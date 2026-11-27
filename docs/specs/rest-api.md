@@ -52,7 +52,7 @@ Request bodies are defined in [inputs.schema.json](schemas/inputs.schema.json). 
 | [V15](#v15-carry-over-open-requests) | POST | `/api/v1/reviews/{reviewId}/carry-over` | S | 200 | [`carry-over-result.schema.json`](schemas/carry-over-result.schema.json) |
 | [V16](#v16-search-files-and-symbols) | GET | `/api/v1/reviews/{reviewId}/search?q=` | S, B | 200 | [`lists.schema.json#/$defs/SearchHitList`](schemas/lists.schema.json) |
 | [V17](#v17-get-the-blame-of-a-file) | GET | `/api/v1/reviews/{reviewId}/blame?path=` | S, B | 200 or 304 | [`blame.schema.json`](schemas/blame.schema.json) |
-| [Q1](rest-api-requests.md#q1-list-requests) | GET | `/api/v1/reviews/{reviewId}/requests` | S, B | 200 | [`lists.schema.json#/$defs/RequestPage`](schemas/lists.schema.json) |
+| [Q1](rest-api-requests.md#q1-list-requests) | GET | `/api/v1/reviews/{reviewId}/requests` | S, B | 200 | [`lists.schema.json#/$defs/RequestPage`](schemas/lists.schema.json), with `thread=true` [`lists.schema.json#/$defs/RequestThreadPage`](schemas/lists.schema.json) |
 | [Q2](rest-api-requests.md#q2-open-a-request) | POST | `/api/v1/reviews/{reviewId}/requests` | S | 201 | [`request.schema.json`](schemas/request.schema.json) |
 | [Q3](rest-api-requests.md#q3-get-a-request) | GET | `/api/v1/requests/{requestId}` | S, B | 200 | [`request.schema.json`](schemas/request.schema.json) |
 | [Q4](rest-api-requests.md#q4-comment-on-a-request) | POST | `/api/v1/requests/{requestId}/comments` | S, B | 201 | [`request-command-result.schema.json`](schemas/request-command-result.schema.json) |

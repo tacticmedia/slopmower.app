@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { CODE_HOST, location, openFile } from './support/codeView';
+import { CODE_HOST, location, openFile, SAVED_THREAD } from './support/codeView';
 import { FakeReview } from './support/fakeReview';
 import { SMALL_FILE, SYMBOL_FILE } from './support/files';
 import type { MockApi } from './support/mockApi';
@@ -28,6 +28,22 @@ function listedDirectories(api: MockApi): (string | null)[] {
 }
 
 test.describe('CodeView', () => {
+    test('The file view shows the threads of its requests from the request list, without a read per request', async ({ page, api }) => {
+        const review = new FakeReview(api);
+        const asked = review.seedLines(SMALL_FILE, 3, 3, 'Is strict_types needed here?');
+        review.seedLines(SMALL_FILE, 9, 12, 'Extract the tax calculation.');
+        review.agentClaims(asked.id);
+        review.agentAsks(asked.id, 'Do the tests need it?');
+
+        await openFile(page, review, SMALL_FILE);
+
+        const threads = page.locator(`[data-testid="code-view"] ${SAVED_THREAD}`);
+        await expect(threads).toHaveCount(2);
+        await expect(threads.filter({ hasText: 'Is strict_types needed here?' })).toContainText('Do the tests need it?');
+        expect(api.callsTo('GET', '/api/v1/requests/:requestId')).toEqual([]);
+        expect(api.callsTo('GET', '/api/v1/reviews/:reviewId/requests').map(({ query }) => query.get('thread'))).toEqual(['true']);
+    });
+
     test('The tree expands directories on demand', async ({ page, api }) => {
         const review = new FakeReview(api);
         await openFile(page, review, 'README.md');

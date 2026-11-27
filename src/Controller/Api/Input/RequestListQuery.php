@@ -37,6 +37,7 @@ final readonly class RequestListQuery implements QueryInput
         #[Assert\Charset('UTF-8')]
         #[Assert\Length(max: 80)]
         public ?string $group = null,
+        public bool $thread = false,
     ) {
     }
 

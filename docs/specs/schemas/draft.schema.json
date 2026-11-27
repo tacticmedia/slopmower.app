@@ -3,7 +3,7 @@
   "$id": "https://slopmower.invalid/schemas/v1/draft.schema.json",
   "title": "Draft",
   "type": "object",
-  "required": ["id", "reviewId", "kind", "anchor", "requestId", "title", "body", "requireApproval", "type", "group", "createdAt", "updatedAt"],
+  "required": ["id", "reviewId", "kind", "anchor", "requestId", "requestSummary", "title", "body", "requireApproval", "type", "group", "createdAt", "updatedAt"],
   "properties": {
     "id": {
       "$ref": "common.schema.json#/$defs/Ulid"
@@ -34,6 +34,10 @@
           "type": "null"
         }
       ]
+    },
+    "requestSummary": {
+      "type": ["string", "null"],
+      "description": "reply: RequestSummary.summary of the request. Always null for a new_request."
     },
     "title": {
       "anyOf": [
@@ -88,6 +92,9 @@
         "properties": {
           "requestId": {
             "type": "null"
+          },
+          "requestSummary": {
+            "type": "null"
           }
         }
       },
@@ -98,6 +105,9 @@
           },
           "requestId": {
             "$ref": "common.schema.json#/$defs/Ulid"
+          },
+          "requestSummary": {
+            "type": "string"
           },
           "title": {
             "type": "null"

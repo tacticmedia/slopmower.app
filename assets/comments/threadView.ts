@@ -1,6 +1,6 @@
 import type { Actor } from '../api/types/actor';
 import type { DateTime, EventSeq, Proposal, ProposalState, PullRequestState, PullRequestUrl, Question, RequestStatus, SuggestionState, ThreadEntryType, Ulid, UnifiedDiff } from '../api/types/common';
-import type { Request as ReviewRequest } from '../api/types/request';
+import type { RequestThread } from '../api/types/lists';
 import type { ThreadEntry } from '../api/types/thread-entry';
 import type { CarriedFrom } from '../api/types/request-summary';
 import type { LineRange } from '../code/lineHash';
@@ -67,7 +67,7 @@ const BODILESS_TYPES: readonly ThreadEntryType[] = ['request.proposal_approved',
 /**
  * Entries without a body, a diff, or a pull request, such as a claim, are left out, except {@link BODILESS_TYPES}.
  */
-export function threadView(request: ReviewRequest): ThreadView {
+export function threadView(request: RequestThread): ThreadView {
     const range = request.anchor?.range ?? null;
     const comments: CommentView[] = [];
 

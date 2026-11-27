@@ -7,6 +7,7 @@ import type { IssueComment, IssueSummary } from './issue';
 import type { Project } from './project';
 import type { Repository } from './repository';
 import type { RepositoryCandidate } from './repository-candidate';
+import type { Request } from './request';
 import type { RequestSummary } from './request-summary';
 import type { Review } from './review';
 import type { SearchHit } from './search-hit';
@@ -50,6 +51,14 @@ export type RequestPage = {
     total: number;
     items: RequestSummary[];
     nextCursor: NextCursor;
+};
+
+/** An item of {@link RequestThreadPage}. */
+export type RequestThread = RequestSummary & Pick<Request, 'thread' | 'pullRequests' | 'allowedActions'>;
+
+/** Q1 with `thread=true`. */
+export type RequestThreadPage = Omit<RequestPage, 'items'> & {
+    items: RequestThread[];
 };
 
 export type TreeListing = {

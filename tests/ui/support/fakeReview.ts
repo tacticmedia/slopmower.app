@@ -5,6 +5,7 @@ import type { CommitLink } from '../../../assets/api/types/commit-link';
 import type { ActorKind, Awaiting, OrphanReason, Proposal, PullRequestState, Question, RequestStatus, RequestType, Resolution, SuggestionState, ThreadEntryType } from '../../../assets/api/types/common';
 import type { Draft } from '../../../assets/api/types/draft';
 import type { FileContent } from '../../../assets/api/types/file-content';
+import type { RequestThread } from '../../../assets/api/types/lists';
 import type {
     AcceptSuggestionInput,
     ApproveProposalInput,
@@ -652,11 +653,12 @@ export class FakeReview {
         });
     }
 
-    /** Q1 with the filters and the limit that the app sends. */
+    /** Q1 with the filters, the limit, and `thread` that the app sends. */
     #requestPage(query: URLSearchParams): MockResponse {
         const list = (name: string): string[] | null => query.get(name)?.split(',') ?? null;
         const [statuses, awaiting, path, outdated, suggestion, group] = [list('status'), list('awaiting'), query.get('path'), query.get('outdated'), query.get('suggestion'), query.get('group')];
         const order = REQUEST_ORDERS[query.get('sort') ?? 'created'];
+        const withThreads = 'true' === query.get('thread');
         if (undefined === order) {
             return apiError(422, 'invalid_input', 'Invalid input. sort: Must be created, updated, or path.', { violations: [{ field: 'sort', message: 'Must be created, updated, or path.' }] });
         }
@@ -665,11 +667,17 @@ export class FakeReview {
             .filter((request) => (null === path || true === request.anchor?.path.startsWith(path)) && (null === outdated || request.outdated === ('true' === outdated)))
             .filter((request) => (null === suggestion || request.suggestion === suggestion) && (null === group || request.group === group))
             .toSorted(order)
-            .map(requestSummary);
+            .map((request) => (withThreads ? this.#requestThread(request) : requestSummary(request)));
         // shortcut: one page without a cursor, add cursors when a test lists more requests than `limit`.
         const limit = Number(query.get('limit') ?? 50);
 
-        return json('lists.schema.json#/$defs/RequestPage', { reviewId: this.id, reviewState: this.review.state, total: items.length, items: items.slice(0, limit), nextCursor: null });
+        return json(withThreads ? 'lists.schema.json#/$defs/RequestThreadPage' : 'lists.schema.json#/$defs/RequestPage', { reviewId: this.id, reviewState: this.review.state, total: items.length, items: items.slice(0, limit), nextCursor: null });
+    }
+
+    #requestThread(request: Request): RequestThread {
+        const { thread, pullRequests, allowedActions } = this.#present(request);
+
+        return { ...requestSummary(request), thread, pullRequests, allowedActions };
     }
 
     #viewedFiles(): MockResponse {
@@ -687,10 +695,12 @@ export class FakeReview {
         const base = { id: newId(), reviewId: this.id, body: input.body, requireApproval: 'new_request' === input.kind && true === input.requireApproval, type: ('new_request' === input.kind ? input.type : null) ?? 'change', group: ('new_request' === input.kind ? input.group?.trim() : null) ?? null, createdAt, updatedAt: createdAt };
         let draft: Draft;
         if ('reply' === input.kind) {
-            draft = { ...base, kind: 'reply', anchor: null, requestId: this.find(input.requestId).id, title: null };
+            // shortcut: the summary at creation, read it at each D1 when a test retitles a request with a reply draft.
+            const { id, summary } = this.find(input.requestId);
+            draft = { ...base, kind: 'reply', anchor: null, requestId: id, requestSummary: summary, title: null };
         } else {
             const anchor = input.anchor ?? null;
-            draft = { ...base, kind: 'new_request', anchor: null === anchor ? null : this.#anchor(anchor), requestId: null, title: input.title?.trim() ?? null };
+            draft = { ...base, kind: 'new_request', anchor: null === anchor ? null : this.#anchor(anchor), requestId: null, requestSummary: null, title: input.title?.trim() ?? null };
             this.#draftAnchors.set(draft.id, anchor);
         }
         this.drafts.push(draft);

@@ -442,6 +442,7 @@ All cacheable responses send `Vary: Authorization, Cookie`. A 304 has no body an
 | [lists.project-page.json](fixtures/lists.project-page.json) | `lists.schema.json#/$defs/ProjectPage` | P1, `list_projects` |
 | [lists.repository-page.json](fixtures/lists.repository-page.json) | `lists.schema.json#/$defs/RepositoryPage` | R1, `list_repositories` |
 | [lists.request-page.json](fixtures/lists.request-page.json) | `lists.schema.json#/$defs/RequestPage` | Q1, `list_requests` |
+| [lists.request-thread-page.json](fixtures/lists.request-thread-page.json) | `lists.schema.json#/$defs/RequestThreadPage` | Q1 with `thread=true` |
 | [lists.review-page.json](fixtures/lists.review-page.json) | `lists.schema.json#/$defs/ReviewPage` | V2, `list_reviews` |
 | [lists.search-hit-list.json](fixtures/lists.search-hit-list.json) | `lists.schema.json#/$defs/SearchHitList` | V16 |
 | [lists.symbol-list.json](fixtures/lists.symbol-list.json) | `lists.schema.json#/$defs/SymbolList` | V9 |

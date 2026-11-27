@@ -31,6 +31,7 @@ use App\Domain\Request\RequestStatus;
 use App\Entity\ChangeRequest;
 use App\Entity\Comment;
 use App\Entity\CommitLink;
+use App\Entity\PullRequest;
 use App\Entity\Repository;
 use App\Entity\Review;
 use App\Http\Cursor;
@@ -90,6 +91,28 @@ final class RequestQuery
     }
 
     /**
+     * Q1 with `thread`. One query for the threads of the page, and one for its pull requests. No location.
+     *
+     * @throws InvalidInput A malformed cursor, or a cursor of other filters
+     */
+    public function listWithThreads(Review $review, RequestFilter $filter, int $limit, ?string $cursor, Actor $caller): RequestThreadPage
+    {
+        $page = $this->list($review, $filter, $limit, $cursor);
+        $threads = $this->threads->entriesOfRequests($review->getId(), array_map(static fn (RequestSummaryView $summary): RequestId => $summary->state->id, $page->items));
+        $records = $this->pullRequestRecords($review->getRepository(), array_merge(...array_map(static fn (RequestSummaryView $summary): array => $summary->state->pullRequestUrls, $page->items)));
+        $snapshot = $review->toSnapshot();
+
+        $items = array_map(static fn (RequestSummaryView $summary): RequestThreadView => new RequestThreadView(
+            $summary,
+            $threads[$summary->state->id->toString()],
+            self::pullRequestViews($summary->state->pullRequestUrls, $records),
+            AllowedActions::for($summary->state, $snapshot, $caller),
+        ), $page->items);
+
+        return new RequestThreadPage($page->reviewId, $page->reviewState, $page->total, $items, $page->nextCursor);
+    }
+
+    /**
      * @param CommitShaPrefix|null $at           Locates the anchor at this commit instead of the default-branch head
      * @param int|null             $contextLines Adds the excerpt with this many lines on each side
      *
@@ -112,6 +135,7 @@ final class RequestQuery
 
         $links = $this->linksByRequest([$request])[$id->toString()] ?? [];
         $summary = $this->summary($request, $this->commentCounts([$request])[$id->toRfc4122()] ?? 0);
+        $pullRequestUrls = $summary->state->pullRequestUrls;
         $thread = $this->threads->entries($request->getReview()->getId(), $id);
         // request.opened, whose ID is the cache key of the location.
         $opened = $thread[0]->event ?? null;
@@ -131,7 +155,7 @@ final class RequestQuery
             $summary,
             $thread,
             $this->commitViews($request, $links),
-            $this->pullRequestViews($repository, $summary->state->pullRequestUrls),
+            self::pullRequestViews($pullRequestUrls, $this->pullRequestRecords($repository, $pullRequestUrls)),
             AllowedActions::for($summary->state, $request->getReview()->toSnapshot(), $caller),
             $location,
             $excerpt,
@@ -451,19 +475,28 @@ final class RequestQuery
     }
 
     /**
+     * @param list<PullRequestUrl> $urls
+     *
+     * @return array<int, PullRequest> By GitHub number
+     */
+    private function pullRequestRecords(Repository $repository, array $urls): array
+    {
+        return RepositorySource::Github === $repository->getSource()
+            ? $this->pullRequests->findOfRepository($repository->getId(), array_values(array_filter(array_map(static fn (PullRequestUrl $url): ?int => $url->gitHubNumber(), $urls))))
+            : [];
+    }
+
+    /**
      * The state of a GitHub pull request comes from its record, found by number, so a link under an earlier name of the
      * repository shows it too.
      *
-     * @param list<PullRequestUrl> $urls
+     * @param list<PullRequestUrl>    $urls
+     * @param array<int, PullRequest> $records From {@see pullRequestRecords()}
      *
      * @return list<PullRequestView>
      */
-    private function pullRequestViews(Repository $repository, array $urls): array
+    private static function pullRequestViews(array $urls, array $records): array
     {
-        $records = RepositorySource::Github === $repository->getSource()
-            ? $this->pullRequests->findOfRepository($repository->getId(), array_values(array_filter(array_map(static fn (PullRequestUrl $url): ?int => $url->gitHubNumber(), $urls))))
-            : [];
-
         return array_map(static function (PullRequestUrl $url) use ($records): PullRequestView {
             $record = $records[$url->gitHubNumber() ?? 0] ?? null;
 
