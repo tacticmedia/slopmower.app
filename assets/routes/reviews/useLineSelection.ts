@@ -16,18 +16,22 @@ export function useLineSelection(path: string, lineCount: number | null) {
         setSelection(linkedRange(hash, lineCount));
     }
 
-    const commit = useCallback(
+    const writeHash = useCallback(
         // Clearing the hash is not a hash-only change for the router, which would run every loader again.
-        (range: LineRange | null) => void navigate({ hash: null === range ? '' : formatLineHash(range) }, { replace: true, defaultShouldRevalidate: false }),
+        (range: LineRange | null, flushSync: boolean) => void navigate({ hash: null === range ? '' : formatLineHash(range) }, { replace: true, defaultShouldRevalidate: false, flushSync }),
         [navigate],
     );
 
+    // The hash renders before the next press: a later render of it would replace the range of a new drag.
+    const commit = useCallback((range: LineRange | null) => writeHash(range, true), [writeHash]);
+
+    // Without `flushSync`: `select` also runs in an effect, where React cannot flush and logs an error.
     const select = useCallback(
         (range: LineRange | null) => {
             setSelection(range);
-            commit(range);
+            writeHash(range, false);
         },
-        [commit],
+        [writeHash],
     );
 
     return { selection, change: setSelection, commit, select };
