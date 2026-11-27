@@ -1,8 +1,8 @@
 import { Button, Heading, Link } from '@primer/react';
-import { captureException } from '@sentry/react';
 import { useEffect } from 'react';
 import { isRouteErrorResponse, Link as RouterLink, useRevalidator, useRouteError } from 'react-router';
 import { ApiError, isNetworkError } from '../api/client';
+import { captureException } from '../sentry';
 import { LoadingPage } from './LoadingPage';
 import styles from './StatusPage.module.css';
 

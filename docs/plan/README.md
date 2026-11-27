@@ -436,7 +436,7 @@ Checked on 2026-09-29. The `@playwright/test` and `playwright-php/playwright` ro
 | `@primer/react`, `@primer/primitives`, `@primer/octicons-react`, `@primer/css` | 38.47.0, 11.10.0, 19.43.0, 22.3.3 | https://www.npmjs.com/package/@primer/react |
 | `@primer/behaviors` | 1.11.0, the version that `@primer/react` installs, for `isEditableElement()` and `isMacOS()` | https://www.npmjs.com/package/@primer/behaviors |
 | `react-joyride` | 3.2.0 of 2026-07-09, exact pin, MIT. Peers `react` and `react-dom` 16.8 to 19. ESM with types, no CSS. | https://www.npmjs.com/package/react-joyride |
-| `@sentry/react` | 11.19.0 of 2026-11-26, exact pin, MIT. Peers `react` 17 to 19 and `react-router` 6 to 8. Adds about 87 KB gzip to the entry chunk. | https://www.npmjs.com/package/@sentry/react |
+| `@sentry/react` | 11.19.0 of 2026-11-26, exact pin, MIT. Peers `react` 17 to 19 and `react-router` 6 to 8. A separate chunk of about 121 KB gzip, which the SPA loads only with a DSN (D86). | https://www.npmjs.com/package/@sentry/react |
 | `@sentry/vite-plugin` | 11.19.0 of 2026-11-26, exact pin, dev only, MIT, Node.js 20.19, 22.12, or 23.2 and later. It installs the CLI `sentry` 0.50.0, license FSL-1.1-Apache-2.0, and `glob` 14 with `minimatch` 11. | https://www.npmjs.com/package/@sentry/vite-plugin |
 | `react-markdown`, `remark-gfm`, `vitest` | 10.1.0, 4.0.1, 5.1.2 | https://www.npmjs.com/package/react-markdown |
 | `unist-util-visit-parents`, `@types/hast` | 6.1.0 of 2026-10-24 and 3.0.5, exact pins, MIT, for the rehype plugin of `MarkdownBody` (D125). `unist-util-visit` 5.1.0 of `react-markdown` needs `^6.0.0`, so one copy installs. `@types/hast` is dev only. | https://www.npmjs.com/package/unist-util-visit-parents |

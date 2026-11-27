@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { openFile } from './support/codeView';
 import { FakeRepositories } from './support/fakeRepositories';
 import { FakeReview } from './support/fakeReview';
@@ -8,8 +9,69 @@ import { expect, test } from './support/test';
 
 const SEARCH = '/api/v1/reviews/:reviewId/search';
 const SEARCH_TEXT = 'secret-needle';
+const WELCOME = { name: 'Welcome to Slopmower' };
+
+/** Returns the count of the scripts of the page that hold the SDK, by its global `__SENTRY__`. */
+function sdkScripts(page: Page): () => Promise<number> {
+    const bodies: Promise<string>[] = [];
+    page.on('response', (response) => {
+        if ('script' === response.request().resourceType()) {
+            bodies.push(response.text());
+        }
+    });
+
+    return async () => (await Promise.all(bodies)).filter((body) => body.includes('__SENTRY__')).length;
+}
 
 test.describe('SentryReports', () => {
+    test('Without a DSN, no script of the page holds the SDK', async ({ page, api }) => {
+        const count = sdkScripts(page);
+        new FakeRepositories(api);
+
+        await page.goto('/repositories');
+
+        await expect(page.getByRole('heading', WELCOME)).toBeVisible();
+        expect(await count()).toBe(0);
+    });
+
+    test('With a DSN, one script of the page holds the SDK', async ({ page, api }) => {
+        await reportToSentry(page, 'event');
+        const count = sdkScripts(page);
+        new FakeRepositories(api);
+
+        await page.goto('/repositories');
+
+        await expect(page.getByRole('heading', WELCOME)).toBeVisible();
+        expect(await count()).toBe(1);
+    });
+
+    test('With a DSN and a failed load of the SDK, the page shows', async ({ page, api }) => {
+        await reportToSentry(page, 'event');
+        await page.route(/\/sentrySdk-[\w-]+\.js$/, (route) => route.abort('failed'));
+        new FakeRepositories(api);
+
+        await page.goto('/repositories');
+
+        await expect(page.getByRole('heading', WELCOME)).toBeVisible();
+    });
+
+    test('With a DSN, a page without #root sends one event', async ({ page, api }) => {
+        const events = await reportToSentry(page, 'event');
+        await page.addInitScript(() => {
+            document.addEventListener('readystatechange', () => {
+                if ('interactive' === document.readyState) {
+                    document.getElementById('root')?.remove();
+                }
+            });
+        });
+
+        await page.goto('/repositories');
+
+        await expect.poll(() => events.length).toBe(1);
+        expect(JSON.parse(events[0] ?? '').exception.values[0].value).toBe('The shell template has no #root element.');
+        expect(api.takeProblems()).toEqual(['Uncaught in the page: The shell template has no #root element.']);
+    });
+
     test('A client error sends no event, and a server error sends one with the release and environment, and no search text or IP address', async ({ page, api }) => {
         const events = await reportToSentry(page, 'event');
         const review = new FakeReview(api);

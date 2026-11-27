@@ -1,5 +1,5 @@
-import { captureException } from '@sentry/react';
 import { removeSessionDraft } from '../layout/useSessionDraft';
+import { captureException } from '../sentry';
 import { ApiError } from './client';
 import type { InvalidInputDetails } from './types/error';
 
@@ -9,7 +9,7 @@ import type { InvalidInputDetails } from './types/error';
 export type ActionResult = { error: string } | null;
 
 /**
- * A 401 and failures that are not API errors reach the error boundary. The `beforeSend` of `assets/sentry.ts` drops
+ * A 401 and failures that are not API errors reach the error boundary. The `beforeSend` of `assets/sentrySdk.ts` drops
  * the report of a status below 500.
  */
 export function actionError(error: unknown): { error: string } {

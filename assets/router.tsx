@@ -1,5 +1,4 @@
-import { wrapCreateBrowserRouter } from '@sentry/react';
-import { createBrowserRouter, type LoaderFunctionArgs, redirect, redirectDocument } from 'react-router';
+import { type DataRouter, type LoaderFunctionArgs, type RouteObject, redirect, redirectDocument } from 'react-router';
 import { apiGet, signOut } from './api/client';
 import type { Me } from './api/types/me';
 import { commentAction } from './comments/commentAction';
@@ -27,9 +26,10 @@ import { shouldRevalidateSymbols, symbolsLoader } from './routes/reviews/symbols
 import { directoryLoader, shouldRevalidateTree, treeLoader } from './routes/reviews/treeData';
 import { SettingsRoute } from './routes/settings/SettingsRoute';
 import { settingsAction, settingsLoader } from './routes/settings/settingsData';
+import { routerFactory } from './sentry';
 import { preferencesAction, shouldRevalidateRoot, tourTokensLoader } from './tour/useTours';
 
-export const router = wrapCreateBrowserRouter(createBrowserRouter)([
+const routes: RouteObject[] = [
     {
         id: 'root',
         path: '/',
@@ -158,5 +158,11 @@ export const router = wrapCreateBrowserRouter(createBrowserRouter)([
             },
         ],
     },
-]);
-setListFiltersRouter(router);
+];
+
+export function createRouter(): DataRouter {
+    const router = routerFactory()(routes);
+    setListFiltersRouter(router);
+
+    return router;
+}
