@@ -8,7 +8,10 @@ use App\Tests\Support\Environment\EnvironmentVariables;
 use Monolog\Level;
 use Monolog\LogRecord;
 use PHPUnit\Framework\Attributes\TestDox;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\DependencyInjection\Exception\EnvNotFoundException;
 use Symfony\Component\Lock\Exception\LockAcquiringException;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Messenger\Exception\TransportException;
@@ -47,6 +50,26 @@ final class RdsAuthenticationTest extends KernelTestCase
         } catch (TransportException $exception) {
             self::assertStringContainsString('password authentication failed for user "rds_iam_probe"', $exception->getMessage());
         }
+    }
+
+    #[TestDox('In IAM mode without a region, the first query names the missing region')]
+    public function testIamModeWithoutARegionNamesTheRegion(): void
+    {
+        $this->setEnvironmentVariable('RDS_IAM_USERNAME', 'rds_iam_probe');
+
+        $this->expectException(EnvNotFoundException::class);
+        $this->expectExceptionMessage('RDS authentication needs an AWS region');
+
+        self::getContainer()->get('doctrine.dbal.default_connection')->fetchOne('SELECT 1');
+    }
+
+    #[TestDox('With RDS authentication off and no region, debug:container --env-vars succeeds')]
+    public function testEnvVarsListSucceedsWithoutARegion(): void
+    {
+        $tester = new CommandTester(new Application(self::bootKernel())->find('debug:container'));
+        $tester->execute(['--env-vars' => true]);
+
+        $tester->assertCommandIsSuccessful($tester->getDisplay());
     }
 
     #[TestDox('A raw password with URL-reserved characters signs in')]
