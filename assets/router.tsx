@@ -6,7 +6,7 @@ import { LoadingPage } from './layout/LoadingPage';
 import { RootLayout } from './layout/RootLayout';
 import { RouteError } from './layout/RouteError';
 import { removeSessionDrafts } from './layout/useSessionDraft';
-import { issueAction, issueLoader, newIssueAction, newIssueLoader, projectAction, projectBoardLoader, projectCommentsLoader, projectGraphLoader, projectLoader, projectSettingsAction, projectSettingsLoader, projectsAction, projectsLoader } from './routes/issues/issueData';
+import { issueAction, issueLoader, issuePanelLoader, newIssueAction, newIssueLoader, projectAction, projectBoardLoader, projectCommentsLoader, projectGraphLoader, projectLoader, projectSettingsAction, projectSettingsLoader, projectsAction, projectsLoader } from './routes/issues/issueData';
 import { ProjectRoute } from './routes/issues/ProjectRoute';
 import { ProjectsRoute } from './routes/issues/ProjectsRoute';
 import { RepositoriesRoute, repositoriesAction, repositoriesLoader } from './routes/repositories/RepositoriesRoute';
@@ -27,6 +27,22 @@ import { SettingsRoute } from './routes/settings/SettingsRoute';
 import { settingsAction, settingsLoader } from './routes/settings/settingsData';
 import { routerFactory } from './sentry';
 import { preferencesAction, shouldRevalidateRoot, tourTokensLoader } from './tour/useTours';
+
+/**
+ * A child route of a project page: the issue in the issue panel over the page (D152). A new object for each parent, because
+ * the router clears the `lazy` functions of a route after it loads them.
+ */
+function issuePanelRoute(): RouteObject {
+    return {
+        path: 'issues/:issueKey',
+        loader: issuePanelLoader,
+        action: issueAction,
+        lazy: {
+            Component: () => import('./routes/issues/IssuePanel').then(({ IssuePanel }) => IssuePanel),
+            ErrorBoundary: () => import('./routes/issues/IssuePanel').then(({ IssuePanelError }) => IssuePanelError),
+        },
+    };
+}
 
 const routes: RouteObject[] = [
     {
@@ -113,6 +129,7 @@ const routes: RouteObject[] = [
                         path: 'projects/:projectKey/comments',
                         loader: projectCommentsLoader,
                         lazy: { Component: () => import('./routes/issues/ProjectCommentsRoute').then(({ ProjectCommentsRoute }) => ProjectCommentsRoute) },
+                        children: [issuePanelRoute()],
                     },
                     {
                         id: 'project-graph',
@@ -120,12 +137,14 @@ const routes: RouteObject[] = [
                         loader: projectGraphLoader,
                         // The chunk holds the layout library, so the shell bundle does not.
                         lazy: { Component: () => import('./routes/issues/ProjectGraphRoute').then(({ ProjectGraphRoute }) => ProjectGraphRoute) },
+                        children: [issuePanelRoute()],
                     },
                     {
                         id: 'project-board',
                         path: 'projects/:projectKey/board',
                         loader: projectBoardLoader,
                         lazy: { Component: () => import('./routes/issues/ProjectBoardRoute').then(({ ProjectBoardRoute }) => ProjectBoardRoute) },
+                        children: [issuePanelRoute()],
                     },
                     {
                         path: 'projects/:projectKey/settings',

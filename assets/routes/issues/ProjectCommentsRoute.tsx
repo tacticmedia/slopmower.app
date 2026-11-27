@@ -1,5 +1,5 @@
 import { Heading, Link, RelativeTime } from '@primer/react';
-import { Link as RouterLink, useLoaderData, useSearchParams } from 'react-router';
+import { Link as RouterLink, useLoaderData, useOutlet, useSearchParams } from 'react-router';
 import { MarkdownBody } from '../../comments/MarkdownBody';
 import { QuestionList } from '../../comments/Questions';
 import { useDocumentTitle } from '../../layout/useDocumentTitle';
@@ -10,12 +10,15 @@ import { ActorName, CommentLabelBadge, CommentLabelFilter, NoCommentWithLabel } 
 import { BugLabel } from './IssueStatusLabel';
 import styles from './Issues.module.css';
 import { labelFilter, type ProjectCommentsData } from './issueData';
+import { useIssuePanelLink } from './issuePanelLink';
 
 /** The comments of one project across its issues, newest first. The label filter is the URL search parameter `label` of I5. */
 export function ProjectCommentsRoute() {
     const { project, comments } = useLoaderData<ProjectCommentsData>();
     const filter = labelFilter(useSearchParams()[0]);
-    useDocumentTitle(`Comments of ${project.name}`);
+    const panelLink = useIssuePanelLink();
+    const panel = useOutlet();
+    useDocumentTitle(null === panel ? `Comments of ${project.name}` : null);
 
     return (
         <div className={styles.page}>
@@ -44,7 +47,7 @@ export function ProjectCommentsRoute() {
                             <li key={comment.id} className={`${rowStyles.row} ${styles.row}`} data-testid="comment-row">
                                 <div className={rowStyles.body}>
                                     <div className={rowStyles.headline}>
-                                        <Link as={RouterLink} to={`/issues/${comment.issue.key}`} className={rowStyles.title}>
+                                        <Link as={RouterLink} {...panelLink(comment.issue.key)} className={rowStyles.title}>
                                             {comment.issue.title}
                                         </Link>
                                         <span className={rowStyles.labels}>
@@ -69,6 +72,7 @@ export function ProjectCommentsRoute() {
                     </ul>
                 )}
             </div>
+            {panel}
         </div>
     );
 }

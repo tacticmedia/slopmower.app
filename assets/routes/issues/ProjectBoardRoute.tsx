@@ -1,6 +1,6 @@
 import { Heading, Link, RelativeTime, VisuallyHidden } from '@primer/react';
 import { useEffect, useId, useRef, useState } from 'react';
-import { Link as RouterLink, useLoaderData } from 'react-router';
+import { Link as RouterLink, useLoaderData, useOutlet } from 'react-router';
 import { ISSUE_STATUSES, type IssueStatus } from '../../api/types/common';
 import type { IssueSummary } from '../../api/types/issue';
 import { useDocumentTitle } from '../../layout/useDocumentTitle';
@@ -8,6 +8,7 @@ import boardStyles from './IssueBoard.module.css';
 import { BugLabel, ISSUE_STATUS_TEXT, NoApprovalLabel } from './IssueStatusLabel';
 import styles from './Issues.module.css';
 import type { ProjectData } from './issueData';
+import { useIssuePanelLink } from './issuePanelLink';
 import { WaitingLabel } from './WaitingLabel';
 
 const COLUMNS = ISSUE_STATUSES.filter((status) => 'backlog' !== status);
@@ -28,6 +29,7 @@ function moves(before: IssueSummary[], after: IssueSummary[]): string {
 
 function Column({ status, issues, projectKey, keepFocus }: { status: IssueStatus; issues: IssueSummary[]; projectKey: string; keepFocus: (key: string) => (link: HTMLAnchorElement | null) => void }) {
     const headingId = useId();
+    const panelLink = useIssuePanelLink();
     const shown = ENDED.includes(status) ? issues.slice(0, ENDED_CARDS) : issues;
 
     return (
@@ -42,7 +44,7 @@ function Column({ status, issues, projectKey, keepFocus }: { status: IssueStatus
                 <ul className={boardStyles.cards} role="list" aria-labelledby={headingId}>
                     {shown.map((issue) => (
                         <li key={issue.key}>
-                            <RouterLink to={`/issues/${issue.key}`} className={boardStyles.card} data-issue-key={issue.key} ref={keepFocus(issue.key)}>
+                            <RouterLink {...panelLink(issue.key)} className={boardStyles.card} data-issue-key={issue.key} ref={keepFocus(issue.key)}>
                                 <span className={styles.key}>{issue.key}</span> <span className={boardStyles.title}>{issue.title}</span>{' '}
                                 <span className={boardStyles.meta}>
                                     <WaitingLabel issue={issue} /> <BugLabel category={issue.category} /> <NoApprovalLabel approval={issue.approval} />{' '}
@@ -79,7 +81,8 @@ export function ProjectBoardRoute() {
         focusedKey.current = null;
     });
     const backlog = issues.filter(({ status }) => 'backlog' === status).length;
-    useDocumentTitle(`Board of ${project.name}`);
+    const panel = useOutlet();
+    useDocumentTitle(null === panel ? `Board of ${project.name}` : null);
 
     /**
      * A card that moves to another column is a new element, which takes the focus back from the card that it replaces.
@@ -121,6 +124,7 @@ export function ProjectBoardRoute() {
                 </p>
             )}
             <VisuallyHidden role="status">{announcement}</VisuallyHidden>
+            {panel}
         </div>
     );
 }

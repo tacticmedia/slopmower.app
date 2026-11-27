@@ -228,9 +228,11 @@ export async function projectGraphLoader({ request, params }: LoaderFunctionArgs
 /** I12, or its error, which shows in the section and keeps the page. */
 export type IssueData = IssueDetail & { commits: IssueCommits | ApiError };
 
-/** I2 with the replaced entries and the text of each section version, for the timeline, and I12. */
-export async function issueLoader({ request, params }: LoaderFunctionArgs): Promise<IssueData> {
-    rememberListFilters(request, `/issues/${encodedRouteParam(params, 'issueKey')}`);
+/**
+ * I2 with the replaced entries and the text of each section version, for the timeline, and I12. The issue panel shares
+ * the search of the page behind it, so it remembers no filter (D151, D152).
+ */
+export async function issuePanelLoader({ request, params }: LoaderFunctionArgs): Promise<IssueData> {
     const issuePath = `/api/v1/issues/${encodedRouteParam(params, 'issueKey')}`;
     const [detail, commits] = await Promise.all([
         apiGet<IssueDetail>(`${issuePath}?history=true`, request.signal),
@@ -244,6 +246,12 @@ export async function issueLoader({ request, params }: LoaderFunctionArgs): Prom
     ]);
 
     return { ...detail, commits };
+}
+
+export async function issueLoader(args: LoaderFunctionArgs): Promise<IssueData> {
+    rememberListFilters(args.request, `/issues/${encodedRouteParam(args.params, 'issueKey')}`);
+
+    return issuePanelLoader(args);
 }
 
 const ISSUE_WRITES: Record<IssueIntent['intent'], { method: 'POST' | 'PATCH'; path: string }> = {

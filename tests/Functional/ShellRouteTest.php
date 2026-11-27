@@ -39,7 +39,7 @@ final class ShellRouteTest extends WebTestCase
      */
     public static function shellPaths(): iterable
     {
-        foreach (['/', '/repositories', '/repositories/'.self::ID, '/reviews/'.self::ID, '/reviews/'.self::ID.'/files/src/Billing/Invoice.php', '/reviews/'.self::ID.'/tree/src/Billing', '/reviews/'.self::ID.'/blame/src/Billing/Invoice.php', '/reviews/'.self::ID.'/requests', '/requests/'.self::ID, '/projects', '/projects/SM', '/projects/SM/comments', '/projects/SM/graph', '/projects/SM/board', '/projects/SM/settings', '/projects/SM/issues/new', '/issues/SM-12', '/settings'] as $path) {
+        foreach (['/', '/repositories', '/repositories/'.self::ID, '/reviews/'.self::ID, '/reviews/'.self::ID.'/files/src/Billing/Invoice.php', '/reviews/'.self::ID.'/tree/src/Billing', '/reviews/'.self::ID.'/blame/src/Billing/Invoice.php', '/reviews/'.self::ID.'/requests', '/requests/'.self::ID, '/projects', '/projects/SM', '/projects/SM/comments', '/projects/SM/graph', '/projects/SM/board', '/projects/SM/comments/issues/SM-12', '/projects/SM/graph/issues/SM-12', '/projects/SM/board/issues/SM-12', '/projects/SM/settings', '/projects/SM/issues/new', '/issues/SM-12', '/settings'] as $path) {
             yield $path => [$path];
         }
     }
@@ -116,7 +116,7 @@ final class ShellRouteTest extends WebTestCase
      */
     public static function foreignPaths(): iterable
     {
-        foreach (['/docs', '/_mcp', '/reviews/'.self::ID.'/files', '/reviews/'.self::ID.'/tree', '/settings/tokens'] as $path) {
+        foreach (['/docs', '/_mcp', '/reviews/'.self::ID.'/files', '/reviews/'.self::ID.'/tree', '/settings/tokens', '/projects/SM/settings/issues/SM-12'] as $path) {
             yield $path => [$path];
         }
     }

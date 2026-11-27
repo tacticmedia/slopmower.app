@@ -13,7 +13,7 @@ function section(page: Page, name: string): Locator {
 }
 
 test.describe('Issue projects', () => {
-    test('The comments page of a project filters by label and links each comment to its issue', async ({ page, api }) => {
+    test('The comments page of a project filters by label and opens the issue of each comment in the issue panel', async ({ page, api }) => {
         const issues = new FakeIssues(api);
         issues.add(issueDetail());
         const rows = page.getByTestId('comment-row');
@@ -30,6 +30,7 @@ test.describe('Issue projects', () => {
         expect(api.callsTo('GET', '/api/v1/projects/:projectKey/comments').at(-1)?.query.get('label')).toBe('decision');
         await rows.getByRole('link', { name: 'Round invoice totals once per invoice' }).click();
         await expect(page).toHaveURL(`/issues/${ISSUE_KEY}`);
+        await expect(page.getByRole('dialog', { name: ISSUE_KEY }).getByTestId('issue-detail')).toBeVisible();
     });
 
     test('"New project" shows the error of a taken key at the Key field, and a new project opens its page', async ({ page, api }) => {

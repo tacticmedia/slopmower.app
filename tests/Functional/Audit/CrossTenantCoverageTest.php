@@ -55,6 +55,7 @@ final class CrossTenantCoverageTest extends WebTestCase
         'shell_project_comments' => 'shell',
         'shell_project_graph' => 'shell',
         'shell_project_board' => 'shell',
+        'shell_project_issue_panel' => 'shell',
         'shell_project_settings' => 'shell',
         'shell_projects' => 'shell',
         'shell_repositories' => 'shell',

@@ -1,0 +1,30 @@
+/* The edge of the drag handle is relative to the panel, so it spans the full height and does not scroll. */
+.panel {
+    position: relative;
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    gap: var(--base-size-8);
+}
+
+.title {
+    flex-grow: 1;
+    padding-inline: var(--base-size-8);
+    font-size: var(--text-body-size-medium);
+    font-weight: var(--text-title-weight-large);
+}
+
+.edge {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: var(--base-size-4);
+}
+
+@media (width < 768px) {
+    .edge {
+        display: none;
+    }
+}

@@ -144,6 +144,11 @@ li.dropAfter {
     color: var(--fgColor-muted);
 }
 
+/* On the page and in the issue panel, the layout follows the width of the issue (D152). */
+.issue {
+    container-type: inline-size;
+}
+
 /* Narrow: the sidebar, then the main column, as the request page. */
 .layout {
     display: grid;
@@ -158,7 +163,7 @@ li.dropAfter {
     min-width: 0;
 }
 
-@media (min-width: 1012px) {
+@container (width >= 768px) {
     .layout {
         grid-template-columns: minmax(0, 1fr) 256px;
         grid-template-areas: 'main sidebar';

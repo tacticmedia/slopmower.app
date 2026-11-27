@@ -89,7 +89,7 @@ test.describe('Board of a project', () => {
         await expect(page).toHaveURL('/projects/BILL?status=backlog');
     });
 
-    test('A card shows the key, the title, the party that it waits for, "Bug report", "No approval", and the age, and opens its issue', async ({ page, api }) => {
+    test('A card shows the key, the title, the party that it waits for, "Bug report", "No approval", and the age, and opens its issue in the issue panel', async ({ page, api }) => {
         boardIssues(api, { approval: 'self' });
         await openBoard(page, api);
         const bill12 = card(page, 'BILL-12');
@@ -100,6 +100,7 @@ test.describe('Board of a project', () => {
         await bill12.click();
 
         await expect(page).toHaveURL('/issues/BILL-12');
+        await expect(page.getByRole('dialog', { name: 'BILL-12' }).getByTestId('issue-detail')).toBeVisible();
     });
 
     test('"Done" with 12 issues shows the 10 newest cards, the total, and a link to the list of done issues, and "Won\'t do" with 10 issues has no link', async ({ page, api }) => {

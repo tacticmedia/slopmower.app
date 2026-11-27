@@ -41,7 +41,7 @@ export function IssueRoute() {
     const openQuestions = thread.filter(isOpenQuestion);
 
     return (
-        <article className={styles.page} data-testid="issue-detail" data-issue-key={issue.key}>
+        <article className={`${styles.page} ${styles.issue}`} data-testid="issue-detail" data-issue-key={issue.key}>
             <header className={styles.header}>
                 <Link as={RouterLink} to={`/projects/${issue.project.key}`} className={styles.back}>
                     Issues of {issue.project.name}

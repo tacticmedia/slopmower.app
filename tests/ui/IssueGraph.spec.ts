@@ -134,13 +134,13 @@ test.describe('Dependency graph of a project', () => {
         await expect(node(page, 'BILL-16')).toHaveCount(0);
     });
 
-    test('A node opens its issue', async ({ page, api }) => {
+    test('A node opens its issue in the issue panel', async ({ page, api }) => {
         await openGraph(page, api);
 
         await node(page, 'BILL-13').click();
 
         await expect(page).toHaveURL('/issues/BILL-13');
-        await expect(page.getByRole('heading', { level: 1 })).toContainText('Show the rounding mode on the invoice PDF');
+        await expect(page.getByRole('dialog', { name: 'BILL-13' }).getByRole('heading', { level: 1 })).toContainText('Show the rounding mode on the invoice PDF');
     });
 
     test('The line under the graph counts the other open issues and opens the list', async ({ page, api }) => {

@@ -99,6 +99,9 @@ test.describe('Issues', () => {
 
         await page.goto('/projects/BILL/board');
         await captureScreen('Board of a project', page.getByTestId('issue-board'));
+        await page.getByTestId('issue-board').getByRole('link', { name: /^BILL-12 / }).click();
+        await captureScreen('Issue panel over the board', page.getByRole('dialog', { name: 'BILL-12' }).getByTestId('issue-detail'));
+        await page.keyboard.press('Escape');
 
         const question = { question: 'Name the mode in the README of the package too?', detail: null, answer: null };
         const asked = issues.agentAsks('BILL-15', 'One choice before the review.', [question]);

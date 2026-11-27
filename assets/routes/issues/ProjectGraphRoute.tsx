@@ -1,7 +1,7 @@
 import { type EdgeLabel, Graph, type GraphLabel, layout, type NodeLabel, type Point } from '@dagrejs/dagre';
 import { Heading, Link } from '@primer/react';
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Link as RouterLink, useLoaderData } from 'react-router';
+import { Link as RouterLink, useLoaderData, useOutlet } from 'react-router';
 import type { IssueGraph, IssueSummary } from '../../api/types/issue';
 import { useDocumentTitle } from '../../layout/useDocumentTitle';
 import graphStyles from './IssueGraph.module.css';
@@ -9,6 +9,7 @@ import { APPROVAL_MODE_NAMES } from './ApprovalModeField';
 import { BugLabel, ISSUE_CATEGORY_TEXT, ISSUE_STATUS_TEXT, IssueStatusLabel, NoApprovalLabel } from './IssueStatusLabel';
 import styles from './Issues.module.css';
 import type { ProjectGraphData } from './issueData';
+import { useIssuePanelLink } from './issuePanelLink';
 import { partyName, WaitingLabel, waitingParty } from './WaitingLabel';
 
 /** In rem, so a node holds its text at each font size of the browser. A node grows in height until its text shows. */
@@ -95,10 +96,11 @@ function NodeLink({ issue, blockedBy, minHeight, projectKey }: Pick<GraphNode, '
     const party = waitingParty(issue);
     const waits = 'user' === party?.kind && projectKey === projectKeyOf(issue.key);
     const blocked = blockedBy.length > 0 ? `Blocked by ${blockedBy.join(', ')}` : null;
+    const panelLink = useIssuePanelLink();
 
     return (
         <RouterLink
-            to={`/issues/${issue.key}`}
+            {...panelLink(issue.key)}
             className={graphStyles.node}
             style={{ minHeight }}
             aria-label={`${issue.key}: ${issue.title}. ${ISSUE_STATUS_TEXT[issue.status]}.${'bug' === issue.category ? ` ${ISSUE_CATEGORY_TEXT.bug}.` : ''}${null === party ? '' : ` Waiting for ${partyName(party)}.`}${'self' === issue.approval ? ` ${APPROVAL_MODE_NAMES.self}.` : ''}${null === blocked ? '' : ` ${blocked}.`}`}
@@ -170,7 +172,8 @@ export function ProjectGraphRoute() {
     const { project, graph } = useLoaderData<ProjectGraphData>();
     const others = graph.otherOpenIssues;
     const empty = 0 === graph.issues.length;
-    useDocumentTitle(`Dependency graph of ${project.name}`);
+    const panel = useOutlet();
+    useDocumentTitle(null === panel ? `Dependency graph of ${project.name}` : null);
 
     return (
         <div className={styles.page}>
@@ -195,6 +198,7 @@ export function ProjectGraphRoute() {
                     </Link>
                 </p>
             )}
+            {panel}
         </div>
     );
 }
