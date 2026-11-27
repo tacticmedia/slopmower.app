@@ -1,0 +1,31 @@
+{% extends 'docs/layout.html.twig' %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        .docs-content .docs-results { margin: 0; padding: 0; list-style: none; }
+        .docs-results li { padding: 1rem 0; border-bottom: 1px solid var(--borderColor-muted); }
+        .docs-result-page { margin: 0 0 0.25rem; color: var(--fgColor-muted); font-size: 0.875rem; }
+        .docs-results a { font-weight: 600; }
+        .docs-results p:last-child { margin: 0.25rem 0 0; }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <h1>Search</h1>
+    {% if query is not same as('') %}
+        {% if results is empty %}
+            <p>No help page matches.</p>
+        {% else %}
+            <ol class="docs-results">
+                {% for result in results %}
+                    <li>
+                        <p class="docs-result-page">{{ result.pageTitle }}</p>
+                        <a href="{{ 'index' == result.slug ? path('docs_index', {_fragment: result.fragment}) : path('docs_page', {slug: result.slug, _fragment: result.fragment}) }}">{{ result.heading }}</a>
+                        {% if result.excerpt is not same as('') %}<p>{{ result.excerpt }}</p>{% endif %}
+                    </li>
+                {% endfor %}
+            </ol>
+        {% endif %}
+    {% endif %}
+{% endblock %}

@@ -52,3 +52,5 @@ You can have several open reviews of one repository at the same time, for exampl
 | [Support](support.md) | Get help, ask about plans and billing, and report a security problem |
 | [Privacy policy](privacy.md) | The data that Slopmower keeps, why, for how long, the cookies, and your rights |
 | [Terms of service](terms.md) | The rules for the use of the hosted service |
+
+To find a word on every page, type it into the search field at the top of each help page.

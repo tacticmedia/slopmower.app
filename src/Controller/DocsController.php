@@ -20,6 +20,7 @@ use Symfony\Component\Routing\Attribute\Route;
 final class DocsController extends AbstractController
 {
     private const int SKILL_MAX_AGE_SECONDS = 300;
+    private const int QUERY_MAX_CHARACTERS = 100;
 
     public function __construct(
         private readonly DocsCatalog $catalog,
@@ -30,6 +31,20 @@ final class DocsController extends AbstractController
     public function index(): Response
     {
         return $this->page('index');
+    }
+
+    /** Declared before page(), which would take "search" as a slug. */
+    #[Route('/search', name: 'docs_search', methods: ['GET'])]
+    public function search(#[MapQueryParameter] string $q = ''): Response
+    {
+        $query = mb_substr(trim($q), 0, self::QUERY_MAX_CHARACTERS);
+
+        return $this->render('docs/search.html.twig', [
+            'title' => 'Search',
+            'slug' => null,
+            'query' => $query,
+            'results' => $this->catalog->search($query),
+        ]);
     }
 
     #[Route('/{slug}', name: 'docs_page', methods: ['GET'])]

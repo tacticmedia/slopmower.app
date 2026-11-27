@@ -47,6 +47,7 @@ final class CrossTenantCoverageTest extends WebTestCase
         'docs_index' => 'docs',
         'docs_page' => 'docs',
         'docs_schema' => 'docs',
+        'docs_search' => 'docs',
         'docs_skill' => 'docs',
         'shell_home' => 'shell',
         'shell_issue' => 'shell',
@@ -292,7 +293,7 @@ final class CrossTenantCoverageTest extends WebTestCase
     }
 
     /**
-     * Every concrete path under /docs: each page, each schema file, and each skill inline and as a download.
+     * Every concrete path under /docs: each page, the search, each schema file, and each skill inline and as a download.
      *
      * @return list<string>
      */
@@ -305,6 +306,7 @@ final class CrossTenantCoverageTest extends WebTestCase
             'docs_index' => [[]],
             'docs_page' => array_map(static fn (string $slug): array => ['slug' => $slug], $catalog->pageSlugs()),
             'docs_schema' => array_map(static fn (string $name): array => ['name' => $name], $schemaNames),
+            'docs_search' => [[], ['q' => 'token']],
             'docs_skill' => [['skill' => 'skill'], ['skill' => 'skill', 'download' => '1'], ['skill' => 'skill-issues'], ['skill' => 'skill-issues', 'download' => '1']],
         ];
         $docsRoutes = [];
