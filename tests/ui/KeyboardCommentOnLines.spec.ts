@@ -156,9 +156,11 @@ test.describe('KeyboardCommentOnLines', () => {
         await page.keyboard.press('Tab');
         await expect.poll(() => page.evaluate(() => document.body === document.activeElement), 'The "+" is the last control of the page.').toBe(true);
 
-        // The render inserts the "+" into its row again.
-        await page.evaluate(() => window.scrollBy(0, 60));
-        await afterNextRender(page);
+        const scrollY = await page.evaluate(() => window.scrollY);
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        await expect(plus, 'The row of line 100 leaves the rendered rows.').not.toBeAttached();
+        await page.evaluate((y) => window.scrollTo(0, y), scrollY);
+        await expect(plus, 'The view renders the row of line 100 again, with the "+".').toBeAttached();
 
         await expect(plus).not.toBeFocused();
     });
