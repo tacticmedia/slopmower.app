@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Functional\GitHub;
 
 use App\Anchoring\Locator;
+use App\Application\CodeReaders;
 use App\Application\FetchRepository;
 use App\Application\ReviewCommands;
 use App\Controller\Api\CommitDiffController;
@@ -13,6 +14,7 @@ use App\Domain\Anchor\Anchor;
 use App\Domain\Anchor\AnchorKind;
 use App\Domain\Anchor\LineRange;
 use App\Domain\Anchor\SnapshotCapture;
+use App\Domain\Error\RateLimited;
 use App\Domain\Git\BlobSha;
 use App\Domain\Git\CommitSha;
 use App\Domain\Git\RepoPath;
@@ -181,6 +183,18 @@ final class PassThroughReadsTest extends WebTestCase
 
         self::assertSame(['retryAfterSeconds' => 120, 'limit' => 5000], self::assertApiError($response, 429, 'rate_limited')['details']);
         self::assertSame('120', $response->headers->get('Retry-After'));
+    }
+
+    #[TestDox('Two rate-limited tree reads of one batch give RateLimited, not the client error of the unread answer')]
+    public function testFailedConcurrentTreeReadsGiveRateLimited(): void
+    {
+        $repository = $this->passThroughRepository(['a/A.php' => "<?php\n", 'b/B.php' => "<?php\n"]);
+        $reader = self::getContainer()->get(CodeReaders::class)->of($repository);
+        self::getContainer()->get(GitHubResponses::class)->answerCodeRead('git/trees/', 403, ['x-ratelimit-remaining' => '0']);
+
+        $this->expectException(RateLimited::class);
+
+        $reader->changedFiles(CommitSha::fromString($this->source->revParse('HEAD~1')), CommitSha::fromString($this->source->revParse('HEAD')));
     }
 
     #[TestDox('R7 streams the whole blob when GitHub sends no Content-Length, and leaves the header out')]

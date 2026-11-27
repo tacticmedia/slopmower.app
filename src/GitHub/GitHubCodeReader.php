@@ -522,38 +522,47 @@ final class GitHubCodeReader implements CodeReader
     {
         $responses = [];
 
-        foreach ($directories as [$commit, $directory]) {
-            $key = self::treeKey($commit, $directory, $recursive);
+        try {
+            foreach ($directories as [$commit, $directory]) {
+                $key = self::treeKey($commit, $directory, $recursive);
 
-            if (\array_key_exists($key, $this->trees) || isset($responses[$key])) {
-                continue;
+                if (\array_key_exists($key, $this->trees) || isset($responses[$key])) {
+                    continue;
+                }
+
+                $item = $this->cache->getItem('t.'.hash('xxh128', "{$this->repositoryId}|{$key}"));
+
+                if ($item->isHit()) {
+                    /** @var list<array{string, string, string, string, int|null}> $rows */
+                    $rows = $item->get();
+                    $this->trees[$key] = $this->entries($rows);
+
+                    continue;
+                }
+
+                $treeish = null === $directory ? $commit->toString() : "{$commit}:{$directory}";
+                $url = $this->api->url('git/trees/'.self::encodePath($treeish).($recursive ? '?recursive=1' : ''));
+                $responses[$key] = [$commit, $directory, $item, $url, $this->api->request('GET', $url)];
             }
 
-            $item = $this->cache->getItem('t.'.hash('xxh128', "{$this->repositoryId}|{$key}"));
+            foreach ($responses as $key => [$commit, $directory, $item, $url, $response]) {
+                $response = $this->api->answered($response, 'GET', $url);
+                $rows = \in_array($this->api->checked($response), [404, 409, 422], true)
+                    ? $this->walk($commit, $directory, $recursive)
+                    : $this->rows($this->api->json($response), null === $directory ? '' : "{$directory}/", $recursive);
+                $this->trees[$key] = null === $rows ? null : $this->entries($rows);
 
-            if ($item->isHit()) {
-                /** @var list<array{string, string, string, string, int|null}> $rows */
-                $rows = $item->get();
-                $this->trees[$key] = $this->entries($rows);
-
-                continue;
+                if (null !== $rows) {
+                    $this->cache->save($item->set($rows));
+                }
+            }
+        } catch (\Throwable $failure) {
+            // The destructor of an unread answer of 300 or more throws, and its exception would replace $failure.
+            foreach ($responses as [, , , , $response]) {
+                $response->cancel();
             }
 
-            $treeish = null === $directory ? $commit->toString() : "{$commit}:{$directory}";
-            $url = $this->api->url('git/trees/'.self::encodePath($treeish).($recursive ? '?recursive=1' : ''));
-            $responses[$key] = [$commit, $directory, $item, $url, $this->api->request('GET', $url)];
-        }
-
-        foreach ($responses as $key => [$commit, $directory, $item, $url, $response]) {
-            $response = $this->api->answered($response, 'GET', $url);
-            $rows = \in_array($this->api->checked($response), [404, 409, 422], true)
-                ? $this->walk($commit, $directory, $recursive)
-                : $this->rows($this->api->json($response), null === $directory ? '' : "{$directory}/", $recursive);
-            $this->trees[$key] = null === $rows ? null : $this->entries($rows);
-
-            if (null !== $rows) {
-                $this->cache->save($item->set($rows));
-            }
+            throw $failure;
         }
     }
 
