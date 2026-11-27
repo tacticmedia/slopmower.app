@@ -26,6 +26,11 @@ while running=$(docker ps --quiet --filter 'name=^act-QA-qa-') && [ -n "$running
 done
 
 mkdir -p "$workspace"
+# On a Linux host, the files that the act job and its php container wrote as root block the delete of rsync.
+if [ -n "$(find "$workspace" ! -user "$(id -u)" -print -quit 2>/dev/null)" ]; then
+	image=$(sed -n 's/^-P ubuntu-24.04=//p' .actrc)
+	docker run --rm --volume "$workspace:/workspace" --entrypoint chown "$image" -R "$(id -u):$(id -g)" /workspace
+fi
 # Like a fresh checkout on GitHub: nothing that git ignores, so the run installs vendor/ and node_modules/ itself.
 git ls-files --others --ignored --exclude-standard --directory | sed 's|^|/|' > "$act_dir/ignored"
 rsync -a --delete --delete-excluded --exclude=/.git --exclude-from="$act_dir/ignored" ./ "$workspace/"
