@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { newId } from './support/builders';
 import { FakeRepositories } from './support/fakeRepositories';
-import { apiError, type MockApi } from './support/mockApi';
+import { apiError, hold } from './support/mockApi';
 import { chooseReviewAction, reviewActions } from './support/reviewHeader';
 import { expect, test } from './support/test';
 
@@ -9,17 +9,6 @@ const REVIEW_LIST = '[data-testid="review-list"]';
 const START_FORM = '[data-testid="start-review-form"]';
 const START = '/api/v1/repositories/:repositoryId/reviews';
 const CLOSE = '/api/v1/reviews/:reviewId/close';
-
-/** Holds the requests to the route until the returned function runs, then passes them on to the fake. */
-function hold(api: MockApi, method: string, path: string): () => void {
-    let release = (): void => undefined;
-    const released = new Promise<void>((resolve) => {
-        release = resolve;
-    });
-    api.on(method, path, () => released.then(() => undefined));
-
-    return release;
-}
 
 function reviewTitles(page: Page) {
     return page.locator(`${REVIEW_LIST} tbody th`);

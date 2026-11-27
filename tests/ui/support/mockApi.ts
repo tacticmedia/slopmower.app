@@ -46,6 +46,17 @@ export function redirect(location: string): MockResponse {
     return { status: 302, headers: { location }, body: '' };
 }
 
+/** Holds the requests to the route until the returned function runs, then passes them on to the fake. */
+export function hold(api: MockApi, method: string, path: string): () => void {
+    let release = (): void => undefined;
+    const released = new Promise<void>((resolve) => {
+        release = resolve;
+    });
+    api.on(method, path, () => released.then(() => undefined));
+
+    return release;
+}
+
 /**
  * The REST API of docs/specs and `POST /logout`, answered in the test process by the routes of one test. Every write
  * must carry the double-submit CSRF proof. A request without a route, a write without the proof, and a body that does

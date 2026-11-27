@@ -3,6 +3,7 @@ import type { Question } from '../../assets/api/types/common';
 import type { Issue, IssueDetail, IssueEntry } from '../../assets/api/types/issue';
 import { issueDetail, newId, now } from './support/builders';
 import { FakeIssues } from './support/fakeIssues';
+import { hold } from './support/mockApi';
 import { expect, test } from './support/test';
 
 const ISSUE_KEY = 'BILL-12';
@@ -85,6 +86,32 @@ test.describe('Issue hand-back', () => {
 
         await expect(form.getByRole('button', { name: 'Send answers', exact: true })).toHaveAttribute('data-variant', 'primary');
         await expect(form.getByRole('button', { name: 'Send answers and hand over' })).toHaveCount(0);
+    });
+
+    test('While a write of the answer form runs, only the clicked button shows the spinner, and the other buttons are disabled', async ({ page, api }) => {
+        const issues = new FakeIssues(api);
+        const buttons = ['Send answers', 'Send answers and hand over', 'Dismiss'];
+
+        for (const [index, clicked] of buttons.entries()) {
+            const key = `BILL-${12 + index}`;
+            issues.add(issueDetail({ key, waitingFor: 'requester' }));
+            issues.agentAsks(key, 'Two choices before the test.', QUESTIONS);
+            const release = hold(api, 'POST', COMMENTS);
+            await page.goto(`/issues/${key}`);
+            const form = page.getByRole('form', { name: /^Questions of / });
+            await answer(form);
+
+            await form.getByRole('button', { name: clicked, exact: true }).click();
+
+            await expect(form.getByRole('button', { name: clicked, exact: true }), clicked).toHaveAttribute('data-loading', 'true');
+            for (const other of buttons.filter((name) => name !== clicked)) {
+                await expect(form.getByRole('button', { name: other, exact: true }), `${other} after ${clicked}`).toHaveAttribute('data-loading', 'false');
+                await expect(form.getByRole('button', { name: other, exact: true }), `${other} after ${clicked}`).toBeDisabled();
+            }
+            release();
+            await expect(form).toHaveCount(0);
+        }
+        expect(api.callsTo('POST', COMMENTS)).toHaveLength(3);
     });
 
     test('"Request changes" on the plan sends the text with the label review, waitingFor assignee, and the plan revision, and the issue then waits for the agent', async ({ page, api }) => {

@@ -1,6 +1,6 @@
 import { Banner, Button, TextInput } from '@primer/react';
 import { InlineMessage } from '@primer/react/experimental';
-import { lazy, type ReactNode, type SubmitEvent, Suspense, useId, useRef } from 'react';
+import { lazy, type ReactNode, type SubmitEvent, Suspense, useId, useRef, useState } from 'react';
 import { type SubmitTarget, useFetcher } from 'react-router';
 import type { ActionResult } from '../api/actionResult';
 import type { Question } from '../api/types/common';
@@ -43,6 +43,7 @@ type QuestionFormProps = {
 export function QuestionForm({ questions, label, draftKey, intent, dismiss, handOver }: QuestionFormProps) {
     const fetcher = useFetcher<ActionResult>();
     const handOverButton = useRef<HTMLButtonElement>(null);
+    const [sentBy, setSentBy] = useState<'answers' | 'handOver' | 'dismiss' | null>(null);
     const [draft, setDraft] = useSessionDraft(draftKey);
     const id = useId();
     const busy = 'idle' !== fetcher.state;
@@ -63,12 +64,15 @@ export function QuestionForm({ questions, label, draftKey, intent, dismiss, hand
         if (busy || given.includes('')) {
             return;
         }
-        const target = undefined !== handOver && handOverButton.current === event.submitter ? handOver : intent;
+        const handingOver = undefined !== handOver && handOverButton.current === event.submitter;
+        const target = handingOver ? handOver : intent;
+        setSentBy(handingOver ? 'handOver' : 'answers');
         void fetcher.submit(target(questions.map(({ question }, index) => ({ question, answer: given[index] ?? '' })), draftKey), { method: 'post', encType: 'application/json' });
     };
 
     const sendDismissal = (target: SubmitTarget): void => {
         if (!busy) {
+            setSentBy('dismiss');
             void fetcher.submit(target, { method: 'post', encType: 'application/json' });
         }
     };
@@ -114,16 +118,16 @@ export function QuestionForm({ questions, label, draftKey, intent, dismiss, hand
             )}
             <div className={styles.actions}>
                 {undefined !== dismiss && (
-                    <Button onClick={() => sendDismissal(dismiss(draftKey))} disabled={busy}>
+                    <Button onClick={() => sendDismissal(dismiss(draftKey))} disabled={busy && 'dismiss' !== sentBy} loading={busy && 'dismiss' === sentBy}>
                         Dismiss
                     </Button>
                 )}
                 {/* The first submit button is the default of Enter, so Enter never hands over. */}
-                <Button type="submit" variant={undefined === handOver ? 'primary' : 'default'} disabled={given.includes('')} loading={busy}>
+                <Button type="submit" variant={undefined === handOver ? 'primary' : 'default'} disabled={given.includes('') || (busy && 'answers' !== sentBy)} loading={busy && 'answers' === sentBy}>
                     Send answers
                 </Button>
                 {undefined !== handOver && (
-                    <Button ref={handOverButton} type="submit" variant="primary" disabled={given.includes('')} loading={busy}>
+                    <Button ref={handOverButton} type="submit" variant="primary" disabled={given.includes('') || (busy && 'handOver' !== sentBy)} loading={busy && 'handOver' === sentBy}>
                         Send answers and hand over
                     </Button>
                 )}
