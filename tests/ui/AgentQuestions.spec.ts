@@ -104,4 +104,15 @@ test.describe('AgentQuestions', () => {
         await expect(answered.locator('code')).toHaveText('Money');
         await expect(answered.locator('strong')).toHaveText('totals');
     });
+
+    test('In a closed review, the open questions show in the agent comment', async ({ page, api }) => {
+        const review = new FakeReview(api);
+        const request = review.seedGeneral('Use Money instead of float for totals.');
+        review.agentAsks(request.id, '', QUESTIONS);
+        review.close();
+        await openRequest(page, request.id);
+
+        await expect(page.locator(`${DETAIL_THREAD} [data-testid="comment-questions"] > li`)).toHaveText([/Cover the shipping totals too\?\s*Shipping uses its own rounding today\./, 'Which type holds the amounts?']);
+        await expect(page.locator(FORM)).toHaveCount(0);
+    });
 });

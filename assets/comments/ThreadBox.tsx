@@ -115,7 +115,7 @@ export function ThreadBox({ thread, caller, showHeader = true, detail = false, b
                         <ThreadComment
                             key={comment.key}
                             comment={comment}
-                            questionsOpen={comment.key === thread.openQuestions?.key}
+                            questionsOpen={thread.replyable && comment.key === thread.openQuestions?.key}
                             caption={'request.opened' === comment.type && null !== thread.suggestion ? 'suggested' : CAPTIONS[comment.type]}
                             onQuote={thread.replyable && null !== body ? () => replyBox.current?.quote(body) : null}
                         >
