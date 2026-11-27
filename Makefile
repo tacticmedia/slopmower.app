@@ -114,7 +114,7 @@ ui: symbols/node_modules/.package-lock.json
 	npm run test:ui
 endif
 
-journeys: ## Screenshots of the journeys against the mocked API on the host, port JOURNEY_PORT, for /_dev/screenshots. Not a gate.
+journeys: ## Screenshots of the journeys against the mocked API on the host, port JOURNEY_PORT, and of the Twig pages of the dev stack on HTTP_PORT, for /_dev/screenshots. Not a gate.
 ifneq ($(PACKAGE_JSON),)
 journeys: symbols/node_modules/.package-lock.json
 	npx playwright install chromium

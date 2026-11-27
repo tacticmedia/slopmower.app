@@ -7,7 +7,8 @@ export { expect } from '@playwright/test';
 /** Captures the screen once `content` is visible, no spinner turns, no write is pending, and every Markdown body is rendered. */
 type CaptureScreen = (label: string, content: Locator) => Promise<void>;
 
-export const test = mergeTests(ui, capture).extend<{ captureScreen: CaptureScreen }>({
+/** Without the mocked API, for the pages that the development stack renders. */
+export const serverPageTest = capture.extend<{ captureScreen: CaptureScreen }>({
     captureScreen: async ({ page, qaScreenshots }, use) => {
         await use(async (label, content) => {
             await expect(content).toBeVisible();
@@ -19,3 +20,5 @@ export const test = mergeTests(ui, capture).extend<{ captureScreen: CaptureScree
         });
     },
 });
+
+export const test = mergeTests(ui, serverPageTest);

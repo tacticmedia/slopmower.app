@@ -37,6 +37,13 @@ That URL is the `vite preview` server that the journey run started on JOURNEY_PO
 It stops at the end of the run. The fakes of the spec supply its data, so the same
 route on the dev stack shows different records or answers 404.
 
+The captures of tests/journeys/PublicPages.spec.ts are the exception. They show the
+Twig pages of the dev stack: the sign-in page of templates/security/ and the
+documentation pages of templates/docs/. Correct these pages in their templates.
+This spec reads the dev stack on HTTP_PORT. `make journeys` sets it from
+.env.make.local. For the command above, set it to the same value, for example
+`HTTP_PORT=8100 npx playwright test --config playwright.journeys.config.ts <FILE>`.
+
 {% for class, screens in entries %}
 ================================================================================
 JOURNEY:  {{ class }}
