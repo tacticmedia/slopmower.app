@@ -1,7 +1,7 @@
 // The postinstall of package.json. D82: a fetcher redirect aborts a load that is still running.
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const VERSION = '8.4.0';
+const VERSION = '8.5.3';
 const ANCHOR = '\t\tpendingNavigationController = null;\n\t\tlet redirectNavigationType = ';
 const PATCHED = '\t\tif (isNavigation) pendingNavigationController = null;\n\t\tlet redirectNavigationType = ';
 const root = new URL('../node_modules/react-router/', import.meta.url);

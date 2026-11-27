@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "29e3d4a75cd9af6212ab9deaecb1a992",
+    "content-hash": "9ad33bd1f391a53d7e09aba2f642d81d",
     "packages": [
         {
             "name": "async-aws/core",
@@ -7846,16 +7846,16 @@
         },
         {
             "name": "symfony/reprise",
-            "version": "v1.4.0",
+            "version": "v1.5.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/reprise.git",
-                "reference": "dcf131b9815504f4e353cf9d67d5600aaea2f4b6"
+                "reference": "d7b0f0b0eda109b2986859240c4e1489ba9cc997"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/reprise/zipball/dcf131b9815504f4e353cf9d67d5600aaea2f4b6",
-                "reference": "dcf131b9815504f4e353cf9d67d5600aaea2f4b6",
+                "url": "https://api.github.com/repos/symfony/reprise/zipball/d7b0f0b0eda109b2986859240c4e1489ba9cc997",
+                "reference": "d7b0f0b0eda109b2986859240c4e1489ba9cc997",
                 "shasum": ""
             },
             "require": {
@@ -7867,7 +7867,7 @@
                 "symfony/http-foundation": "^7.4|^8.0",
                 "symfony/http-kernel": "^7.4|^8.0",
                 "symfony/service-contracts": "^3",
-                "twig/twig": "^3.0"
+                "twig/twig": "^3.0|^4.0"
             },
             "require-dev": {
                 "friendsofphp/php-cs-fixer": "^3.95",
@@ -7910,7 +7910,7 @@
             ],
             "support": {
                 "issues": "https://github.com/symfony/reprise/issues",
-                "source": "https://github.com/symfony/reprise/tree/v1.4.0"
+                "source": "https://github.com/symfony/reprise/tree/v1.5.0"
             },
             "funding": [
                 {
@@ -7930,8 +7930,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-08T08:17:30+00:00",
-            "published-time": "2026-11-08T08:17:45+00:00"
+            "time": "2026-11-25T15:31:04+00:00",
+            "published-time": "2026-11-25T15:31:19+00:00"
         },
         {
             "name": "symfony/routing",

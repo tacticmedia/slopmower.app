@@ -222,7 +222,7 @@ The host ports 8000 and 5432 are the defaults of `HTTP_PORT` and `DATABASE_PUBLI
 | `APP_PLAN_FREE_*`, `APP_RATE_LIMIT_*` | `.env`, listed in [deployment](../deployment/README.md#usage-and-rate-limits) | The usage limits of the free plan and the rate limits of the instance (D32). A test sets a low limit through its variable with the `EnvironmentVariables` trait. |
 | `APP_PLAN_FREE_MARKETPLACE_PLAN_ID`, `APP_PAID_PLANS`, `GITHUB_MARKETPLACE_URL` | Empty in `.env`, listed in [deployment](../deployment/README.md#usage-and-rate-limits). `.env.test` sets the plans Team 1111 and Pro 1313 of the Marketplace fixtures. | The GitHub Marketplace plans and listing (D65) |
 | `PLAYWRIGHT_BROWSERS_PATH` | `Dockerfile` | `/ms-playwright`, on the `playwright_browsers` volume. `vendor/bin/playwright-install` installs Chromium there. |
-| `PLAYWRIGHT_VERSION` | `Dockerfile` | `1.63.0`: the `playwright` npm version of the system libraries in the image and of the playwright-php server |
+| `PLAYWRIGHT_VERSION` | `Dockerfile` | `1.65.1`: the `playwright` npm version of the system libraries in the image and of the playwright-php server |
 
 A local run with local repositories and local sign-in needs no GitHub App:
 
@@ -307,7 +307,7 @@ export LOCAL_REPOSITORIES_HOST_DIR=$(HOME)/dev
 - Comments are terse. Name units in identifiers, for example `$fileSizeBytes`.
 - Front end:
   - Strict TypeScript.
-  - React Router 8.4.0 in Data Mode: `createBrowserRouter`, route `loader`s read, route `action`s and `useFetcher` write, `router.revalidate()` in `assets/live/useLiveRevalidation.ts` refreshes after a Mercure message.
+  - React Router 8.5.3 in Data Mode: `createBrowserRouter`, route `loader`s read, route `action`s and `useFetcher` write, `router.revalidate()` in `assets/live/useLiveRevalidation.ts` refreshes after a Mercure message.
   - Local component state for the UI: `useState` for selection and drafts in progress, `useOptimistic` for new threads, drafts, and replies. No Redux, no global store, no query-cache library.
   - Per-account preferences, the completed parts of the review tour (D77), come from `me.preferences` and change through the root action `preferences` with `useTours()` of `assets/tour/useTours.ts`.
   - Per-browser UI preferences (the collapsed file tree, line wrapping) go through `assets/layout/usePreference.ts`, which reads and writes `localStorage` inside `try`/`catch`. The only other browser storage is the width of the tree pane, which Primer `PageLayout.Pane` keeps under its `widthStorageKey`, the filters of each list, which the list loaders keep through `assets/layout/listFilters.ts` (D151), and the dismissal of the cookie notice in `templates/base.html.twig`. `docs/user/privacy.md` lists every cookie and storage key with its purpose and lifetime.
@@ -366,7 +366,7 @@ Every milestone:
    - `make act`, when a file of `ACT_INPUTS` changed since the last green run.
 3. Schema changes have generated migrations, applied to the dev and test databases.
 4. Responses validate against docs/specs, and every new route and tool has a cross-tenant case.
-5. The exact pins hold: `mcp/sdk` 0.9.0, `symfony/mcp-bundle` 0.15.0, `symfony/reprise` 1.4.0, `@symfony/reprise` 1.4.0, `@pierre/diffs` 1.5.2.
+5. The exact pins hold: `mcp/sdk` 0.9.0, `symfony/mcp-bundle` 0.15.0, `symfony/reprise` 1.5.0, `@symfony/reprise` 1.5.0, `@pierre/diffs` 1.7.2.
 6. File sizes are within the limits. No TODO without a backlog entry.
 7. The report is written, the status table is updated, and nothing is committed without Jan's permission in the session.
 
@@ -395,7 +395,7 @@ The session writes it into `reports/MNN.md`:
 
 ## Verified versions
 
-Checked on 2026-09-29. The `@playwright/test` and `playwright-php/playwright` rows on 2026-10-03; the Symfony, Doctrine ORM, PHPUnit, PHPStan, Symfony AI Mate, `@primer/behaviors`, and `@pierre/diffs` rows on 2026-10-07; the tree-sitter and `symbols` image rows on 2026-10-08; the `symfony/scheduler` row on 2026-10-13; the `sentry/*` row on 2026-10-15; the `tacticmedia/qa-bundle` and `@tacticmedia/qa-capture` rows on 2026-10-16; the `react-joyride` row on 2026-10-19; the `@sentry/react` row on 2026-10-28; the `@sentry/vite-plugin` row and the F100 versions on 2026-11-03; the Composer rows and the `@symfony/reprise` version on 2026-11-22 (F125); the PHP and FrankenPHP rows on 2026-11-22 (SM-8); the `dicebear/*` row on 2026-11-25 (SM-44); the Node.js rows on 2026-11-25 (SM-93); the PostgreSQL row on 2026-11-25 (SM-176); the Node.js rows of CI and the host on 2026-11-25 (SM-175); the Symfony rows on 2026-11-27 (SM-229). `composer.lock`, `package-lock.json`, `symbols/package-lock.json`, and the images hold these versions.
+Checked on 2026-09-29. The `@playwright/test` and `playwright-php/playwright` rows on 2026-10-03; the Symfony, Doctrine ORM, PHPUnit, PHPStan, Symfony AI Mate, `@primer/behaviors`, and `@pierre/diffs` rows on 2026-10-07; the tree-sitter and `symbols` image rows on 2026-10-08; the `symfony/scheduler` row on 2026-10-13; the `sentry/*` row on 2026-10-15; the `tacticmedia/qa-bundle` and `@tacticmedia/qa-capture` rows on 2026-10-16; the `react-joyride` row on 2026-10-19; the `@sentry/react` row on 2026-10-28; the `@sentry/vite-plugin` row and the F100 versions on 2026-11-03; the Composer rows and the `@symfony/reprise` version on 2026-11-22 (F125); the PHP and FrankenPHP rows on 2026-11-22 (SM-8); the `dicebear/*` row on 2026-11-25 (SM-44); the Node.js rows on 2026-11-25 (SM-93); the PostgreSQL row on 2026-11-25 (SM-176); the Node.js rows of CI and the host on 2026-11-25 (SM-175); the Symfony rows on 2026-11-27 (SM-229); the npm rows, the `symfony/reprise` row, and the `playwright-php/playwright` row on 2026-11-27 (SM-12). `composer.lock`, `package-lock.json`, `symbols/package-lock.json`, and the images hold these versions.
 
 | Package | Version | Source |
 |---|---|---|
@@ -418,7 +418,7 @@ Checked on 2026-09-29. The `@playwright/test` and `playwright-php/playwright` ro
 | `symfony/webhook`, `symfony/remote-event` | 8.1.7, 8.1.0 | https://repo.packagist.org/p2/symfony/webhook.json |
 | `symfony/scheduler` | 8.1.12 | https://repo.packagist.org/p2/symfony/scheduler.json |
 | `sentry/sentry`, `sentry/sentry-symfony` | 4.38.0, 5.17.0 | https://repo.packagist.org/p2/sentry/sentry-symfony.json |
-| `symfony/reprise`, `@symfony/reprise` | 1.4.0, exact pins, stable since 1.0.0 of 2026-08-26 | https://repo.packagist.org/p2/symfony/reprise.json |
+| `symfony/reprise`, `@symfony/reprise` | 1.5.0, exact pins, stable since 1.0.0 of 2026-08-26 | https://repo.packagist.org/p2/symfony/reprise.json |
 | `nikic/php-parser` | 5.9.0 | https://repo.packagist.org/p2/nikic/php-parser.json |
 | `twig/markdown-extra` | 3.29.0 | https://repo.packagist.org/p2/twig/markdown-extra.json |
 | `league/commonmark` | 2.10.7 | https://repo.packagist.org/p2/league/commonmark.json |
@@ -426,25 +426,25 @@ Checked on 2026-09-29. The `@playwright/test` and `playwright-php/playwright` ro
 | `dicebear/core`, `dicebear/styles` | 10.7.0 and 10.6.0, both of 2026-08-26, for the identicons of V17 (D127). Core is MIT and installs `dicebear/schema` 1.6.1, MIT. It also requires `opis/json-schema`, which `mcp/sdk` already requires. The style `identicon.json` is CC0 1.0; the other styles have their own licenses in `LICENSE.md` of `dicebear/styles`. 11.0.0 is a release candidate. | https://repo.packagist.org/p2/dicebear/core.json |
 | `phpunit/phpunit`, `phpstan/phpstan` | 13.4.8, 2.3.7 | https://repo.packagist.org/p2/phpunit/phpunit.json |
 | `symfony/ai-mate`, `symfony/ai-monolog-mate-extension`, `symfony/ai-symfony-mate-extension` | 0.15.0, dev only | https://repo.packagist.org/p2/symfony/ai-mate.json |
-| `playwright-php/playwright` | 1.6.0, exact pin. Its Node server uses npm `playwright` 1.63.0. | https://repo.packagist.org/p2/playwright-php/playwright.json |
+| `playwright-php/playwright` | 1.6.0, exact pin. Its Node server uses npm `playwright` 1.65.1. | https://repo.packagist.org/p2/playwright-php/playwright.json |
 | `tacticmedia/qa-bundle` | 2.0.0, dev only, MIT. The review page `/_dev/screenshots` needs `ext-gd`, which only the `frankenphp_dev` image installs. | https://repo.packagist.org/p2/tacticmedia/qa-bundle.json |
 | `friendsofphp/php-cs-fixer` | 3.95.32. It refuses PHP 8.6. | https://repo.packagist.org/p2/friendsofphp/php-cs-fixer.json |
-| `react`, `react-dom`, `@types/react`, `@types/react-dom` | 19.3.0 | https://www.npmjs.com/package/react |
-| `react-router` | 8.4.0, Data Mode. Peers `react` and `react-dom` `>=19.2.7`. | https://www.npmjs.com/package/react-router |
-| `vite`, `@vitejs/plugin-react`, `typescript` | 8.3.5, 6.1.1, 7.0.2 | https://www.npmjs.com/package/vite |
-| `@pierre/diffs` | 1.5.2, exact pin, Apache-2.0 | https://www.npmjs.com/package/@pierre/diffs |
-| `@primer/react`, `@primer/primitives`, `@primer/octicons-react`, `@primer/css` | 38.40.0, 11.10.0, 19.38.0, 22.3.2 | https://www.npmjs.com/package/@primer/react |
+| `react`, `react-dom`, `@types/react`, `@types/react-dom` | 19.3.1, 19.3.1, 19.3.3, 19.3.0 | https://www.npmjs.com/package/react |
+| `react-router` | 8.5.3, Data Mode. Peers `react` and `react-dom` `>=19.2.7`. | https://www.npmjs.com/package/react-router |
+| `vite`, `@vitejs/plugin-react`, `typescript` | 8.4.0, 6.3.0, 7.0.2 | https://www.npmjs.com/package/vite |
+| `@pierre/diffs` | 1.7.2, exact pin, Apache-2.0 | https://www.npmjs.com/package/@pierre/diffs |
+| `@primer/react`, `@primer/primitives`, `@primer/octicons-react`, `@primer/css` | 38.47.0, 11.10.0, 19.43.0, 22.3.3 | https://www.npmjs.com/package/@primer/react |
 | `@primer/behaviors` | 1.11.0, the version that `@primer/react` installs, for `isEditableElement()` and `isMacOS()` | https://www.npmjs.com/package/@primer/behaviors |
 | `react-joyride` | 3.2.0 of 2026-07-09, exact pin, MIT. Peers `react` and `react-dom` 16.8 to 19. ESM with types, no CSS. | https://www.npmjs.com/package/react-joyride |
-| `@sentry/react` | 11.9.0 of 2026-10-23, exact pin, MIT. Peers `react` 17 to 19 and `react-router` 6 to 8. Adds about 87 KB gzip to the entry chunk. | https://www.npmjs.com/package/@sentry/react |
-| `@sentry/vite-plugin` | 11.10.0 of 2026-10-28, exact pin, dev only, MIT, Node.js 20.19, 22.12, or 23.2 and later. It installs the CLI `sentry` 0.45.0, license FSL-1.1-Apache-2.0, and `glob` 13 and `minimatch`, which `npm audit` reports as moderate. D104 accepts them. | https://www.npmjs.com/package/@sentry/vite-plugin |
-| `react-markdown`, `remark-gfm`, `vitest` | 10.1.0, 4.0.1, 5.1.0 | https://www.npmjs.com/package/react-markdown |
+| `@sentry/react` | 11.19.0 of 2026-11-26, exact pin, MIT. Peers `react` 17 to 19 and `react-router` 6 to 8. Adds about 87 KB gzip to the entry chunk. | https://www.npmjs.com/package/@sentry/react |
+| `@sentry/vite-plugin` | 11.19.0 of 2026-11-26, exact pin, dev only, MIT, Node.js 20.19, 22.12, or 23.2 and later. It installs the CLI `sentry` 0.50.0, license FSL-1.1-Apache-2.0, and `glob` 14 with `minimatch` 11. | https://www.npmjs.com/package/@sentry/vite-plugin |
+| `react-markdown`, `remark-gfm`, `vitest` | 10.1.0, 4.0.1, 5.1.2 | https://www.npmjs.com/package/react-markdown |
 | `unist-util-visit-parents`, `@types/hast` | 6.1.0 of 2026-10-24 and 3.0.5, exact pins, MIT, for the rehype plugin of `MarkdownBody` (D125). `unist-util-visit` 5.1.0 of `react-markdown` needs `^6.0.0`, so one copy installs. `@types/hast` is dev only. | https://www.npmjs.com/package/unist-util-visit-parents |
-| `@dagrejs/dagre` | 3.1.3 of 2026-10-24, exact pin, MIT, for the layout of the dependency graph (D126). It installs `@dagrejs/graphlib` 4.0.6, which it pins. Only the chunk of the graph screen imports it. | https://www.npmjs.com/package/@dagrejs/dagre |
-| `@playwright/test`, `ajv`, `ajv-formats`, `@types/node` | 1.63.0, 8.20.0, 3.0.1, 24.19.1 | https://www.npmjs.com/package/@playwright/test |
+| `@dagrejs/dagre` | 3.1.4 of 2026-11-24, exact pin, MIT, for the layout of the dependency graph (D126). It installs `@dagrejs/graphlib` 4.0.8, which it pins. Only the chunk of the graph screen imports it. | https://www.npmjs.com/package/@dagrejs/dagre |
+| `@playwright/test`, `ajv`, `ajv-formats`, `@types/node` | 1.65.1, 8.20.0, 3.0.1, 24.19.4. `@types/node` stays on the line of Node.js 24. | https://www.npmjs.com/package/@playwright/test |
 | `@tacticmedia/qa-capture` | 0.1.0, exact pin, dev only: the capture fixture of the journeys | https://www.npmjs.com/package/@tacticmedia/qa-capture |
-| `web-tree-sitter`, `tree-sitter-javascript`, `tree-sitter-typescript`, `tree-sitter-python`, `tree-sitter-go`, `tree-sitter-rust` | 0.27.0, 0.25.0, 0.23.2, 0.25.0, 0.25.0, 0.24.0, exact pins in `symbols/package.json`. web-tree-sitter 0.27.0 loads grammars of ABI 13 to 15. tree-sitter-typescript 0.23.2 and tree-sitter-rust 0.24.0 are ABI 14, the others ABI 15. tree-sitter-rust 0.24.1 and 0.24.2 are GitHub tags without an npm release. Install with `--ignore-scripts`: the install scripts of the grammars compile Node bindings, which need Python and a C compiler. | https://www.npmjs.com/package/web-tree-sitter |
-| `tree-sitter-java`, `tree-sitter-c-sharp`, `tree-sitter-ruby`, `tree-sitter-bash`, `tree-sitter-scala`, `@tree-sitter-grammars/tree-sitter-zig`, `@tree-sitter-grammars/tree-sitter-lua` | 0.23.5, 0.23.5, 0.23.1, 0.25.1, 0.24.0, 1.1.2, 0.4.1, exact pins in `symbols/package.json`. The Java, Ruby, Scala, and Zig grammars are ABI 14, the C#, Bash, and Lua grammars ABI 15. The C# file is `tree-sitter-c_sharp.wasm`. The Zig grammar requires a member in a container, also on its master branch, so `struct {}` is a parse error. The unscoped `tree-sitter-zig` 0.2.0 is another grammar and ships no `.wasm` file. The grammars declare the native `tree-sitter` as an optional peer dependency, so `npm install` needs no `--legacy-peer-deps`. | https://www.npmjs.com/package/tree-sitter-java |
+| `web-tree-sitter`, `tree-sitter-javascript`, `tree-sitter-typescript`, `tree-sitter-python`, `tree-sitter-go`, `tree-sitter-rust` | 0.27.2, 0.25.0, 0.23.2, 0.25.0, 0.25.0, 0.24.0, exact pins in `symbols/package.json`. web-tree-sitter 0.27.2 loads grammars of ABI 13 to 15. tree-sitter-typescript 0.23.2 and tree-sitter-rust 0.24.0 are ABI 14, the others ABI 15. tree-sitter-rust 0.24.1 and 0.24.2 are GitHub tags without an npm release. Install with `--ignore-scripts`: the install scripts of the grammars compile Node bindings, which need Python and a C compiler. | https://www.npmjs.com/package/web-tree-sitter |
+| `tree-sitter-java`, `tree-sitter-c-sharp`, `tree-sitter-ruby`, `tree-sitter-bash`, `tree-sitter-scala`, `@tree-sitter-grammars/tree-sitter-zig`, `@tree-sitter-grammars/tree-sitter-lua` | 0.23.5, 0.24.0, 0.23.1, 0.25.1, 0.24.0, 1.1.2, 0.4.1, exact pins in `symbols/package.json`. The Java, Ruby, Scala, and Zig grammars are ABI 14, the C#, Bash, and Lua grammars ABI 15. The C# file is `tree-sitter-c_sharp.wasm`. The Zig grammar requires a member in a container, also on its master branch, so `struct {}` is a parse error. The unscoped `tree-sitter-zig` 0.2.0 is another grammar and ships no `.wasm` file. The grammars declare the native `tree-sitter` as an optional peer dependency, so `npm install` needs no `--legacy-peer-deps`. | https://www.npmjs.com/package/tree-sitter-java |
 | Node.js in the `symbols` image | 24.22.3 from `node:24.22.3-trixie-slim`. It runs the TypeScript sources directly, with type stripping. | `node --version` in the `symbols` container |
 
 ## Known gotchas

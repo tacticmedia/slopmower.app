@@ -42,7 +42,7 @@
         "symfony/property-info": "~8.1.12",
         "symfony/rate-limiter": "~8.1.12",
         "symfony/remote-event": "~8.1.0",
-        "symfony/reprise": "1.4.0",
+        "symfony/reprise": "1.5.0",
         "symfony/runtime": "~8.1.12",
         "symfony/scheduler": "~8.1.12",
         "symfony/security-bundle": "~8.1.12",

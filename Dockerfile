@@ -87,7 +87,7 @@ FROM frankenphp_base AS frankenphp_dev
 ENV XDEBUG_MODE=off
 
 # The playwright npm version of the system libraries below. `make e2e` pins the playwright-php server to it.
-ENV PLAYWRIGHT_VERSION=1.63.0
+ENV PLAYWRIGHT_VERSION=1.65.1
 
 # On the playwright_browsers volume. vendor/bin/playwright-install fills it.
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright

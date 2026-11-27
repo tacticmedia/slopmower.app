@@ -64,7 +64,7 @@ export const CommitDiff = memo(function CommitDiff({ repositoryId, files, overfl
  * A proposed unified diff, one `FileDiff` per file. The patch holds the changed lines, so nothing loads per file.
  */
 export const ProposalDiff = memo(function ProposalDiff({ diff, cacheKey, overflow }: { diff: string; cacheKey: string; overflow: Overflow }) {
-    const files = useMemo(() => parsePatchFiles(diff, cacheKey).flatMap(({ files }) => files), [diff, cacheKey]);
+    const files = useMemo(() => parsePatchFiles(diff, { cacheKeyPrefix: cacheKey }).flatMap(({ files }) => files), [diff, cacheKey]);
 
     return (
         <WorkerPoolContextProvider poolOptions={POOL_OPTIONS} highlighterOptions={HIGHLIGHTER_OPTIONS}>
