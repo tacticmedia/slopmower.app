@@ -20,7 +20,7 @@ The table shows each token with its scope, the time when it was created and last
 
 ## Agent skill
 
-The skill teaches your agent the Slopmower workflow. **Agent skill** shows the command that installs it. Click **Copy command**, then run the command in the root of your repository. [Install the skill](connect-your-agent.md#4-install-the-skill) shows the details.
+The skills teach your agent the Slopmower workflow. **Agent skill** shows one install command for each skill: `slopmower` for the requests of a review, and `slopmower-issues` for the [issues](issues.md) of a project. Click **Copy command** beside a skill, then run the command in the root of your repository. [Install the skill](connect-your-agent.md#4-install-the-skill) shows the details.
 
 ## Plan
 

@@ -723,6 +723,7 @@ The endpoint sets `revokedAt`. The row stays, so T1 lists the revoked token.
 | GET | `/docs` | public | Documentation index, rendered from `docs/user/index.md` |
 | GET | `/docs/{page}` | public | One page of `docs/user/*.md`, rendered as HTML with `twig/markdown-extra` 3.29.0 and `league/commonmark` 2.10.3. Raw HTML is escaped and unsafe links are dropped. `page` must be in a whitelist of slugs built from the directory listing, for example `getting-started`, `local-run`, `connect-your-agent`, `reviewing`. Other values get 404. |
 | GET | `/docs/skill/SKILL.md` | public | Raw skill file from `docs/user/skill/SKILL.md`: `text/markdown; charset=utf-8`, `Content-Disposition: inline; filename="SKILL.md"`. With `?download=1`, `attachment`. ETag is the SHA-256 of the content; `Cache-Control: public, max-age=300`. Install: `curl -fsSL https://<host>/docs/skill/SKILL.md --create-dirs -o .claude/skills/slopmower/SKILL.md` |
+| GET | `/docs/skill-issues/SKILL.md` | public | Raw issues skill file from `docs/user/skill-issues/SKILL.md`, with the headers and the `?download=1` of `/docs/skill/SKILL.md`. Install: `curl -fsSL https://<host>/docs/skill-issues/SKILL.md --create-dirs -o .claude/skills/slopmower-issues/SKILL.md` |
 | GET | `/docs/schemas/v1/{file}.schema.json` | public | The files of `docs/specs/schemas/`, `application/schema+json` |
 | GET | `/healthz` | public | Health check of the container: 200 with a short HTML body |
 | POST, GET, DELETE | `/_mcp` | bearer | MCP Streamable HTTP. See [mcp.md](mcp.md). |

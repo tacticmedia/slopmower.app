@@ -73,7 +73,8 @@
   "links": {
     "mcpUrl": "https://slopmower.example/_mcp",
     "docsUrl": "https://slopmower.example/docs",
-    "skillUrl": "https://slopmower.example/docs/skill/SKILL.md"
+    "skillUrl": "https://slopmower.example/docs/skill/SKILL.md",
+    "issuesSkillUrl": "https://slopmower.example/docs/skill-issues/SKILL.md"
   },
   "preferences": {
     "completedTours": [

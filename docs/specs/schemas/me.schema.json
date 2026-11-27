@@ -85,7 +85,7 @@
     },
     "links": {
       "type": "object",
-      "required": ["mcpUrl", "docsUrl", "skillUrl"],
+      "required": ["mcpUrl", "docsUrl", "skillUrl", "issuesSkillUrl"],
       "properties": {
         "mcpUrl": {
           "type": "string",
@@ -96,6 +96,10 @@
           "format": "uri"
         },
         "skillUrl": {
+          "type": "string",
+          "format": "uri"
+        },
+        "issuesSkillUrl": {
           "type": "string",
           "format": "uri"
         }

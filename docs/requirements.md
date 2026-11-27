@@ -154,8 +154,8 @@ These two principles control all decisions.
 ### FR14 Public documentation
 
 - The application renders the user documentation from `docs/user/*.md` at `/docs`, without sign-in.
-- It serves the Agent Skill raw at `/docs/skill/SKILL.md`, so that one `curl` command installs it into `.claude/skills/slopmower/SKILL.md` of the user's repository.
-- Settings links to the documentation and to the skill.
+- It serves the two Agent Skills raw, `slopmower` at `/docs/skill/SKILL.md` and `slopmower-issues` at `/docs/skill-issues/SKILL.md`, so that one `curl` command per skill installs it into `.claude/skills/<name>/SKILL.md` of the user's repository.
+- Settings links to the documentation and shows the install command of each skill.
 
 ### FR15 Storage and safety
 
@@ -167,10 +167,11 @@ These two principles control all decisions.
 
 - The tracker is the long-term memory of the changes to a repository: a human can read it, and a human and an agent can search it.
 - A project holds the issues of its repositories. A repository belongs to at most one project.
-- An issue is a bug report or a change request. It records one bug or one change in four sections, the problem, the plan, the result, and the follow-ups, and in a thread of comments, status changes, section changes, and plan approvals. Issues can be linked, each link with its reason.
+- An issue is a bug report or a change request. It records one bug or one change in six sections, the problem, the acceptance criteria, the plan, the result, the follow-ups, and the notes, and in a thread of comments, status changes, section changes, and plan approvals. Issues can be linked, each link with its reason.
 - An agent creates, plans, works, discusses, links, and ends issues through the MCP server. A second Agent Skill and the server instructions make it track each user request that changes code, documentation, or configuration, without being asked.
 - A project has one approval mode: only the user approves a plan and ends an issue, an agent does both with the review of another agent on record, no approval, or one of these three per issue. Per issue, the agent chooses the approval of a new issue by the guidelines of the user, and the user can change it (D129).
-- The MCP tools come first (D116 to D118). The web interface, the search, and the REST endpoints follow as issues of the tracker itself (D119).
+- A project has YOLO mode, off by default, which only the user changes. With it on, the agents of the project change the approval of an issue and release the claim of another session (D148).
+- The agent uses the MCP tools (D116 to D118). The user reads, writes, approves, and ends issues in the web interface, which uses the REST endpoints. The search follows as the issue SM-4 of the tracker (D119).
 
 ## 4. Non-goals of the proof of concept
 

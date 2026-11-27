@@ -44,11 +44,11 @@ final class DocsController extends AbstractController
         ]);
     }
 
-    #[Route('/skill/SKILL.md', name: 'docs_skill', methods: ['GET'])]
+    #[Route('/{skill}/SKILL.md', name: 'docs_skill', requirements: ['skill' => 'skill|skill-issues'], methods: ['GET'])]
     #[Cache(maxage: self::SKILL_MAX_AGE_SECONDS, public: true)]
-    public function skill(Request $request, #[MapQueryParameter] bool $download = false): Response
+    public function skill(Request $request, string $skill, #[MapQueryParameter] bool $download = false): Response
     {
-        $markdown = $this->catalog->skillMarkdown();
+        $markdown = $this->catalog->skillMarkdown($skill) ?? throw $this->createNotFoundException();
         $response = new Response($markdown, Response::HTTP_OK, [
             'Content-Type' => 'text/markdown; charset=utf-8',
             'Content-Disposition' => \sprintf('%s; filename="SKILL.md"', $download ? 'attachment' : 'inline'),

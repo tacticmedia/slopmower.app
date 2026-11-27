@@ -50,6 +50,7 @@ export type Me = {
         mcpUrl: string;
         docsUrl: string;
         skillUrl: string;
+        issuesSkillUrl: string;
     };
     preferences: Preferences;
     /** Of the projects that the caller sees, in key order. */

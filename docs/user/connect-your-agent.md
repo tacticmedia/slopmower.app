@@ -1,6 +1,6 @@
 # Connect your agent
 
-Your coding agent connects to the Slopmower MCP server with an API token. The Slopmower skill teaches the agent the workflow. This page uses Claude Code as the example.
+Your coding agent connects to the Slopmower MCP server with an API token. The Slopmower skills teach the agent the workflow. This page uses Claude Code as the example.
 
 ## 1. Create a token
 
@@ -48,15 +48,21 @@ Other agents: add an HTTP MCP server with the same URL and the same `Authorizati
 
 ## 4. Install the skill
 
-Run this command in the root of your repository:
+Slopmower has two skills. The skill `slopmower` teaches the agent to work on the requests of a review. Run this command in the root of your repository:
 
 ```sh
 curl -fsSL https://<host>/docs/skill/SKILL.md --create-dirs -o .claude/skills/slopmower/SKILL.md
 ```
 
-For a local run, use `http://localhost:8000/docs/skill/SKILL.md`. You can commit the skill file, so that everybody who works on the repository has it. Run the command again to get a newer version.
+The skill `slopmower-issues` teaches the agent to track its work as [issues](issues.md). Install it when your repository belongs to a project:
 
-Other agents that read Agent Skills from another directory need the file in that directory.
+```sh
+curl -fsSL https://<host>/docs/skill-issues/SKILL.md --create-dirs -o .claude/skills/slopmower-issues/SKILL.md
+```
+
+For a local run, use `http://localhost:8000/docs/skill/SKILL.md` and `http://localhost:8000/docs/skill-issues/SKILL.md`. You can commit the skill files, so that everybody who works on the repository has them. Run the commands again to get newer versions.
+
+Other agents that read Agent Skills from another directory need the files in that directory.
 
 ## 5. Give your agent a review
 

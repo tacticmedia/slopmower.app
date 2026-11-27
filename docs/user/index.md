@@ -37,16 +37,17 @@ You can have several open reviews of one repository at the same time, for exampl
 | Page | What it tells you |
 |---|---|
 | [Getting started](getting-started.md) | Sign in with GitHub, connect a repository, start a review, and connect your agent |
-| [Connect your agent](connect-your-agent.md) | Create a token, configure the MCP server, install the skill, and give your agent a review |
+| [Connect your agent](connect-your-agent.md) | Create a token, configure the MCP server, install the skills, and give your agent a review |
 | [Repositories](repositories.md) | Give Slopmower access, connect a repository, get new commits, and start a review |
 | [Code access](code-access.md) | Server copy, Pass-through, or Browser only: how Slopmower reads the code of a repository, and what it keeps |
 | [Reviewing](reviewing.md) | The review screen, its header, and the review tour |
 | [Browse the code](browse-code.md) | The file tree, the file view, blame, Quick open, symbols, and declarations |
 | [Comment on code](comment.md) | Comment on lines, symbols, and files, open general requests, and submit your feedback |
 | [Requests](requests.md) | Follow the requests, talk with the agent, approve plans, verify, reopen, carry over, and close a review |
+| [Issues](issues.md) | Projects, issues, statuses, approval modes, YOLO mode, and the screens of the issue tracker |
 | [Pull requests](pull-requests.md) | Why Slopmower watches pull requests, the Slopmower check, and branch protection |
 | [Keyboard shortcuts](keyboard-shortcuts.md) | Every shortcut of the review |
-| [Settings](account.md) | API tokens, the skill, your plan and its limits, the review tour, and the deletion of your data |
+| [Settings](account.md) | API tokens, the skills, your plan and its limits, the review tour, and the deletion of your data |
 | [Run it locally](local-run.md) | Start Slopmower with Docker on your computer and review repositories on your disk, without GitHub |
 | [Support](support.md) | Get help, ask about plans and billing, and report a security problem |
 | [Privacy policy](privacy.md) | The data that Slopmower keeps, why, for how long, the cookies, and your rights |

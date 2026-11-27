@@ -17,6 +17,9 @@ verifies or reopens the request. When the user asks you to review the code, you
 suggest changes instead, as section 6 describes. All calls go to the
 `slopmower` MCP server.
 
+To track work as issues of the Slopmower issue tracker, use the skill
+`slopmower-issues`.
+
 ## Tools
 
 | Tool | Parameters | Use it to |

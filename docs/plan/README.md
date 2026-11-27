@@ -192,7 +192,7 @@ The host ports 8000 and 5432 are the defaults of `HTTP_PORT` and `DATABASE_PUBLI
 | PostgreSQL | `127.0.0.1:5432`, databases `app` for `dev`, `app_test` for `test`, and `app_e2e` for `e2e` |
 | Vite dev server | `npm run dev` on the host. The `dev` shell pages need it running, or a build from `npm run build`. |
 | MCP endpoint | `http://localhost:8000/_mcp` |
-| Public documentation | `http://localhost:8000/docs`, raw skill at `http://localhost:8000/docs/skill/SKILL.md` |
+| Public documentation | `http://localhost:8000/docs`, raw skills at `http://localhost:8000/docs/skill/SKILL.md` and `http://localhost:8000/docs/skill-issues/SKILL.md` |
 | Screenshot review | `http://localhost:8000/_dev/screenshots`: `dev` only, the captures of `make journeys` |
 | Pentest stack | During `make pentest` only: `https://host.docker.internal:8343` with the self-signed certificate of the Caddy local CA, which Shannon uses, and `http://localhost:8300` |
 

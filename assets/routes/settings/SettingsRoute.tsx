@@ -43,7 +43,7 @@ export function SettingsRoute() {
                 </Table.Actions>
                 <TokenTable tokens={tokens} labelledBy="api-tokens" describedBy="api-tokens-subtitle" />
             </Table.Container>
-            <SkillInstall skillUrl={me.links.skillUrl} />
+            <SkillInstall skillUrl={me.links.skillUrl} issuesSkillUrl={me.links.issuesSkillUrl} />
             <PlanSummary plan={me.plan} />
             <div className={styles.pageSection}>
                 <Table.Container className={tableStyles.container}>

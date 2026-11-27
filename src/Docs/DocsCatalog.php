@@ -12,6 +12,8 @@ use Symfony\Component\Finder\Finder;
  */
 final readonly class DocsCatalog
 {
+    private const array SKILL_PATHS = ['skill' => '/user/skill/SKILL.md', 'skill-issues' => '/user/skill-issues/SKILL.md'];
+
     public function __construct(
         #[Autowire('%kernel.project_dir%/docs')]
         private string $docsDirectory,
@@ -41,9 +43,11 @@ final readonly class DocsCatalog
         return 1 === preg_match('/^# (.+)$/m', $markdown, $heading) ? trim($heading[1]) : null;
     }
 
-    public function skillMarkdown(): string
+    public function skillMarkdown(string $skill): ?string
     {
-        return self::read($this->docsDirectory.'/user/skill/SKILL.md');
+        $path = self::SKILL_PATHS[$skill] ?? null;
+
+        return null === $path ? null : self::read($this->docsDirectory.$path);
     }
 
     public function schemaPath(string $name): ?string

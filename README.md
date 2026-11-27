@@ -85,7 +85,7 @@ To stop Slopmower, run `make down`. The database and the clones stay in Docker v
 Follow [Connect your agent](docs/user/connect-your-agent.md): create a token in **Settings**, put it into `SLOPMOWER_TOKEN`, add `.mcp.json` to the repository that you review, and install the skill. For a local run, use these URLs:
 
 - MCP server: `http://localhost:8000/_mcp`
-- Skill: `http://localhost:8000/docs/skill/SKILL.md`
+- Skills: `http://localhost:8000/docs/skill/SKILL.md` and `http://localhost:8000/docs/skill-issues/SKILL.md`
 
 Then click **Agent prompts** in the review header, then **Copy prompt**, and paste the prompt into the agent.
 

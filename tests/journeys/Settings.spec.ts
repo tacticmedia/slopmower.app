@@ -25,6 +25,7 @@ test.describe('Settings', () => {
 
         await page.goto('/settings');
         await captureScreen('API tokens', page.locator('table[aria-labelledby="api-tokens"]'));
+        await captureScreen('Agent skill', page.getByRole('region', { name: 'Agent skill' }));
 
         await page.getByRole('button', { name: 'Create token' }).click();
         await page.getByRole('dialog').locator('input[name="name"]').fill('codex desktop');

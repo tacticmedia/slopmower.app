@@ -86,6 +86,7 @@ final class MeController extends AbstractController
                 'mcpUrl' => $request->getUriForPath('/_mcp'),
                 'docsUrl' => $request->getUriForPath('/docs'),
                 'skillUrl' => $request->getUriForPath('/docs/skill/SKILL.md'),
+                'issuesSkillUrl' => $request->getUriForPath('/docs/skill-issues/SKILL.md'),
             ],
             'preferences' => new Preferences($user->getCompletedTours()),
             // DQL, so the tenant filter and the repository scope of a token apply.

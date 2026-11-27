@@ -55,7 +55,8 @@
   "links": {
     "mcpUrl": "http://localhost:8000/_mcp",
     "docsUrl": "http://localhost:8000/docs",
-    "skillUrl": "http://localhost:8000/docs/skill/SKILL.md"
+    "skillUrl": "http://localhost:8000/docs/skill/SKILL.md",
+    "issuesSkillUrl": "http://localhost:8000/docs/skill-issues/SKILL.md"
   },
   "preferences": {
     "completedTours": [

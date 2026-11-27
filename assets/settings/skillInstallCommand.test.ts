@@ -3,22 +3,24 @@ import meFixture from '../../docs/specs/fixtures/me.agent.json';
 import requestsSpecification from '../../docs/specs/rest-api-requests.md?raw';
 import { skillInstallCommand } from './skillInstallCommand';
 
-function specifiedCommand(skillUrl: string): string {
-    const command = /Install: `(curl [^`]+)`/.exec(requestsSpecification)?.[1];
+function specifiedCommand(skillPath: string, skillUrl: string): string {
+    const specifiedUrl = `https://<host>${skillPath}`;
+    const command = [...requestsSpecification.matchAll(/Install: `(curl [^`]+)`/g)].find((match) => match[1]?.includes(` ${specifiedUrl} `))?.[1];
     if (undefined === command) {
-        throw new Error('docs/specs/rest-api-requests.md has no install command.');
+        throw new Error(`docs/specs/rest-api-requests.md has no install command for ${skillPath}.`);
     }
 
-    return command.replace('https://<host>/docs/skill/SKILL.md', skillUrl);
+    return command.replace(specifiedUrl, skillUrl);
 }
 
 describe('SkillInstallTest', () => {
-    it('Builds the curl install command from skillUrl', () => {
-        const skillUrl = meFixture.links.skillUrl;
+    it.each([
+        ['slopmower', '/docs/skill/SKILL.md', meFixture.links.skillUrl],
+        ['slopmower-issues', '/docs/skill-issues/SKILL.md', meFixture.links.issuesSkillUrl],
+    ])('Builds the curl install command of %s from its URL', (skillName, skillPath, skillUrl) => {
+        const command = skillInstallCommand(skillName, skillUrl);
 
-        const command = skillInstallCommand(skillUrl);
-
-        expect(command).toBe('curl -fsSL https://slopmower.example/docs/skill/SKILL.md --create-dirs -o .claude/skills/slopmower/SKILL.md');
-        expect(command).toBe(specifiedCommand(skillUrl));
+        expect(command).toBe(`curl -fsSL https://slopmower.example${skillPath} --create-dirs -o .claude/skills/${skillName}/SKILL.md`);
+        expect(command).toBe(specifiedCommand(skillPath, skillUrl));
     });
 });
