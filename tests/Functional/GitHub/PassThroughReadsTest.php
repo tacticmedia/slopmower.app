@@ -7,6 +7,7 @@ namespace App\Tests\Functional\GitHub;
 use App\Anchoring\Locator;
 use App\Application\FetchRepository;
 use App\Application\ReviewCommands;
+use App\Controller\Api\CommitDiffController;
 use App\Domain\Actor\Actor;
 use App\Domain\Anchor\Anchor;
 use App\Domain\Anchor\AnchorKind;
@@ -314,6 +315,50 @@ final class PassThroughReadsTest extends WebTestCase
 
         self::assertSame([['        $base = 0.19;', '        $reduced = 0.07;'], ['{', '    public function rate(): float', '    {'], ['', '        return $base - $reduced;', '    }']], [$rebuilt['lines'] ?? null, $rebuilt['before'] ?? null, $rebuilt['after'] ?? null]);
         self::assertEquals(['lines' => null, 'before' => null, 'after' => null, 'lineCount' => 2], array_intersect_key((array) $gone, array_flip(['lines', 'before', 'after', 'lineCount'])));
+    }
+
+    /**
+     * @return iterable<string, array{int}>
+     */
+    public static function commitWidths(): iterable
+    {
+        yield 'more files than Q9 lists' => [CommitDiffController::MAX_FILES + 100];
+        yield 'fewer files than Q9 lists' => [3];
+    }
+
+    #[TestDox('Q9 reads the trees only for the listed files, and lists the file that touches the anchor first')]
+    #[DataProvider('commitWidths')]
+    public function testCommitDiffReadsTreesOfListedFilesOnly(int $fileCount): void
+    {
+        $paths = array_map(static fn (int $number): string => \sprintf('d%03d/f.txt', $number), range(1, $fileCount));
+        $anchorPath = $paths[$fileCount - 1];
+        $client = static::createClient();
+        // The fake keeps its transport log only in one container.
+        $client->disableReboot();
+        $repository = $this->passThroughRepository(array_fill_keys($paths, "Before\n"));
+        $parent = $this->source->revParse('HEAD');
+        $reviewId = self::startedReview($repository);
+        $user = self::userOf($repository);
+        $client->loginUser($user, 'web');
+        $requestId = (string) self::assertApiResponse(self::apiRequest($client, 'POST', "/api/v1/reviews/{$reviewId}/requests", [
+            'anchor' => ['kind' => 'line', 'path' => $anchorPath, 'range' => ['startLine' => 1, 'endLine' => 1]],
+            'body' => 'Change every file.',
+        ]), 201, 'request.schema.json')['id'];
+        [, $secret] = self::storeToken($user);
+        self::assertApiResponse(self::bearerRequest($client, $secret, 'POST', "/api/v1/requests/{$requestId}/claim"), 200, 'request-command-result.schema.json');
+        $fix = $this->source->commit(array_fill_keys($paths, "After\n"));
+        $this->source->git('push', '--quiet', 'origin', 'main');
+        self::assertSame('available', self::assertApiResponse(self::bearerRequest($client, $secret, 'POST', '/api/v1/commit-links', ['commitSha' => $fix, 'requestIds' => [$requestId]]), 200, 'link-commits-result.schema.json')['state']);
+        $responses = self::getContainer()->get(GitHubResponses::class);
+        $callsBefore = \count($responses->repositoryCalls());
+
+        $diff = self::assertApiResponse(self::apiRequest($client, 'GET', "/api/v1/requests/{$requestId}/commits/{$fix}"), 200, 'commit-diff.schema.json');
+
+        $treeCalls = array_values(array_filter(\array_slice($responses->repositoryCalls(), $callsBefore), static fn (string $call): bool => str_starts_with($call, 'acme/billing/git/trees/')));
+        $listedTrees = array_merge(...array_map(static fn (array $file): array => ["acme/billing/git/trees/{$fix}%3A".\dirname($file['path']), "acme/billing/git/trees/{$parent}%3A".\dirname($file['path'])], $diff['files']));
+        self::assertSame([min($fileCount, CommitDiffController::MAX_FILES), $fileCount > CommitDiffController::MAX_FILES], [\count($diff['files']), $diff['truncated']]);
+        self::assertSame([$anchorPath, true, $this->source->revParse("{$parent}:{$anchorPath}")], [$diff['files'][0]['path'], $diff['files'][0]['touchesAnchor'], $diff['files'][0]['oldBlobSha']]);
+        self::assertSame([], array_values(array_diff($treeCalls, $listedTrees)), 'Only the trees of the listed files are read.');
     }
 
     /**

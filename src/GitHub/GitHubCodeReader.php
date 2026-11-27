@@ -190,14 +190,16 @@ final class GitHubCodeReader implements CodeReader
     }
 
     /**
-     * The files of `commits/{sha}`, and the old blob, the modes, and the sizes from the trees of both commits. The
-     * counts are null (binary) when no line changed although the blobs differ: GitHub also leaves out `patch` for a
-     * large text diff, and gives counts 0 for a pure rename or mode change.
+     * The files of `commits/{sha}`, and for the selected ones the old blob, the modes, and the sizes from the trees of
+     * both commits. The counts are null (binary) when no line changed although the blobs differ: GitHub also leaves out
+     * `patch` for a large text diff, and gives counts 0 for a pure rename or mode change.
      */
-    public function changedFiles(?CommitSha $parent, CommitSha $commit): array
+    public function changedFiles(?CommitSha $parent, CommitSha $commit, ?\Closure $select = null): array
     {
         if ($this->browserOnly) {
-            return $this->treeChanges($parent, $commit);
+            $changes = $this->treeChanges($parent, $commit);
+
+            return null === $select ? $changes : $select($changes);
         }
 
         $files = [];
@@ -210,28 +212,32 @@ final class GitHubCodeReader implements CodeReader
             $path = $this->api->nextPage($response);
         }
 
-        $changes = array_values(array_filter(array_map(self::change(...), $files)));
+        $listed = array_map(
+            static fn (array $change): ChangedFile => new ChangedFile($change['status'], $change['path'], $change['oldPath'], null, null, null, null, $change['additions'], $change['deletions'], blobsRead: false),
+            array_values(array_filter(array_map(self::change(...), $files))),
+        );
+        $changes = null === $select ? $listed : $select($listed);
         $this->prefetchTrees([
-            ...array_map(static fn (array $change): array => [$commit, self::parentOf($change['path'])], array_filter($changes, static fn (array $change): bool => ChangeStatus::Deleted !== $change['status'])),
-            ...null === $parent ? [] : array_map(static fn (array $change): array => [$parent, self::parentOf($change['oldPath'] ?? $change['path'])], array_filter($changes, static fn (array $change): bool => ChangeStatus::Added !== $change['status'])),
+            ...array_map(static fn (ChangedFile $change): array => [$commit, self::parentOf($change->path)], array_filter($changes, static fn (ChangedFile $change): bool => ChangeStatus::Deleted !== $change->status)),
+            ...null === $parent ? [] : array_map(static fn (ChangedFile $change): array => [$parent, self::parentOf($change->oldPath ?? $change->path)], array_filter($changes, static fn (ChangedFile $change): bool => ChangeStatus::Added !== $change->status)),
         ], false);
 
-        return array_map(function (array $change) use ($parent, $commit): ChangedFile {
-            $status = $change['status'];
-            $old = ChangeStatus::Added === $status || null === $parent ? null : $this->entryAt($parent, RepoPath::fromString($change['oldPath'] ?? $change['path']));
-            $new = ChangeStatus::Deleted === $status ? null : $this->entryAt($commit, RepoPath::fromString($change['path']));
-            $binary = 0 === $change['additions'] + $change['deletions'] && ($old->objectId ?? self::EMPTY_BLOB_SHA) !== ($new->objectId ?? self::EMPTY_BLOB_SHA);
+        return array_map(function (ChangedFile $change) use ($parent, $commit): ChangedFile {
+            $status = $change->status;
+            $old = ChangeStatus::Added === $status || null === $parent ? null : $this->entryAt($parent, RepoPath::fromString($change->oldPath ?? $change->path));
+            $new = ChangeStatus::Deleted === $status ? null : $this->entryAt($commit, RepoPath::fromString($change->path));
+            $binary = 0 === $change->additions + $change->deletions && ($old->objectId ?? self::EMPTY_BLOB_SHA) !== ($new->objectId ?? self::EMPTY_BLOB_SHA);
 
             return new ChangedFile(
                 $status,
-                $change['path'],
-                $change['oldPath'],
+                $change->path,
+                $change->oldPath,
                 $old?->mode,
                 $new?->mode,
                 $old?->objectId,
                 $new?->objectId,
-                $binary ? null : $change['additions'],
-                $binary ? null : $change['deletions'],
+                $binary ? null : $change->additions,
+                $binary ? null : $change->deletions,
             );
         }, $changes);
     }

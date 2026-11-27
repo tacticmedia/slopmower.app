@@ -54,11 +54,14 @@ interface CodeReader
     public function log(CommitSha $from, int $limit): array;
 
     /**
-     * The changes of the commit against its first parent, or against the empty tree.
+     * The changes of the commit against its first parent, or against the empty tree. $select picks the changes to
+     * return. On Pass-through it runs before the tree reads, so its input has no blobs, no modes, and no binary flag.
+     *
+     * @param (\Closure(list<ChangedFile>): list<ChangedFile>)|null $select
      *
      * @return list<ChangedFile>
      */
-    public function changedFiles(?CommitSha $parent, CommitSha $commit): array;
+    public function changedFiles(?CommitSha $parent, CommitSha $commit, ?\Closure $select = null): array;
 
     /**
      * @param list<string> $objectIds

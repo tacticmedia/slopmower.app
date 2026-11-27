@@ -234,11 +234,11 @@ final class GitCodeReader implements CodeReader
     /**
      * `diff-tree -r -M --raw --numstat` of the commit against its first parent, or against the empty tree.
      *
-     * @return list<ChangedFile> In git's order
+     * @return list<ChangedFile> In git's order, or as `$select` returns them
      *
      * @throws GitFailed
      */
-    public function changedFiles(?CommitSha $parent, CommitSha $commit): array
+    public function changedFiles(?CommitSha $parent, CommitSha $commit, ?\Closure $select = null): array
     {
         $revisions = null === $parent ? ['--root', '--end-of-options', $commit->toString()] : ['--end-of-options', $parent->toString(), $commit->toString()];
         $records = explode("\0", rtrim($this->git->run($this->gitDir, ['diff-tree', '-r', '-M', '-z', '--raw', '--numstat', '--no-commit-id', ...$revisions]), "\0"));
@@ -253,7 +253,7 @@ final class GitCodeReader implements CodeReader
         }
 
         // The numstat records follow in the same order. A rename has an empty path field, then both paths.
-        return array_map(static function (array $entry) use ($records, &$index): ChangedFile {
+        $changes = array_map(static function (array $entry) use ($records, &$index): ChangedFile {
             [$status, $match, $firstPath, $secondPath] = $entry;
             [$additions, $deletions, $numstatPath] = explode("\t", $records[$index] ?? '', 3) + ['', '', ''];
             $index += '' === $numstatPath ? 3 : 1;
@@ -272,6 +272,8 @@ final class GitCodeReader implements CodeReader
                 '-' === $deletions ? null : (int) $deletions,
             );
         }, $raw);
+
+        return null === $select ? $changes : $select($changes);
     }
 
     /**

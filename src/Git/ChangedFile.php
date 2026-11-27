@@ -13,7 +13,9 @@ final readonly class ChangedFile
      * @param string      $path      The new path, the old path for a deletion
      * @param string|null $oldPath   Renames and copies only
      * @param int|null    $additions Null for a binary file
-     * @param bool        $blobsRead False for a change of Browser only, whose counts and binary flag nobody knows
+     * @param bool        $blobsRead False when the binary flag is unknown: for a change of Browser only, which also has
+     *                               no counts, and for the selection input of {@see CodeReader::changedFiles()} on
+     *                               Pass-through
      */
     public function __construct(
         public ChangeStatus $status,

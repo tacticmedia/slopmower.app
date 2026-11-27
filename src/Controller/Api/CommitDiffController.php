@@ -65,8 +65,20 @@ final class CommitDiffController extends AbstractController
         $anchor = $request->getState()->anchor;
         $openedEventId = $events->findOpenedEventIds($review->getId())[$request->getId()->toString()] ?? null;
         $location = null === $openedEventId || null === $anchor ? null : $locator->locate($repository, $openedEventId, $anchor, $commit->sha);
-        $changes = $reader->changedFiles($commit->parentSha, $commit->sha);
-        $files = array_slice(self::files($reader, $changes, $location?->path?->toString(), $anchor?->path->toString()), 0, self::MAX_FILES);
+        $locatedPath = $location?->path?->toString();
+        $anchorPath = $anchor?->path->toString();
+        $changeCount = 0;
+
+        // Files that touch the anchor come first, so the cut at MAX_FILES keeps them. A path that a RepoPath rejects is
+        // left out, because the schema cannot carry it.
+        $changes = $reader->changedFiles($commit->parentSha, $commit->sha, static function (array $changes) use (&$changeCount, $locatedPath, $anchorPath): array {
+            $changeCount = \count($changes);
+            $listed = array_filter($changes, self::hasRepoPaths(...));
+            usort($listed, static fn (ChangedFile $first, ChangedFile $second): int => self::touchesAnchor($second, $locatedPath, $anchorPath) <=> self::touchesAnchor($first, $locatedPath, $anchorPath));
+
+            return \array_slice($listed, 0, self::MAX_FILES);
+        });
+        $files = self::files($reader, $changes, $locatedPath, $anchorPath);
 
         return $this->json(new CommitDiffView(
             $request->getId(),
@@ -74,15 +86,12 @@ final class CommitDiffController extends AbstractController
             null === $location ? null : LocationView::of(LocationTarget::LinkedCommit, $location),
             $files,
             // Also true when a path that a RepoPath rejects is left out.
-            count($changes) > count($files),
+            $changeCount > \count($files),
         ));
     }
 
     /**
-     * Files that touch the anchor come first, so the cut at {@see MAX_FILES} keeps them. A path that a RepoPath
-     * rejects is left out, because the schema cannot carry it.
-     *
-     * @param list<ChangedFile> $changes
+     * @param list<ChangedFile> $changes     With paths that a RepoPath accepts
      * @param string|null       $locatedPath Null for a null or orphaned location: then the anchor path decides
      * @param string|null       $anchorPath  Null for a general request, which touches no file
      *
@@ -92,24 +101,38 @@ final class CommitDiffController extends AbstractController
     {
         $objectIds = array_merge(...array_map(static fn (ChangedFile $change): array => array_filter([$change->oldObjectId, $change->newObjectId]), $changes));
         $sizesBytes = $reader->objectSizes(array_values(array_unique($objectIds)));
-        $files = [];
 
-        foreach ($changes as $change) {
-            try {
-                $path = RepoPath::fromString($change->path);
-                $oldPath = null === $change->oldPath ? null : RepoPath::fromString($change->oldPath);
-            } catch (InvalidInput) {
-                continue;
-            }
-
+        return array_map(static function (ChangedFile $change) use ($sizesBytes, $locatedPath, $anchorPath): CommitDiffFileView {
             $largestSideBytes = max($sizesBytes[$change->oldObjectId ?? ''] ?? 0, $sizesBytes[$change->newObjectId ?? ''] ?? 0);
-            // Without the null check, a null anchor path would match every change that has no oldPath.
-            $touchesAnchor = null === $locatedPath ? null !== $anchorPath && \in_array($anchorPath, [$change->path, $change->oldPath], true) : $change->path === $locatedPath;
-            $files[] = new CommitDiffFileView($change, $path, $oldPath, $largestSideBytes > TreeEntry::MAX_RENDERABLE_BYTES, $touchesAnchor);
+
+            return new CommitDiffFileView(
+                $change,
+                RepoPath::fromString($change->path),
+                null === $change->oldPath ? null : RepoPath::fromString($change->oldPath),
+                $largestSideBytes > TreeEntry::MAX_RENDERABLE_BYTES,
+                self::touchesAnchor($change, $locatedPath, $anchorPath),
+            );
+        }, $changes);
+    }
+
+    private static function hasRepoPaths(ChangedFile $change): bool
+    {
+        try {
+            RepoPath::fromString($change->path);
+
+            if (null !== $change->oldPath) {
+                RepoPath::fromString($change->oldPath);
+            }
+        } catch (InvalidInput) {
+            return false;
         }
 
-        usort($files, static fn (CommitDiffFileView $first, CommitDiffFileView $second): int => $second->touchesAnchor <=> $first->touchesAnchor);
+        return true;
+    }
 
-        return $files;
+    private static function touchesAnchor(ChangedFile $change, ?string $locatedPath, ?string $anchorPath): bool
+    {
+        // Without the null check, a null anchor path would match every change that has no oldPath.
+        return null === $locatedPath ? null !== $anchorPath && \in_array($anchorPath, [$change->path, $change->oldPath], true) : $change->path === $locatedPath;
     }
 }
