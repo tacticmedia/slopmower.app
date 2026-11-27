@@ -51,10 +51,10 @@ fixtures: ## Load the dev set: the local user, the token APP_DEV_API_TOKEN of .e
 	$(CONSOLE) foundry:load-fixtures dev --append --no-transaction
 
 # A failed dump leaves a .part file and no .sql file.
-issues-dump: ## Copy the issue tracker of the dev database to var/backups/issues-<UTC time>.sql
+issues-dump: ## Copy the issue tracker of the dev database, with its tenants and users, to var/backups/issues-<UTC time>.sql
 	@mkdir -p var/backups
 	@file=var/backups/issues-$$(date -u +%Y%m%dT%H%M%SZ).sql; \
-	$(DOCKER_COMPOSE) exec -T database sh -c 'pg_dump -U "$$POSTGRES_USER" --data-only --disable-triggers -t project -t issue -t issue_entry -t issue_link "$$POSTGRES_DB"' > $$file.part \
+	$(DOCKER_COMPOSE) exec -T database sh -c 'pg_dump -U "$$POSTGRES_USER" --data-only --disable-triggers -t tenant -t app_user -t project -t issue -t issue_entry -t issue_link "$$POSTGRES_DB"' > $$file.part \
 	&& mv $$file.part $$file && echo "Wrote $$file"
 
 db-test: ## Create app_test and app_e2e when they are missing, then migrate them
