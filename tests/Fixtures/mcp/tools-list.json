@@ -119,7 +119,7 @@
                         "papercut",
                         "review"
                     ],
-                    "description": "comment: a remark. decision: a choice of the user, with its reason. question, answer, and dismissal: the server sets them, and refuses them on a comment without questions. finding: a fact that the user needs, with its source; research goes into notes of update_issue. deviation: the work differs from the plan. scope_creep: work that came up and was left out, or was added. papercut: a small friction in the tools, the code, or the process. review: the findings of a reviewing agent."
+                    "description": "comment: a remark. decision: a choice of the user, with its reason. question, answer, and dismissal: the server sets them, and refuses them on a comment without questions. finding: a fact that the user needs, with its source; research goes into notes. deviation: the work differs from the plan. scope_creep: work that came up and was left out, or was added. papercut: a small friction in the tools, the code, or the process. review: the findings of a reviewing agent."
                 },
                 "replaces": {
                     "type": [

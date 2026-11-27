@@ -4720,7 +4720,7 @@ final class BundledSchemas
                 ],
             ],
             'CommentLabel' => [
-                'description' => 'What a comment of an issue is (D121). comment: progress or a remark. decision: a choice, with its reason and what it rules out. question: asks the user with its questions. answer: the answers of a user to a question comment, which it replaces. dismissal: the user does not answer a question comment, which it replaces. The server sets question, answer, and dismissal (D124). finding: a verified fact, with its source. deviation: the work differs from the plan. scope_creep: work that came up and was left out, or was added. papercut: a small friction in the tools, the code, or the process. review: the findings of a reviewing agent.',
+                'description' => 'What a comment of an issue is (D121). comment: a remark. decision: a choice of the user, with its reason. question: asks the user with its questions. answer: the answers of a user to a question comment, which it replaces. dismissal: the user does not answer a question comment, which it replaces. The server sets question, answer, and dismissal (D124). finding: a fact that the user needs, with its source; research goes into notes. deviation: the work differs from the plan. scope_creep: work that came up and was left out, or was added. papercut: a small friction in the tools, the code, or the process. review: the findings of a reviewing agent.',
                 'anyOf' => [
                     [
                         'enum' => ['comment', 'decision', 'question', 'answer', 'dismissal', 'finding', 'deviation', 'scope_creep', 'papercut', 'review'],
@@ -4996,7 +4996,7 @@ final class BundledSchemas
                 ],
             ],
             'CommentLabel' => [
-                'description' => 'What a comment of an issue is (D121). comment: progress or a remark. decision: a choice, with its reason and what it rules out. question: asks the user with its questions. answer: the answers of a user to a question comment, which it replaces. dismissal: the user does not answer a question comment, which it replaces. The server sets question, answer, and dismissal (D124). finding: a verified fact, with its source. deviation: the work differs from the plan. scope_creep: work that came up and was left out, or was added. papercut: a small friction in the tools, the code, or the process. review: the findings of a reviewing agent.',
+                'description' => 'What a comment of an issue is (D121). comment: a remark. decision: a choice of the user, with its reason. question: asks the user with its questions. answer: the answers of a user to a question comment, which it replaces. dismissal: the user does not answer a question comment, which it replaces. The server sets question, answer, and dismissal (D124). finding: a fact that the user needs, with its source; research goes into notes. deviation: the work differs from the plan. scope_creep: work that came up and was left out, or was added. papercut: a small friction in the tools, the code, or the process. review: the findings of a reviewing agent.',
                 'anyOf' => [
                     [
                         'enum' => ['comment', 'decision', 'question', 'answer', 'dismissal', 'finding', 'deviation', 'scope_creep', 'papercut', 'review'],
@@ -5484,7 +5484,7 @@ final class BundledSchemas
                 ],
             ],
             'CommentLabel' => [
-                'description' => 'What a comment of an issue is (D121). comment: progress or a remark. decision: a choice, with its reason and what it rules out. question: asks the user with its questions. answer: the answers of a user to a question comment, which it replaces. dismissal: the user does not answer a question comment, which it replaces. The server sets question, answer, and dismissal (D124). finding: a verified fact, with its source. deviation: the work differs from the plan. scope_creep: work that came up and was left out, or was added. papercut: a small friction in the tools, the code, or the process. review: the findings of a reviewing agent.',
+                'description' => 'What a comment of an issue is (D121). comment: a remark. decision: a choice of the user, with its reason. question: asks the user with its questions. answer: the answers of a user to a question comment, which it replaces. dismissal: the user does not answer a question comment, which it replaces. The server sets question, answer, and dismissal (D124). finding: a fact that the user needs, with its source; research goes into notes. deviation: the work differs from the plan. scope_creep: work that came up and was left out, or was added. papercut: a small friction in the tools, the code, or the process. review: the findings of a reviewing agent.',
                 'anyOf' => [
                     [
                         'enum' => ['comment', 'decision', 'question', 'answer', 'dismissal', 'finding', 'deviation', 'scope_creep', 'papercut', 'review'],

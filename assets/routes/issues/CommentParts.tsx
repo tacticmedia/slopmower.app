@@ -19,12 +19,12 @@ export const COMMENT_LABEL_TEXT: Record<CommentLabel, string> = {
 
 /** The texts of `CommentLabel` in docs/specs (D121). */
 export const COMMENT_LABEL_MEANINGS: Record<CommentLabel, string> = {
-    comment: 'Progress or a remark.',
-    decision: 'A choice, with its reason and what it rules out.',
+    comment: 'A remark.',
+    decision: 'A choice of the user, with its reason.',
     question: 'Asks the user with its questions.',
     answer: 'The answers of a user to a question comment, which it replaces.',
     dismissal: 'The user does not answer a question comment, which it replaces.',
-    finding: 'A verified fact, with its source.',
+    finding: 'A fact that the user needs, with its source; research goes into notes.',
     deviation: 'The work differs from the plan.',
     scope_creep: 'Work that came up and was left out, or was added.',
     papercut: 'A small friction in the tools, the code, or the process.',

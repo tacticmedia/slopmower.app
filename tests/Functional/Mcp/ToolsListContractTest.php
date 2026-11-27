@@ -99,6 +99,21 @@ final class ToolsListContractTest extends WebTestCase
         self::assertGreaterThan(0, $checked);
     }
 
+    #[TestDox('The label input of comment_on_issue has the CommentLabel text of common.schema.json for each label that a writer chooses')]
+    public function testCommentLabelTextsEqualCommonDefinition(): void
+    {
+        $definition = self::specsJson('schemas/common.schema.json')['$defs']['CommentLabel'];
+        self::assertIsArray($definition);
+        self::assertIsString($definition['description']);
+        $tools = array_column($this->listedTools(), null, 'name');
+        $toolText = $tools['comment_on_issue']['inputSchema']['properties']['label']['description'];
+        self::assertIsString($toolText);
+
+        foreach (array_diff($definition['enum'], ['question', 'answer', 'dismissal']) as $label) {
+            self::assertSame(self::labelText($definition['description'], $label), self::labelText($toolText, $label), $label);
+        }
+    }
+
     #[TestDox('No output schema of tools/list has a closed set: each enum is under if or not, or a member of an anyOf with any string')]
     public function testOutputSchemasHaveNoClosedSet(): void
     {
@@ -175,6 +190,13 @@ final class ToolsListContractTest extends WebTestCase
 
             self::collectSets($value, "{$path}/{$key}", $closed, $open);
         }
+    }
+
+    private static function labelText(string $description, string $label): string
+    {
+        self::assertSame(1, preg_match('/\b'.$label.': [^.]+\./', $description, $match), "No text for {$label}.");
+
+        return $match[0];
     }
 
     /**

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { issueDetail } from './support/builders';
 import { FakeIssues } from './support/fakeIssues';
@@ -7,6 +8,19 @@ import { expect, test } from './support/test';
 const ISSUE_KEY = 'BILL-12';
 const ISSUE = '/api/v1/issues/:issueKey';
 const COMMENTS = '/api/v1/issues/:issueKey/comments';
+const COMMON_SCHEMA = new URL('../../docs/specs/schemas/common.schema.json', import.meta.url);
+
+/** The text of a label in the `CommentLabel` description of the specs, with a capital first letter. */
+function commentLabelText(label: string): string {
+    const { description } = JSON.parse(readFileSync(COMMON_SCHEMA, 'utf8')).$defs.CommentLabel as { description: string };
+    const text = new RegExp(`\\b${label}: ([^.]+\\.)`).exec(description)?.[1];
+
+    if (undefined === text) {
+        throw new Error(`common.schema.json has no text for ${label}.`);
+    }
+
+    return text.charAt(0).toUpperCase() + text.slice(1);
+}
 
 /** `BILL-12` of `issue.detail.json`: a bug in a project of the mode "Agent review", with a user as the requester and the agent as the assignee. */
 async function openIssue(page: Page, api: MockApi): Promise<void> {
@@ -141,7 +155,9 @@ test.describe('IssueFieldMenus', () => {
 
         await expect(labels, 'The server sets Question, Answer, and Dismissal.').toHaveText([/^Comment/, /^Decision/, /^Finding/, /^Deviation/, /^Scope creep/, /^Papercut/, /^Review/]);
         await expect(labels.nth(0)).toHaveAttribute('aria-checked', 'true');
-        await expect(labels.nth(1)).toHaveAccessibleDescription('A choice, with its reason and what it rules out.');
+        for (const [index, label] of ['comment', 'decision', 'finding', 'deviation', 'scope_creep', 'papercut', 'review'].entries()) {
+            await expect(labels.nth(index), label).toHaveAccessibleDescription(commentLabelText(label));
+        }
     });
 
     test('The comment form posts the chosen label, and the menu returns to Comment', async ({ page, api }) => {
