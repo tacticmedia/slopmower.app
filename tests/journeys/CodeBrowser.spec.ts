@@ -4,7 +4,7 @@ import { blameContributor, now, searchHitList, sha1 } from '../ui/support/builde
 import { openFile, waitForHighlighting } from '../ui/support/codeView';
 import { FakeGitHub } from '../ui/support/fakeGitHub';
 import { FakeReview } from '../ui/support/fakeReview';
-import { codeViewFiles, NESTED_FILE, ROUND_FQN, SMALL_FILE, SYMBOL_FILE } from '../ui/support/files';
+import { codeViewFiles, LARGE_FILE, NESTED_FILE, ROUND_FQN, SMALL_FILE, SYMBOL_FILE } from '../ui/support/files';
 import { json } from '../ui/support/mockApi';
 import { test } from './support/test';
 
@@ -89,6 +89,10 @@ test.describe('CodeBrowser', () => {
         await page.locator('[data-testid="submit-feedback"]').click();
         await page.locator('[data-testid="submit-feedback-form"] textarea[name="summary"]').fill('First pass over the billing code.');
         await captureScreen('Submit feedback with drafts', page.locator('[data-testid="submit-feedback-form"]'));
+        await page.keyboard.press('Escape');
+
+        await openFile(page, review, LARGE_FILE, '#L250');
+        await captureScreen('Stuck file header with Submit feedback', page.locator('[data-testid="stuck-header"] [data-testid="stuck-submit-feedback"]'));
     });
 
     test('A Browser only repository shows the file from GitHub without the server features', async ({ page, api, captureScreen }) => {

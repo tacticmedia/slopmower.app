@@ -23,7 +23,7 @@ Without an open file, the tab shows the root directory as a table: the name, the
 
 Above a file, each part of the path links to its directory, and **Copy path** copies the path. The toolbar shows the number of lines and the size, the file commands, **Raw**, which opens the file as plain text, and buttons that copy and download the whole file.
 
-When you scroll into the code, the toolbar stays at the top of the window, with the path and **Top** above it. **Top** goes back to the top of the page. In a file with symbols, the declaration lines of the class, the module, the function, and the Twig block around the top line stay below the toolbar. Click one to go to it.
+When you scroll into the code, the toolbar stays at the top of the window, with the path, **Submit feedback** while you have drafts, and **Top** above it. **Top** goes back to the top of the page. In a file with symbols, the declaration lines of the class, the module, the function, and the Twig block around the top line stay below the toolbar. Click one to go to it.
 
 The horizontal scrollbar of the code stays at the bottom of the window until the end of the file comes into view. It shows only while a line in view is wider than the code.
 

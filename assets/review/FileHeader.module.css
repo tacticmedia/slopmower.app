@@ -38,7 +38,10 @@
     background-color: var(--bgColor-default);
 }
 
-.top {
+.end {
+    display: flex;
+    align-items: center;
+    gap: var(--base-size-8);
     margin-left: auto;
 }
 

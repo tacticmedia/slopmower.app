@@ -61,7 +61,7 @@ To set or change the title, open the request and click **Edit**, or **Add a titl
 
 ## Submit feedback
 
-**Add comment** keeps a new comment as a draft. Only you can see drafts. When your comments are ready, click **Submit feedback** in the review header. Type an optional summary and click **Submit feedback**. Each draft then opens a change request, and the agent sees them together the next time it checks for updates.
+**Add comment** keeps a new comment as a draft. Only you can see drafts. When your comments are ready, click **Submit feedback** in the review header, or in the row at the top of the window when you scroll down. Type an optional summary and click **Submit feedback**. Each draft then opens a change request, and the agent sees them together the next time it checks for updates.
 
 The dialog also says how your agent delivers the work:
 

@@ -29,13 +29,15 @@ type Props = {
     delivery: Delivery;
     /** The host has pull requests, so the pull request choice shows. */
     pullRequests: boolean;
+    testId?: string;
 };
 
 /**
- * D5 with an optional summary and the delivery choice (D85). The review layout renders it only while drafts exist, so
- * a successful submission unmounts it. A reload keeps the summary, and closing without a submission removes it (D109).
+ * D5 with an optional summary and the delivery choice (D85). The review header and the stuck file header render it only
+ * while drafts exist, so a successful submission unmounts it. The form posts to the review route, also from a child
+ * route. A reload keeps the summary, and closing without a submission removes it (D109).
  */
-export function SubmitFeedbackOverlay({ reviewId, draftCount, delivery, pullRequests }: Props) {
+export function SubmitFeedbackOverlay({ reviewId, draftCount, delivery, pullRequests, testId = 'submit-feedback' }: Props) {
     const [open, setOpen] = useState(false);
     const submission = useFetcher<ActionResult>();
     const submitOnce = useSubmitOnce(submission.submit);
@@ -54,10 +56,14 @@ export function SubmitFeedbackOverlay({ reviewId, draftCount, delivery, pullRequ
     return (
         <AnchoredOverlay
             open={open}
-            onOpen={() => setOpen(true)}
+            onOpen={() => {
+                // Another instance of this dialog can have changed the stored summary.
+                revertSummary();
+                setOpen(true);
+            }}
             onClose={close}
             renderAnchor={(anchorProps) => (
-                <Button {...anchorProps} variant="primary" count={draftCount} data-testid="submit-feedback">
+                <Button {...anchorProps} variant="primary" count={draftCount} data-testid={testId}>
                     Submit feedback
                 </Button>
             )}
@@ -66,7 +72,7 @@ export function SubmitFeedbackOverlay({ reviewId, draftCount, delivery, pullRequ
             focusZoneSettings={{ disabled: true }}
             overlayProps={{ role: 'dialog', 'aria-label': 'Submit feedback' }}
         >
-            <submission.Form method="post" className={styles.form} data-testid="submit-feedback-form" onSubmit={submitOnce}>
+            <submission.Form method="post" action={`/reviews/${encodeURIComponent(reviewId)}`} className={styles.form} data-testid="submit-feedback-form" onSubmit={submitOnce}>
                 <input type="hidden" name="intent" value="submit" />
                 <input type="hidden" name="draftKey" value={draftKey} />
                 <FormControl>

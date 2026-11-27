@@ -1,13 +1,16 @@
 import { ArrowUpIcon } from '@primer/octicons-react';
 import { Button } from '@primer/react';
 import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
+import { useRouteLoaderData } from 'react-router';
 import { CopyButton } from '../layout/CopyButton';
 import { useStuck } from '../layout/useStuck';
 import { PlanToApproveLabel } from '../requests/PlanToApproveLabel';
 import { SuggestionLabel } from '../requests/SuggestionLabel';
 import { ExpandTreeButton } from '../routes/reviews/CodeLayout';
+import type { ReviewData } from '../routes/reviews/reviewData';
 import { Breadcrumbs } from './Breadcrumbs';
 import styles from './FileHeader.module.css';
+import { SubmitFeedbackOverlay } from './SubmitFeedbackOverlay';
 
 type Props = {
     reviewId: string;
@@ -34,14 +37,15 @@ const STUCK_ROW_PX = 44;
 
 /**
  * GitHub's file header: the breadcrumbs scroll away with the page, and the toolbar sticks to the window top. Once it
- * sticks, a row with the breadcrumbs and "Top" shows above it. The sticky part has no height and an absolutely
- * positioned box, so a change of its height never moves the code. The element itself has `display: contents`, so the
- * sticky part sticks for the whole height of the file section.
+ * sticks, a row with the breadcrumbs, "Submit feedback" while drafts exist, and "Top" shows above it. The sticky part
+ * has no height and an absolutely positioned box, so a change of its height never moves the code. The element itself
+ * has `display: contents`, so the sticky part sticks for the whole height of the file section.
  */
 export function FileHeader({ reviewId, repositoryName, path, directory = false, planToApprove = false, suggestion = false, summary, children, stuckBelow, toolbarBelow }: Props) {
     const sentinel = useRef<HTMLDivElement>(null);
     const toolbar = useRef<HTMLDivElement>(null);
     const stuck = useStuck(sentinel);
+    const reviewData = useRouteLoaderData<ReviewData>('review');
     const toolbarPx = useHeight(toolbar);
     const hasToolbar = undefined !== summary || undefined !== children;
     const crumbs = { reviewId, repositoryName, path, directory };
@@ -75,9 +79,20 @@ export function FileHeader({ reviewId, repositoryName, path, directory = false, 
                             <ExpandTreeButton />
                             <Breadcrumbs {...crumbs} heading={false} />
                             {'' !== path && <CopyButton text={path} label="Copy path" />}
-                            <Button className={styles.top} size="small" variant="invisible" leadingVisual={ArrowUpIcon} onClick={() => window.scrollTo({ top: 0 })}>
-                                Top
-                            </Button>
+                            <div className={styles.end}>
+                                {undefined !== reviewData && 'open' === reviewData.review.state && reviewData.drafts.length > 0 && (
+                                    <SubmitFeedbackOverlay
+                                        reviewId={reviewId}
+                                        draftCount={reviewData.drafts.length}
+                                        delivery={reviewData.review.delivery}
+                                        pullRequests={reviewData.review.capabilities.pullRequests}
+                                        testId="stuck-submit-feedback"
+                                    />
+                                )}
+                                <Button size="small" variant="invisible" leadingVisual={ArrowUpIcon} onClick={() => window.scrollTo({ top: 0 })}>
+                                    Top
+                                </Button>
+                            </div>
                         </div>
                     )}
                     {hasToolbar && (
