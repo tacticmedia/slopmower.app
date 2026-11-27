@@ -18,6 +18,5 @@ enum CommentLabel: string
     case Finding = 'finding';
     case Deviation = 'deviation';
     case ScopeCreep = 'scope_creep';
-    case Papercut = 'papercut';
     case Review = 'review';
 }

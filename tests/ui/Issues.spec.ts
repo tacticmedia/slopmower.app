@@ -271,7 +271,7 @@ test.describe('Issues', () => {
         await expect(entries).toHaveText([/Decision.*Replaced/, /Decision.*InvoiceTotals::round\(\) stays as a deprecated wrapper/]);
 
         await page.getByRole('button', { name: 'Label: Decision' }).click();
-        await page.getByRole('menuitemradio', { name: 'Papercut' }).click();
+        await page.getByRole('menuitemradio', { name: 'Scope creep' }).click();
 
         await expect(page.getByTestId('issue-thread-empty')).toContainText('No comment has this label.');
         await page.getByRole('link', { name: 'Clear the filter' }).click();

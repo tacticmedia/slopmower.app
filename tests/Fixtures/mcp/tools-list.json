@@ -116,10 +116,9 @@
                         "finding",
                         "deviation",
                         "scope_creep",
-                        "papercut",
                         "review"
                     ],
-                    "description": "comment: a remark. decision: a choice of the user, with its reason. question, answer, and dismissal: the server sets them, and refuses them on a comment without questions. finding: a fact that the user needs, with its source; research goes into notes. deviation: the work differs from the plan. scope_creep: work that came up and was left out, or was added. papercut: a small friction in the tools, the code, or the process. review: the findings of a reviewing agent."
+                    "description": "comment: a remark. decision: a choice of the user, with its reason. question, answer, and dismissal: the server sets them, and refuses them on a comment without questions. finding: a fact that the user needs, with its source; research goes into notes. deviation: the work differs from the plan. scope_creep: work that came up and was left out, or was added. review: the findings of a reviewing agent."
                 },
                 "replaces": {
                     "type": [
@@ -643,7 +642,6 @@
                         "finding",
                         "deviation",
                         "scope_creep",
-                        "papercut",
                         "review",
                         null
                     ],
@@ -671,7 +669,7 @@
                 "project"
             ]
         },
-        "description": "List the comments of every issue of one project, newest first, each with its issue, its label, its body, and its questions. A replaced comment is left out. issue returns only the comments of that issue. label returns only the comments with that label: every decision, or every papercut, of the project or of one issue is one call. question returns the questions that wait for the user, because the answers and a dismissal replace their question comment.",
+        "description": "List the comments of every issue of one project, newest first, each with its issue, its label, its body, and its questions. A replaced comment is left out. issue returns only the comments of that issue. label returns only the comments with that label: every decision of the project or of one issue is one call. question returns the questions that wait for the user, because the answers and a dismissal replace their question comment.",
         "annotations": {
             "readOnlyHint": true,
             "destructiveHint": false,

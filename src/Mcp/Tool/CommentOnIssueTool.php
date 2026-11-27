@@ -50,7 +50,7 @@ final readonly class CommentOnIssueTool
         string $session,
         #[Schema(description: 'Markdown comment', minLength: 1, maxLength: 65536, pattern: Input::NO_NUL)]
         string $body,
-        #[Schema(description: 'comment: a remark. decision: a choice of the user, with its reason. question, answer, and dismissal: the server sets them, and refuses them on a comment without questions. finding: a fact that the user needs, with its source; research goes into notes. deviation: the work differs from the plan. scope_creep: work that came up and was left out, or was added. papercut: a small friction in the tools, the code, or the process. review: the findings of a reviewing agent.')]
+        #[Schema(description: 'comment: a remark. decision: a choice of the user, with its reason. question, answer, and dismissal: the server sets them, and refuses them on a comment without questions. finding: a fact that the user needs, with its source; research goes into notes. deviation: the work differs from the plan. scope_creep: work that came up and was left out, or was added. review: the findings of a reviewing agent.')]
         CommentLabel $label = CommentLabel::Comment,
         #[Schema(description: 'id of the comment of this issue that the new comment replaces', pattern: Input::ULID)]
         ?string $replaces = null,

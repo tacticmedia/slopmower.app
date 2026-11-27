@@ -13,7 +13,6 @@ export const COMMENT_LABEL_TEXT: Record<CommentLabel, string> = {
     finding: 'Finding',
     deviation: 'Deviation',
     scope_creep: 'Scope creep',
-    papercut: 'Papercut',
     review: 'Review',
 };
 
@@ -27,7 +26,6 @@ export const COMMENT_LABEL_MEANINGS: Record<CommentLabel, string> = {
     finding: 'A fact that the user needs, with its source; research goes into notes.',
     deviation: 'The work differs from the plan.',
     scope_creep: 'Work that came up and was left out, or was added.',
-    papercut: 'A small friction in the tools, the code, or the process.',
     review: 'The findings of a reviewing agent.',
 };
 
@@ -41,7 +39,6 @@ const VARIANTS: Record<CommentLabel, NonNullable<LabelProps['variant']>> = {
     finding: 'secondary',
     deviation: 'attention',
     scope_creep: 'secondary',
-    papercut: 'secondary',
     review: 'secondary',
 };
 

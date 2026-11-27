@@ -50,7 +50,7 @@ test.describe('Issues', () => {
         issues.add(
             issue(
                 { key: 'BILL-9', title: 'Round shipping totals per line', status: 'done', waitingFor: null, updatedAt: '2026-10-02T09:03:30Z' },
-                comment('01K7F3A2B3C4D5E6F7G8H9J0K1', 'papercut', '`tests/Billing` needs the `billing_test` database, and `README.md` does not name it.', '2026-10-02T09:02:10Z'),
+                comment('01K7F3A2B3C4D5E6F7G8H9J0K1', 'finding', '`tests/Billing` needs the `billing_test` database, and `README.md` does not name it.', '2026-10-02T09:02:10Z'),
             ),
         );
         issues.add(issue({ key: 'BILL-15', title: 'Name the rounding mode in the README', status: 'in_review', waitingFor: 'requester', updatedAt: '2026-10-02T09:18:22Z' }));

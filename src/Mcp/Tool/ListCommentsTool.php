@@ -20,7 +20,7 @@ use Mcp\Schema\ToolAnnotations;
 #[McpTool(
     name: 'list_comments',
     title: 'List comments',
-    description: 'List the comments of every issue of one project, newest first, each with its issue, its label, its body, and its questions. A replaced comment is left out. issue returns only the comments of that issue. label returns only the comments with that label: every decision, or every papercut, of the project or of one issue is one call. question returns the questions that wait for the user, because the answers and a dismissal replace their question comment.',
+    description: 'List the comments of every issue of one project, newest first, each with its issue, its label, its body, and its questions. A replaced comment is left out. issue returns only the comments of that issue. label returns only the comments with that label: every decision of the project or of one issue is one call. question returns the questions that wait for the user, because the answers and a dismissal replace their question comment.',
     annotations: new ToolAnnotations(readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false),
     outputSchema: BundledSchemas::ISSUE_COMMENT_PAGE,
 )]
