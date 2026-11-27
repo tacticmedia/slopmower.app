@@ -157,6 +157,15 @@ final class EventRoundTripTest extends KernelTestCase
         self::assertNull($event->diff);
     }
 
+    #[TestDox('A request.suggestion_accepted payload without body decodes with body null')]
+    public function testDecodesSuggestionAcceptedWithoutBody(): void
+    {
+        $payload = self::eventFixturePayload('request.suggestion_accepted-edited');
+        unset($payload['body']);
+
+        self::assertEquals(new RequestSuggestionAcceptedEvent(true), EventType::RequestSuggestionAccepted->decode($payload));
+    }
+
     #[TestDox('A request.commented payload without questions decodes with no questions')]
     public function testDecodesRequestCommentedWithoutQuestions(): void
     {
@@ -222,6 +231,8 @@ final class EventRoundTripTest extends KernelTestCase
             new CarriedFrom(ReviewId::fromString(self::SOURCE_REVIEW), RequestId::fromString(self::REQUEST_B)),
             group: 'Tax rounding',
         )];
+
+        yield 'request.suggestion_accepted with an edited text' => ['request.suggestion_accepted-edited', new RequestSuggestionAcceptedEvent(true, 'Round half cents up, also in `TaxRounding`.')];
 
         yield 'request.opened of a suggestion with a diff' => ['request.opened-suggested', new RequestOpenedEvent(
             null,

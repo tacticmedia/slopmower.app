@@ -133,7 +133,7 @@ final class RequestCommandController extends AbstractController
         #[MapEntity(id: 'requestId')] ChangeRequest $request,
         #[MapRequestPayload(acceptFormat: 'json')] AcceptSuggestionInput $input = new AcceptSuggestionInput(),
     ): JsonResponse {
-        $command = new AcceptSuggestion($request->getId(), $input->requireApproval);
+        $command = new AcceptSuggestion($request->getId(), $input->requireApproval, $input->body);
 
         return $this->result($request, $this->commands->execute($command, $this->currentActor->get()));
     }

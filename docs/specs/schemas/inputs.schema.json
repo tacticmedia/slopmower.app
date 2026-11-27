@@ -353,6 +353,17 @@
         "requireApproval": {
           "type": ["boolean", "null"],
           "description": "\"Ask for a plan first\". Absent or null keeps the value."
+        },
+        "body": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/Markdown"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The text of the request that the user edited. Absent or null keeps the text of the agent."
         }
       }
     },

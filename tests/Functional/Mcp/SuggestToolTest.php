@@ -69,4 +69,22 @@ final class SuggestToolTest extends WebTestCase
 
         self::assertSame(['request.opened', $diff], [$request['thread'][0]['type'], $request['thread'][0]['diff']]);
     }
+
+    #[TestDox('get_request after an accept with an edited text returns the edited body')]
+    public function testGetRequestReturnsTheEditedBody(): void
+    {
+        $this->useTemporaryLocalSources();
+        $this->newSource()->commit(self::codeFiles());
+        $client = static::createClient();
+        $user = self::signIn($client);
+        $reviewId = self::startCodeReview($client);
+        $mcp = new McpTestClient($client, self::storeToken($user)[1]);
+        $suggested = self::assertToolResult($mcp, $mcp->callTool('suggest_request', ['review' => $reviewId, 'title' => 'Return 2', 'body' => 'Return 2.']), 'suggest_request');
+        $requestId = (string) $suggested['request']['id'];
+
+        self::requestCommand($client, $requestId, 'accept-suggestion', ['body' => 'Return 2, also in `tax()`.']);
+        $request = self::assertToolResult($mcp, $mcp->callTool('get_request', ['id' => $requestId]), 'get_request');
+
+        self::assertSame(['Return 2, also in `tax()`.', 'Return 2.'], [$request['body'], $request['thread'][0]['body']]);
+    }
 }

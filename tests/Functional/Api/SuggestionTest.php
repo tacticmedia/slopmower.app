@@ -138,6 +138,27 @@ final class SuggestionTest extends WebTestCase
         self::assertSame('in_progress', self::agentRequest($this->client, $this->secret, 'POST', "/api/v1/requests/{$requestId}/claim")['request']['status']);
     }
 
+    #[TestDox('Accept with an edited text sets the body of the request, and the thread keeps the text of the agent')]
+    public function testAcceptWithEditedTextSetsTheBody(): void
+    {
+        $requestId = $this->suggest();
+        $edited = 'Round half cents up, also in `TaxRounding`.';
+
+        $accepted = self::requestCommand($this->client, $requestId, 'accept-suggestion', ['body' => $edited]);
+        $request = self::assertApiResponse(self::apiRequest($this->client, 'GET', "/api/v1/requests/{$requestId}"), 200, 'request.schema.json');
+
+        self::assertSame([['request.suggestion_accepted', $edited]], array_map(static fn (array $event): array => [$event['type'], $event['body']], $accepted['events']));
+        self::assertSame([$edited, self::BODY, $edited], [$request['body'], $request['thread'][0]['body'], $request['thread'][1]['body']]);
+    }
+
+    #[TestDox('Accept with a blank text gets 422 invalid_input on body')]
+    public function testAcceptWithBlankTextGetsInvalidInput(): void
+    {
+        $response = self::apiRequest($this->client, 'POST', "/api/v1/requests/{$this->suggest()}/accept-suggestion", ['body' => ' ']);
+
+        self::assertSame(['body'], array_column(self::assertApiError($response, 422, 'invalid_input')['details']['violations'] ?? [], 'field'));
+    }
+
     #[TestDox('Dismiss closes the request as wont_do, and a reopen makes it claimable')]
     public function testDismissClosesAndReopenMakesClaimable(): void
     {

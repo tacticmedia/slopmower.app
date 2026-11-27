@@ -1,3 +1,4 @@
 {
-  "requireApproval": true
+  "requireApproval": true,
+  "body": "Round half cents up with `PHP_ROUND_HALF_UP`, also in `TaxRounding`."
 }

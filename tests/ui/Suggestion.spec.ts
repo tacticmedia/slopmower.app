@@ -247,6 +247,53 @@ test.describe('Suggestion', () => {
         await expect(links).toHaveAttribute('href', `/requests/${withDiff}`);
     });
 
+    test('Edit and accept sends Q21 with the edited text, and the thread shows it as accepted with changes', async ({ page, api }) => {
+        const review = new FakeReview(api);
+        const id = suggestion(review);
+        await openRequest(page, id);
+        const edited = 'Use `PHP_ROUND_HALF_UP`, also in `TaxRounding`.';
+
+        await actions(page, DETAIL).getByRole('button', { name: 'Edit and accept', exact: true }).click();
+        const dialog = page.getByRole('dialog');
+        await expect(dialog.getByRole('textbox', { name: 'Description' })).toHaveValue(BODY);
+        await dialog.getByRole('textbox', { name: 'Description' }).fill(edited);
+        await dialog.getByRole('checkbox', { name: 'Ask for a plan first', exact: true }).uncheck();
+        await dialog.getByRole('button', { name: 'Accept', exact: true }).click();
+
+        await expect(page.locator(DETAIL_THREAD)).toContainText('accepted the suggestion with changes');
+        await expect(page.locator(DETAIL_THREAD).getByTestId('thread-comment').last()).toContainText('also in TaxRounding');
+        expect(api.bodies('POST', ACCEPT)).toEqual([{ requireApproval: false, body: edited }]);
+    });
+
+    test('Edit and accept without a change sends Q21 without a body', async ({ page, api }) => {
+        const review = new FakeReview(api);
+        suggestion(review);
+        await openFile(page, review, SMALL_FILE);
+
+        await actions(page, CODE_THREAD).getByRole('button', { name: 'Edit and accept', exact: true }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Accept', exact: true }).click();
+
+        await expect(page.locator(CODE_THREAD)).toContainText('accepted the suggestion');
+        await expect(page.locator(CODE_THREAD)).not.toContainText('with changes');
+        expect(api.bodies('POST', ACCEPT)).toEqual([{ requireApproval: true }]);
+    });
+
+    test('A typed text of Edit and accept shows in a notice after the suggestion is decided elsewhere, and "Discard" removes it', async ({ page, api }) => {
+        const review = new FakeReview(api);
+        const id = suggestion(review);
+        await openRequest(page, id);
+        await actions(page, DETAIL).getByRole('button', { name: 'Edit and accept', exact: true }).click();
+        await page.getByRole('dialog').getByRole('textbox', { name: 'Description' }).fill('Round half up.\nAlso in TaxRounding.');
+        review.command(id, 'dismiss-suggestion', { note: null });
+        await page.reload();
+        const notice = page.locator(DETAIL_THREAD).getByRole('region', { name: 'The suggestion was decided before you sent this text for "Edit and accept".' });
+
+        await expect(notice.locator('p')).toHaveText(/^Round half up\.\nAlso in TaxRounding\.$/, { useInnerText: true });
+        await notice.getByRole('button', { name: 'Discard' }).click();
+        await expect(notice).toHaveCount(0);
+        expect(await page.evaluate(() => Object.keys(sessionStorage).filter((key) => key.startsWith('slopmower.draft:')))).toEqual([]);
+    });
+
     test('The Suggestions filter sends suggestion=pending', async ({ page, api }) => {
         const review = new FakeReview(api);
         review.seedGeneral('Add a CSV export of the invoice totals.');

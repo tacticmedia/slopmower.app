@@ -23,7 +23,7 @@
     },
     "body": {
       "type": ["string", "null"],
-      "description": "opened: request body; commented: comment, which can be empty when questions holds answers; proposed: plan; retitled: the new title; released, ready_for_review, verified, reopened, proposal_approved, proposal_rejected, suggestion_dismissed, commit.linked, pull_request.linked: note; wont_do: reason; else null."
+      "description": "opened: request body; commented: comment, which can be empty when questions holds answers; proposed: plan; suggestion_accepted: the text that the user edited, else null; retitled: the new title; released, ready_for_review, verified, reopened, proposal_approved, proposal_rejected, suggestion_dismissed, commit.linked, pull_request.linked: note; wont_do: reason; else null."
     },
     "diff": {
       "anyOf": [

@@ -156,7 +156,8 @@
       ]
     },
     "body": {
-      "$ref": "common.schema.json#/$defs/Markdown"
+      "$ref": "common.schema.json#/$defs/Markdown",
+      "description": "The text of the request: the text of request.opened, or of an accepted suggestion the text that the user edited. It can differ from the body of the first thread entry."
     },
     "reviewState": {
       "$ref": "common.schema.json#/$defs/ReviewState"

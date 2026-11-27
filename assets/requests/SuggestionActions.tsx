@@ -2,7 +2,8 @@ import { Button, Checkbox, FormControl } from '@primer/react';
 import { InlineMessage } from '@primer/react/experimental';
 import { useState } from 'react';
 import type { Ulid } from '../api/types/common';
-import { NOTE_BUTTON_LABELS, noteDraftKey, type SuggestionButton } from './allowedActions';
+import { acceptSuggestionDraftKey, NOTE_BUTTON_LABELS, noteDraftKey, type SuggestionButton } from './allowedActions';
+import { EditAndAcceptDialog } from './EditAndAcceptDialog';
 import { NoteDialog } from './NoteDialog';
 import styles from './Requests.module.css';
 import { SplitDecisionButton } from './SplitDecisionButton';
@@ -11,19 +12,22 @@ import { useRequestCommand } from './useRequestCommand';
 type Props = {
     requestId: Ulid;
     buttons: readonly SuggestionButton[];
+    /** The text of the suggestion, which "Edit and accept" edits. */
+    text: string;
     /** On the request detail, "Accept" also offers to go to the next request. */
     detail?: boolean;
 };
 
 /**
- * "Accept" sends Q21 at once, "Dismiss" sends Q22 with an optional note. The writes run in the action of the request
- * detail route, also from the code view.
+ * "Accept" sends Q21 at once, "Edit and accept" sends Q21 with the edited text, and "Dismiss" sends Q22 with an
+ * optional note. The writes run in the action of the request detail route, also from the code view.
  */
-export function SuggestionActions({ requestId, buttons, detail = false }: Props) {
-    const { busy, sent, error, dialog, opener, send, openDialog, closeDialog } = useRequestCommand<'dismiss_suggestion'>(`/requests/${encodeURIComponent(requestId)}`);
+export function SuggestionActions({ requestId, buttons, text, detail = false }: Props) {
+    const { busy, sent, error, dialog, opener, send, openDialog, closeDialog } = useRequestCommand<'dismiss_suggestion' | 'accept_suggestion'>(`/requests/${encodeURIComponent(requestId)}`);
     const [requireApproval, setRequireApproval] = useState(true);
     const accept = (next: boolean): void => send({ intent: 'accept_suggestion', input: { requireApproval }, next });
     const noteKey = noteDraftKey(requestId, 'dismiss_suggestion');
+    const editKey = acceptSuggestionDraftKey(requestId);
 
     if (0 === buttons.length) {
         return null;
@@ -41,6 +45,9 @@ export function SuggestionActions({ requestId, buttons, detail = false }: Props)
                                 Accept
                             </Button>
                         )}
+                        <Button onClick={(event) => openDialog('accept_suggestion', event)} disabled={busy}>
+                            Edit and accept
+                        </Button>
                         <FormControl disabled={busy}>
                             <Checkbox checked={requireApproval} onChange={(event) => setRequireApproval(event.target.checked)} />
                             <FormControl.Label>Ask for a plan first</FormControl.Label>
@@ -58,7 +65,20 @@ export function SuggestionActions({ requestId, buttons, detail = false }: Props)
                     {error}
                 </InlineMessage>
             )}
-            {null !== dialog && (
+            {'accept_suggestion' === dialog && (
+                <EditAndAcceptDialog
+                    text={text}
+                    draftKey={editKey}
+                    requireApproval={requireApproval}
+                    onRequireApprovalChange={setRequireApproval}
+                    busy={busy}
+                    error={error}
+                    onSubmit={(body) => send({ intent: 'accept_suggestion', input: null === body ? { requireApproval } : { requireApproval, body }, draftKey: editKey })}
+                    onClose={closeDialog}
+                    returnFocusRef={opener}
+                />
+            )}
+            {'dismiss_suggestion' === dialog && (
                 <NoteDialog
                     title="Dismiss the suggestion"
                     subtitle="The suggestion closes as won't do."

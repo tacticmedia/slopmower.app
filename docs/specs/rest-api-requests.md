@@ -62,7 +62,7 @@ Suggestions: a request that an agent opens with [Q20](#q20-suggest-a-request) or
 - A suggestion opens with status `open`, `requireApproval` false, `batchId` null, and `carriedFrom` null. A pending suggestion waits for the user by `awaiting` rule 3.
 - A suggestion can carry a diff: the `diff` of its `request.opened` entry (D153). The diff is information for the user and the agent. It does not open the proposal gate, and V15 does not carry it.
 - While a suggestion is pending, both actors may reply. A user reply gives the turn to the agent by rule 2, and the agent's reply gives it back. `claim`, `mark_wont_do`, and `set_plan_requirement` get 409 `invalid_transition`, because accept and dismiss do their work.
-- [Q21](#q21-accept-a-suggestion) accepts it: `suggestion` becomes `accepted`, and `requireApproval` takes the value of the input when the input has one. The accept counts as a user message for rule 2, so the request waits for the agent as any `open` request.
+- [Q21](#q21-accept-a-suggestion) accepts it: `suggestion` becomes `accepted`, `requireApproval` takes the value of the input when the input has one, and `body` takes the edited text when the input has one. The accept counts as a user message for rule 2, so the request waits for the agent as any `open` request.
 - [Q22](#q22-dismiss-a-suggestion) dismisses it: `suggestion` becomes `dismissed`, and the status becomes `wont_do` set by the user, so `closed` is true and `resolution` is `wont_do`.
 - [Q13](#q13-reopen-a-request) on a dismissed suggestion sets `suggestion` to `accepted`.
 - A review has at most 500 pending suggestions. One more gets 422 `invalid_input`.
@@ -509,11 +509,11 @@ Example body, [fixtures/inputs.suggest-request.json](fixtures/inputs.suggest-req
 
 - **Request:** `POST /api/v1/requests/{requestId}/accept-suggestion`
 - **Authentication:** S
-- **Body:** [`AcceptSuggestionInput`](schemas/inputs.schema.json), `{requireApproval?}`. An absent or null `requireApproval` keeps the value. Example: [fixtures/inputs.accept-suggestion.json](fixtures/inputs.accept-suggestion.json).
-- **Success:** 200 `RequestCommandResult` with one `request.suggestion_accepted` event, with `body` null. `suggestion` becomes `accepted`, and the request waits for the agent.
-- **Errors:** 409 `invalid_transition`: no suggestion is pending; 409 `review_closed`.
+- **Body:** [`AcceptSuggestionInput`](schemas/inputs.schema.json), `{requireApproval?, body?}`. An absent or null `requireApproval` keeps the value. `body` is the text of the request that the user edited; absent or null keeps the text of the agent. Example: [fixtures/inputs.accept-suggestion.json](fixtures/inputs.accept-suggestion.json).
+- **Success:** 200 `RequestCommandResult` with one `request.suggestion_accepted` event, whose `body` is the edited text or null. `suggestion` becomes `accepted`, `body` of the request becomes the edited text, and the request waits for the agent.
+- **Errors:** 422 `invalid_input`: a `body` of whitespace only; 409 `invalid_transition`: no suggestion is pending; 409 `review_closed`.
 
-The event stores the resulting `requireApproval`, so a replay gives the same state. The accepted suggestion is an ordinary `open` request: the agent claims it and works on it as the user's requests.
+The event stores the resulting `requireApproval` and the edited text, so a replay gives the same state. The `request.opened` entry keeps the text of the agent (D154). The accepted suggestion is an ordinary `open` request: the agent claims it and works on it as the user's requests.
 
 ### Q22 Dismiss a suggestion
 

@@ -297,6 +297,7 @@ All cacheable responses send `Vary: Authorization, Cookie`. A 304 has no body an
     - Entries with text in the current content, SM-16: without `history`, I2 and `get_issue` keep only a `comment`, a `status_changed` entry with a `note`, and a `plan_approved` entry with a `reviewNote`. Not additive: a changed default. `history: true` returns every entry, and I10 and `get_issue_updates` do not change.
     - Hand-over with a question, SM-164: the optional input `waitingFor` of `comment_on_issue`, and `waitingFor` of I3 from a token. It relaxes validation, so it is additive.
     - Suggested diff, decision D153: the optional input `diff` of Q20 and `suggest_request`, and the payload field `diff` of `request.opened`, read as null when missing. `ThreadEntry.diff` and `Event.diff` are set on the `request.opened` entry of a suggestion with a diff. Additive: an optional input, and a nullable property on one more event type.
+    - Edited suggestion, decision D154: the optional input `body` of Q21, and the payload field `body` of `request.suggestion_accepted`, read as null when missing. Additive: an optional input. Not additive: `Request.body` and `summary` are the accepted text and can differ from the body of the first thread entry, and the `request.suggestion_accepted` entry has `body` after an edit, where it was always null.
 
 ## 9. Contract tests
 

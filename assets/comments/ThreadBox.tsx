@@ -5,7 +5,7 @@ import { Link as RouterLink, useFetcher } from 'react-router';
 import type { ActionResult } from '../api/actionResult';
 import type { Actor } from '../api/types/actor';
 import type { Ulid } from '../api/types/common';
-import { NOTE_BUTTON_LABELS, NOTE_BUTTONS, type NoteButton, noteDraftKey } from '../requests/allowedActions';
+import { acceptSuggestionDraftKey, NOTE_BUTTON_LABELS, NOTE_BUTTONS, type NoteButton, noteDraftKey } from '../requests/allowedActions';
 import { OutdatedLabel } from '../requests/OutdatedLabel';
 import { PlanToApproveLabel } from '../requests/PlanToApproveLabel';
 import { ProposalDecision, ProposalEntry } from '../requests/ProposalEntry';
@@ -124,7 +124,7 @@ export function ThreadBox({ thread, caller, showHeader = true, detail = false, b
                             key={comment.key}
                             comment={comment}
                             questionsOpen={thread.replyable && comment.key === thread.openQuestions?.key}
-                            caption={'request.opened' === comment.type && null !== thread.suggestion ? 'suggested' : CAPTIONS[comment.type]}
+                            caption={caption(comment, thread)}
                             onQuote={thread.replyable && null !== body ? () => replyBox.current?.quote(body) : null}
                         >
                             {null !== proposal && <ProposalEntry proposal={proposal} requestId={requestId} detail={detail} />}
@@ -135,7 +135,7 @@ export function ThreadBox({ thread, caller, showHeader = true, detail = false, b
             </ol>
             {!detail && null !== requestId && thread.suggestionButtons.length > 0 && (
                 <div className={styles.decision}>
-                    <SuggestionActions requestId={requestId} buttons={thread.suggestionButtons} />
+                    <SuggestionActions requestId={requestId} buttons={thread.suggestionButtons} text={comments.find(({ type }) => 'request.opened' === type)?.body ?? ''} />
                 </div>
             )}
             {beforeReply}
@@ -157,17 +157,28 @@ export function ThreadBox({ thread, caller, showHeader = true, detail = false, b
                         NOTE_BUTTONS.filter((button) => 'dismiss_suggestion' !== button).map((button) => (
                             <UnsentDraft key={button} title={closedReviewNoteTitle(button)} questions={null} draftKey={noteDraftKey(requestId, button)} />
                         ))}
-                    {/* A decided suggestion never shows "Dismiss" again. */}
+                    {/* A decided suggestion never shows "Dismiss" or "Edit and accept" again. */}
                     {null !== thread.suggestion && ('pending' !== thread.suggestion || !thread.replyable) && (
-                        <UnsentDraft
-                            title={
-                                'pending' === thread.suggestion
-                                    ? closedReviewNoteTitle('dismiss_suggestion')
-                                    : `The suggestion was decided before you sent this note for "${NOTE_BUTTON_LABELS.dismiss_suggestion}".`
-                            }
-                            questions={null}
-                            draftKey={noteDraftKey(requestId, 'dismiss_suggestion')}
-                        />
+                        <>
+                            <UnsentDraft
+                                title={
+                                    'pending' === thread.suggestion
+                                        ? closedReviewNoteTitle('dismiss_suggestion')
+                                        : `The suggestion was decided before you sent this note for "${NOTE_BUTTON_LABELS.dismiss_suggestion}".`
+                                }
+                                questions={null}
+                                draftKey={noteDraftKey(requestId, 'dismiss_suggestion')}
+                            />
+                            <UnsentDraft
+                                title={
+                                    'pending' === thread.suggestion
+                                        ? 'The review closed before you sent this text for "Edit and accept".'
+                                        : 'The suggestion was decided before you sent this text for "Edit and accept".'
+                                }
+                                questions={null}
+                                draftKey={acceptSuggestionDraftKey(requestId)}
+                            />
+                        </>
                     )}
                 </div>
             )}
@@ -200,6 +211,14 @@ export function ThreadBox({ thread, caller, showHeader = true, detail = false, b
 
 function answersDraftKey(requestId: Ulid, questionsKey: string): string {
     return `request:${requestId}:answers:${questionsKey}`;
+}
+
+function caption({ type, body }: CommentView, thread: ThreadView): string | undefined {
+    if ('request.opened' === type && null !== thread.suggestion) {
+        return 'suggested';
+    }
+
+    return 'request.suggestion_accepted' === type && null !== body ? 'accepted the suggestion with changes' : CAPTIONS[type];
 }
 
 function closedReviewNoteTitle(button: NoteButton): string {

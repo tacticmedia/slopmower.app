@@ -44,3 +44,8 @@ export const NOTE_BUTTON_LABELS: Record<NoteButton, string> = {
 export function noteDraftKey(requestId: Ulid, button: NoteButton): string {
     return `request:${requestId}:${button}`;
 }
+
+/** The text of "Edit and accept" (D109). */
+export function acceptSuggestionDraftKey(requestId: Ulid): string {
+    return `request:${requestId}:accept_suggestion`;
+}

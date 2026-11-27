@@ -107,7 +107,11 @@ final class RequestReducer
             $event instanceof RequestProposalRejectedEvent => ['proposal' => self::decided($state, $event->proposalEventId, ProposalState::Rejected)],
             $event instanceof RequestPlanRequiredEvent => ['requireApproval' => true],
             $event instanceof RequestPlanWaivedEvent => ['requireApproval' => false],
-            $event instanceof RequestSuggestionAcceptedEvent => ['suggestion' => SuggestionState::Accepted, 'requireApproval' => $event->requireApproval],
+            $event instanceof RequestSuggestionAcceptedEvent => [
+                'suggestion' => SuggestionState::Accepted,
+                'requireApproval' => $event->requireApproval,
+                ...(null === $event->body ? [] : ['body' => $event->body]),
+            ],
             $event instanceof RequestSuggestionDismissedEvent => [
                 'status' => RequestStatus::WontDo,
                 'wontDoBy' => $recorded->actor->kind,

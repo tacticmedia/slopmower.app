@@ -95,6 +95,8 @@ export type PlanRequirementInput = {
 export type AcceptSuggestionInput = {
     /** "Ask for a plan first". Absent or null keeps the value. */
     requireApproval?: boolean | null;
+    /** The text of the request that the user edited. Absent or null keeps the text of the agent. */
+    body?: Markdown | null;
 };
 
 export type DismissSuggestionInput = {

@@ -269,8 +269,10 @@ changes" or "Review the src/Mcp directory with Slopmower and suggest changes".
 
 The user accepts or dismisses each suggestion. An accepted suggestion is an
 ordinary request that waits for you: work on it with section 4 when the user
-asks, for example "Work on Slopmower review 01K6B3A1B2C3D4E5F6G7H8J9KM". A
-dismissed suggestion is closed. A review holds at most 500 pending suggestions.
+asks, for example "Work on Slopmower review 01K6B3A1B2C3D4E5F6G7H8J9KM". The
+user can edit the text when accepting: work from `body` of `get_request`,
+which can differ from the first entry of the thread. A dismissed suggestion is
+closed. A review holds at most 500 pending suggestions.
 
 ## Writing
 

@@ -50,7 +50,7 @@ type Tracking = {
     lastAgentEventIsQuestion: boolean;
 };
 
-type Transition = { status?: RequestStatus; resolution?: Resolution | null; proposal?: Proposal | null; requireApproval?: boolean; suggestion?: SuggestionState; title?: string };
+type Transition = { status?: RequestStatus; resolution?: Resolution | null; proposal?: Proposal | null; requireApproval?: boolean; suggestion?: SuggestionState; title?: string; body?: string };
 
 type ThreadEntry = Request['thread'][number];
 
@@ -322,6 +322,7 @@ export class FakeReview {
             awaiting: awaitingOf(status, closed, tracking, proposal, suggestion),
             resolution: undefined === transition.resolution ? current.resolution : transition.resolution,
             requireApproval: transition.requireApproval ?? current.requireApproval,
+            body: transition.body ?? current.body,
             commentCount: current.commentCount + ('request.commented' === entry.type ? 1 : 0),
             thread: [...current.thread, entry],
             updatedAt: entry.occurredAt,
@@ -369,9 +370,9 @@ export class FakeReview {
                 return this.#apply(id, this.#entry(requireApproval ? 'request.plan_required' : 'request.plan_waived', USER, null, status), { requireApproval });
             }
             case 'accept-suggestion': {
-                const { requireApproval } = input as AcceptSuggestionInput;
+                const { requireApproval, body } = input as AcceptSuggestionInput;
 
-                return this.#apply(id, this.#entry('request.suggestion_accepted', USER, null, status), { suggestion: 'accepted', requireApproval: requireApproval ?? undefined });
+                return this.#apply(id, this.#entry('request.suggestion_accepted', USER, body ?? null, status), { suggestion: 'accepted', requireApproval: requireApproval ?? undefined, body: body ?? undefined });
             }
             case 'dismiss-suggestion':
                 return this.#apply(id, this.#entry('request.suggestion_dismissed', USER, (input as DismissSuggestionInput).note ?? null, 'wont_do'), {

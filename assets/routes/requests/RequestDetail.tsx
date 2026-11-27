@@ -53,7 +53,7 @@ export function RequestDetail() {
                     </span>
                 </p>
             </header>
-            <ActionBar id={request.id} status={request.status} summary={request.summary} allowedActions={request.allowedActions} nextRequestId={request.nextRequestId} />
+            <ActionBar id={request.id} status={request.status} summary={request.summary} body={request.body} allowedActions={request.allowedActions} nextRequestId={request.nextRequestId} />
             {'closed' === request.reviewState && (
                 <Banner variant="warning" title="This review is closed and read-only" data-testid="review-closed" description="The request can be read, but not changed." />
             )}

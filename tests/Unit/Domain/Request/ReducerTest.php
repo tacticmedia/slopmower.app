@@ -257,6 +257,19 @@ final class ReducerTest extends KernelTestCase
         ];
     }
 
+    #[TestDox('An accept with an edited text sets the body, and an accept without one keeps the text of the agent')]
+    public function testAcceptWithEditedTextSetsTheBody(): void
+    {
+        $edited = RequestScenario::inState('suggestion pending');
+        $kept = RequestScenario::inState('suggestion pending');
+        $agentText = $kept->state()->body;
+
+        $edited->run(new AcceptSuggestion($edited->requestId(), body: 'Round half cents up, also in `TaxRounding`.'), RequestScenario::user());
+        $kept->run(new AcceptSuggestion($kept->requestId()), RequestScenario::user());
+
+        self::assertSame(['Round half cents up, also in `TaxRounding`.', $agentText], [$edited->state()->body, $kept->state()->body]);
+    }
+
     #[TestDox('A general request opens without an anchor')]
     public function testGeneralRequestOpensWithoutAnAnchor(): void
     {

@@ -1693,7 +1693,7 @@ final class BundledSchemas
                     ['type' => 'null'],
                 ],
             ],
-            'body' => ['$ref' => '#/$defs/Markdown'],
+            'body' => ['$ref' => '#/$defs/Markdown', 'description' => 'The text of the request: the text of request.opened, or of an accepted suggestion the text that the user edited. It can differ from the body of the first thread entry.'],
             'reviewState' => ['$ref' => '#/$defs/ReviewState'],
             'reviewCommitSha' => ['$ref' => '#/$defs/CommitSha'],
             'location' => [
@@ -2376,7 +2376,7 @@ final class BundledSchemas
                     'occurredAt' => ['$ref' => '#/$defs/DateTime'],
                     'body' => [
                         'type' => ['string', 'null'],
-                        'description' => 'opened: request body; commented: comment, which can be empty when questions holds answers; proposed: plan; retitled: the new title; released, ready_for_review, verified, reopened, proposal_approved, proposal_rejected, suggestion_dismissed, commit.linked, pull_request.linked: note; wont_do: reason; else null.',
+                        'description' => 'opened: request body; commented: comment, which can be empty when questions holds answers; proposed: plan; suggestion_accepted: the text that the user edited, else null; retitled: the new title; released, ready_for_review, verified, reopened, proposal_approved, proposal_rejected, suggestion_dismissed, commit.linked, pull_request.linked: note; wont_do: reason; else null.',
                     ],
                     'diff' => [
                         'anyOf' => [

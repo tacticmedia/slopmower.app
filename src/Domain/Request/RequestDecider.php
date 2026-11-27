@@ -163,7 +163,7 @@ final class RequestDecider
             $command instanceof ProposeSolution => new RequestProposedEvent($command->plan, null === $command->diff ? null : ProposedDiff::fromString($command->diff)),
             $command instanceof ApproveProposal => new RequestProposalApprovedEvent($command->proposalEventId, $command->note),
             $command instanceof SetPlanRequirement => $command->requireApproval ? new RequestPlanRequiredEvent() : new RequestPlanWaivedEvent(),
-            $command instanceof AcceptSuggestion => new RequestSuggestionAcceptedEvent($command->requireApproval ?? $state->requireApproval),
+            $command instanceof AcceptSuggestion => new RequestSuggestionAcceptedEvent($command->requireApproval ?? $state->requireApproval, $command->body),
             $command instanceof DismissSuggestion => new RequestSuggestionDismissedEvent($command->note),
             $command instanceof SetTitle => new RequestRetitledEvent(trim($command->title)),
             default => throw new \LogicException('No event for '.$command::class.'.'),
@@ -257,6 +257,7 @@ final class RequestDecider
             ],
             $command instanceof ApproveProposal => self::proposalViolations($byId[$command->requestId->toString()], $command->proposalEventId),
             $command instanceof SetTitle => self::titleViolations($command->title),
+            $command instanceof AcceptSuggestion => null === $command->body ? [] : self::textViolations('body', $command->body),
             default => [],
         };
     }
