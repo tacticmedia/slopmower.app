@@ -85,6 +85,26 @@ test.describe('Suggestion', () => {
         expect(api.bodies('POST', '/api/v1/requests/:requestId/dismiss-suggestion')).toEqual([{ note: NOTE }]);
     });
 
+    test('A typed dismiss note shows in a notice after the suggestion is decided elsewhere, and "Discard" removes it', async ({ page, api }) => {
+        const review = new FakeReview(api);
+        const id = suggestion(review);
+        await openRequest(page, id);
+        await actions(page, DETAIL).getByRole('button', { name: 'Dismiss', exact: true }).click();
+        await page.getByRole('dialog').locator('textarea').fill('Out of scope.\nThe rounding is intended.');
+        review.command(id, 'accept-suggestion', { requireApproval: true });
+        await page.reload();
+        const notice = page.locator(DETAIL_THREAD).getByRole('region', { name: 'The suggestion was decided before you sent this note for "Dismiss".' });
+
+        await expect(notice.locator('p')).toHaveText(/^Out of scope\.\nThe rounding is intended\.$/, { useInnerText: true });
+        await expect(actions(page, DETAIL)).toHaveCount(0);
+        await notice.getByRole('button', { name: 'Discard' }).click();
+        await expect(notice).toHaveCount(0);
+        await page.reload();
+        await expect(page.locator(DETAIL_THREAD)).toContainText('accepted the suggestion');
+        await expect(notice).toHaveCount(0);
+        expect(await page.evaluate(() => Object.keys(sessionStorage).filter((key) => key.startsWith('slopmower.draft:')))).toEqual([]);
+    });
+
     test('The Suggestions filter sends suggestion=pending', async ({ page, api }) => {
         const review = new FakeReview(api);
         review.seedGeneral('Add a CSV export of the invoice totals.');

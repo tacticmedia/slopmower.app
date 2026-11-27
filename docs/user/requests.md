@@ -113,7 +113,7 @@ Your agent can review the code too. Click **Agent prompts** in the review header
 Each suggestion shows at once, marked **Suggestion**: in the list of requests, in the file header, and on its thread in the code. **Suggestions** on the **Requests** tab lists the suggestions that wait for you. You can discuss a suggestion in its thread before you decide.
 
 - **Accept** makes the suggestion an ordinary request that waits for the agent. **Ask for a plan first** is checked by default, so the agent proposes a plan before it commits.
-- **Dismiss** closes the suggestion as won't do. You can type a note that says why.
+- **Dismiss** closes the suggestion as won't do. You can type a note that says why. When the suggestion is accepted or dismissed in another tab before you send the note, the note shows in the notice **The suggestion was decided before you sent this note for "Dismiss".** Click **Discard** to remove it.
 
 To let the agent work on the accepted suggestions, give it the agent prompt of **Agent prompts**, **Work on Slopmower review <id>**. The agent works on the accepted suggestions and on your own requests, never on a suggestion that waits for you. **Reopen** on a dismissed suggestion accepts it.
 

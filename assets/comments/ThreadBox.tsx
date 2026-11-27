@@ -5,7 +5,7 @@ import { Link as RouterLink, useFetcher } from 'react-router';
 import type { ActionResult } from '../api/actionResult';
 import type { Actor } from '../api/types/actor';
 import type { Ulid } from '../api/types/common';
-import { NOTE_BUTTON_LABELS, NOTE_BUTTONS, noteDraftKey } from '../requests/allowedActions';
+import { NOTE_BUTTON_LABELS, NOTE_BUTTONS, type NoteButton, noteDraftKey } from '../requests/allowedActions';
 import { OutdatedLabel } from '../requests/OutdatedLabel';
 import { PlanToApproveLabel } from '../requests/PlanToApproveLabel';
 import { ProposalDecision, ProposalEntry } from '../requests/ProposalEntry';
@@ -146,14 +146,21 @@ export function ThreadBox({ thread, caller, showHeader = true, detail = false, b
                     )}
                     {!thread.replyable && null !== draftKey && <UnsentDraft title="The review closed before you sent this reply." questions={null} draftKey={draftKey} />}
                     {!thread.replyable &&
-                        NOTE_BUTTONS.map((button) => (
-                            <UnsentDraft
-                                key={button}
-                                title={`The review closed before you sent this note for "${NOTE_BUTTON_LABELS[button]}".`}
-                                questions={null}
-                                draftKey={noteDraftKey(requestId, button)}
-                            />
+                        NOTE_BUTTONS.filter((button) => 'dismiss_suggestion' !== button).map((button) => (
+                            <UnsentDraft key={button} title={closedReviewNoteTitle(button)} questions={null} draftKey={noteDraftKey(requestId, button)} />
                         ))}
+                    {/* A decided suggestion never shows "Dismiss" again. */}
+                    {null !== thread.suggestion && ('pending' !== thread.suggestion || !thread.replyable) && (
+                        <UnsentDraft
+                            title={
+                                'pending' === thread.suggestion
+                                    ? closedReviewNoteTitle('dismiss_suggestion')
+                                    : `The suggestion was decided before you sent this note for "${NOTE_BUTTON_LABELS.dismiss_suggestion}".`
+                            }
+                            questions={null}
+                            draftKey={noteDraftKey(requestId, 'dismiss_suggestion')}
+                        />
+                    )}
                 </div>
             )}
             {thread.replyable && null !== requestId && null !== thread.openQuestions && (
@@ -185,6 +192,10 @@ export function ThreadBox({ thread, caller, showHeader = true, detail = false, b
 
 function answersDraftKey(requestId: Ulid, questionsKey: string): string {
     return `request:${requestId}:answers:${questionsKey}`;
+}
+
+function closedReviewNoteTitle(button: NoteButton): string {
+    return `The review closed before you sent this note for "${NOTE_BUTTON_LABELS[button]}".`;
 }
 
 type ThreadCommentProps = {
