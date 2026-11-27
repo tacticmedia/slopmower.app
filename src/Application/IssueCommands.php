@@ -46,8 +46,8 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
  * docs/specs/rest-api-issues.md. Each write runs in one transaction under the row lock of its issue, appends its entry,
  * and passes {@see IssueRules} before it commits. A write that appends an entry locks the project row first, because the
  * entry takes the next number of the project (D128). A write of an agent checks and takes the claim of
- * {@see IssueClaim} before the rules (D130). A creation and a move lock the project row, so the ranks of a project change
- * in one write at a time (D137).
+ * {@see IssueClaim} before the rules, and a write after which the issue waits for no agent ends the claim (D130). A
+ * creation and a move lock the project row, so the ranks of a project change in one write at a time (D137).
  */
 final class IssueCommands
 {
@@ -507,6 +507,7 @@ final class IssueCommands
 
     /**
      * A write that {@see IssueRules} checks: the claim of an agent, the change, then the check of the state that it gave.
+     * The claim ends when the issue then waits for a user or for nobody, also after a write of a user.
      *
      * @param \Closure(Issue, \DateTimeImmutable, IssueState): void $change Gets the state before the change
      */
@@ -527,6 +528,10 @@ final class IssueCommands
             $before = $this->issues->state($issue);
             $entrySeq = $project->getEntrySeq();
             $change($issue, $now, $before);
+
+            if (IssuePartyKind::Agent !== $issue->waitsFor()?->kind) {
+                $issue->claim(null);
+            }
 
             // Each entry takes the next number of the project, so a new number means a new entry: activity (D137).
             if ($project->getEntrySeq() !== $entrySeq) {

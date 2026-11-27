@@ -168,8 +168,10 @@ export class FakeIssues {
 
                 // A change of the category alone keeps updatedAt (D133).
                 const categoryOnly = 0 === entries.length && Object.keys(changes).every((field) => 'category' === field);
+                const updated = { ...detail.issue, ...changes };
+                const claim = 'agent' === waitingParty(updated)?.kind ? updated.claim : null;
 
-                return missingSection({ ...detail.issue, ...changes }) ?? json('issue.schema.json', this.#write(detail, categoryOnly ? { ...changes, updatedAt: detail.issue.updatedAt } : changes, ...entries));
+                return missingSection(updated) ?? json('issue.schema.json', this.#write(detail, { ...changes, claim, ...(categoryOnly ? { updatedAt: detail.issue.updatedAt } : {}) }, ...entries));
             }),
         );
         api.on('POST', '/api/v1/issues/:issueKey/status', ({ params, body }) =>
@@ -271,8 +273,9 @@ export class FakeIssues {
                 const handOver = 'requester' === issue.waitingFor && ['draft', 'todo', 'in_progress'].includes(issue.status);
                 const status: IssueStatus = handOver && 'draft' === issue.status && '' !== (issue.problem ?? '').trim() ? 'todo' : issue.status;
                 const changes: Partial<Issue> = { planApproval: { approvedBy: USER, approvedAt: approved.createdAt, reviewer: null, reviewNote: null }, ...(handOver ? { status, waitingFor: 'assignee' } : {}) };
+                const claim = 'agent' === waitingParty({ ...issue, ...changes })?.kind ? issue.claim : null;
 
-                return json('issue.schema.json', this.#write(detail, changes, approved, ...(handOver ? [entry('status_changed', { from: issue.status, to: status, waitingFor: 'assignee' })] : [])));
+                return json('issue.schema.json', this.#write(detail, { ...changes, claim }, approved, ...(handOver ? [entry('status_changed', { from: issue.status, to: status, waitingFor: 'assignee' })] : [])));
             }),
         );
         api.on('POST', '/api/v1/issues/:issueKey/rank', ({ params, body }) =>

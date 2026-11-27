@@ -145,6 +145,45 @@ final class IssueClaimsTest extends WebTestCase
         self::assertSame([self::OTHER, 'assignee'], [$taken['claim']['session'] ?? null, $taken['waitingFor']], 'A hand-over to the agent keeps the claim of its write.');
     }
 
+    /**
+     * @param array{status: string, waitingFor?: string} $move
+     */
+    #[TestDox('A write after which the issue waits for a user or for nobody ends the claim, and another session takes the issue after the hand-over of the user')]
+    #[DataProvider('movesAwayFromTheAgent')]
+    public function testWriteAfterWhichTheIssueWaitsForNoAgentEndsTheClaim(array $move): void
+    {
+        $this->call('update_issue', self::of(self::HOLDER) + ['plan' => self::PLAN]);
+        $this->call('set_issue_status', self::of(self::HOLDER) + $move);
+
+        $written = $this->call('update_issue', self::of(self::HOLDER) + ['notes' => 'Rounding is in `Invoice::total()`.']);
+        self::assertApiResponse(self::apiRequest($this->client, 'POST', '/api/v1/issues/SM-1/status', ['status' => 'todo', 'waitingFor' => 'assignee']), 200, self::ISSUE);
+        $taken = $this->call('update_issue', self::of(self::OTHER) + ['notes' => 'The test is next.']);
+
+        self::assertNull($written['claim']);
+        self::assertSame(self::OTHER, $taken['claim']['session'] ?? null);
+    }
+
+    /**
+     * @return iterable<string, array{array{status: string, waitingFor?: string}}>
+     */
+    public static function movesAwayFromTheAgent(): iterable
+    {
+        yield 'todo, waiting for the requester' => [['status' => 'todo', 'waitingFor' => 'requester']];
+        yield 'backlog, waiting for nobody' => [['status' => 'backlog']];
+    }
+
+    #[TestDox('A change of a party after which the issue waits for a user ends the claim, and one after which it waits for the agent keeps it')]
+    public function testPartyChangeAfterWhichTheIssueWaitsForAUserEndsTheClaim(): void
+    {
+        $this->call('update_issue', self::of(self::HOLDER) + ['plan' => self::PLAN]);
+
+        $requesterToAgent = $this->call('update_issue', self::of(self::HOLDER) + ['requester' => 'agent']);
+        $assigneeToUser = self::assertApiResponse(self::apiRequest($this->client, 'PATCH', '/api/v1/issues/SM-1', ['assignee' => 'user']), 200, self::ISSUE);
+
+        self::assertSame(self::HOLDER, $requesterToAgent['claim']['session'] ?? null);
+        self::assertSame([null, 'assignee'], [$assigneeToUser['claim'], $assigneeToUser['waitingFor']]);
+    }
+
     #[TestDox('A refused write takes no claim')]
     public function testRefusedWriteTakesNoClaim(): void
     {

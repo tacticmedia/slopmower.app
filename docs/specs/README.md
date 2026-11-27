@@ -292,6 +292,7 @@ All cacheable responses send `Vary: Authorization, Cookie`. A 304 has no body an
     - Plan approval after the result, SM-168: I4 hands an issue that waits for its requester to the assignee only in `draft`, `todo`, and `in_progress`. Not additive: in `in_review` and `approved`, I4 writes no `status_changed` entry, and the issue keeps its `waitingFor`.
     - No comment label `papercut`, decision D121: `CommentLabel` loses the value `papercut`. Not additive: it removes a value of a closed set. A migration gives each stored `papercut` comment the label `comment` and keeps its text.
     - Field changes in the thread, decision D149: the `IssueEntryKind` value `field_changed`, the closed set `IssueField`, and the properties `field`, `oldValue`, and `newValue` of `IssueEntry`, null on the other kinds. Additive: a value of an open set and new properties. Not additive: a change of the title, `category`, `approval`, `requester`, or `assignee` through I7, `update_issue`, or `yolo_set_approval` now writes an entry, which counts as activity and reaches I10 and `get_issue_updates`. A stored issue has no such entry for earlier changes.
+    - Claims of issues, decision D130, amended by SM-211 and SM-169: a write after which the issue waits for no agent ends the claim, also a change of a party. It changes a rule and no field.
 
 ## 9. Contract tests
 

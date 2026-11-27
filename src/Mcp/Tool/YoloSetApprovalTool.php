@@ -22,7 +22,7 @@ use Mcp\Schema\ToolAnnotations;
 #[McpTool(
     name: 'yolo_set_approval',
     title: 'Set approval in YOLO mode',
-    description: 'Only in YOLO mode: set the approval of an issue to user, agent_review, or self, also lower than before. Read the resource slopmower://yolo_mode first. With YOLO mode off, the call fails with forbidden: ask the user to turn it on, and do not retry. Only in approvalMode by_issue. The rules of the issue tools check the issue with the new approval: with the agent as the requester, change to user with update_issue and requester user. The change writes a field_changed entry. The call holds the issue for your session for 2 hours, and is refused on session while another session holds it.',
+    description: 'Only in YOLO mode: set the approval of an issue to user, agent_review, or self, also lower than before. Read the resource slopmower://yolo_mode first. With YOLO mode off, the call fails with forbidden: ask the user to turn it on, and do not retry. Only in approvalMode by_issue. The rules of the issue tools check the issue with the new approval: with the agent as the requester, change to user with update_issue and requester user. The change writes a field_changed entry. The call holds the issue for your session for 2 hours, and is refused on session while another session holds it. A call after which the issue waits for a user or for nobody ends the claim.',
     annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false),
     outputSchema: BundledSchemas::ISSUE,
 )]

@@ -222,10 +222,10 @@ Write each text of an issue in ASD-STE100 Simplified Technical English.
 
 - One issue per user request. Work on a tracked issue goes into its `notes`
   and its thread, not into a new issue.
-- Your first write holds an issue for your session for 2 hours, and each
-  write renews it. When `claim` names another session, or the server refuses
-  a write on `session`, take another issue. To give up an issue, set `todo`
-  with a note.
+- Your first write holds an issue for your session for 2 hours while it
+  waits for an agent, and each write renews it. When `claim` names another
+  session, or the server refuses a write on `session`, take another issue. To
+  give up an issue, set `todo` with a note.
 - When your comment no longer holds, write the new one with `replaces`. Do
   not write a second comment that corrects it.
 - When an issue needs another issue first, call `link_issues` with
