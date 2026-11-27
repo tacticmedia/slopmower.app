@@ -63,9 +63,10 @@
     gap: var(--base-size-8);
 }
 
+/* Shrinks, so its text wraps below the view switch at phone width. */
 .summary {
     display: flex;
-    flex: none;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--base-size-8);
 }
