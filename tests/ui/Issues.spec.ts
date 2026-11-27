@@ -175,6 +175,24 @@ test.describe('Issues', () => {
         ]);
     });
 
+    test('Each link of the sidebar names its kind before the other issue, and the links keep their order', async ({ page, api }) => {
+        const issues = new FakeIssues(api);
+        issues.add(issueDetail());
+        issues.add(issueDetail({ key: 'BILL-13', title: 'Show the rounding mode on the invoice PDF' }));
+        issues.add(issueDetail({ key: 'BILL-14', title: 'Round the totals of credit notes' }));
+        issues.block(ISSUE_KEY, 'BILL-13');
+        issues.block('BILL-14', ISSUE_KEY);
+        await page.goto(`/issues/${ISSUE_KEY}`);
+        const links = page.getByTestId('issue-links');
+
+        await expect(links.getByRole('listitem')).toHaveText([
+            /^Relates to BILL-9 Round shipping totals per line/,
+            /^Blocked by BILL-13 Show the rounding mode on the invoice PDF/,
+            /^Blocks BILL-14 Round the totals of credit notes/,
+        ]);
+        await expect(links.getByRole('link', { name: 'BILL-13 Show the rounding mode on the invoice PDF', exact: true })).toBeVisible();
+    });
+
     test('A replaced plan version is closed and names its successor, and the current one is open with "Approve plan"', async ({ page, api }) => {
         await openIssue(page, api);
         const replaced = replacedEntries(page, 'section_changed');

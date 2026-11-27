@@ -3,7 +3,7 @@ import { InlineMessage } from '@primer/react/experimental';
 import { type ReactNode, useEffect, useId, useRef, useState, useTransition } from 'react';
 import { Link as RouterLink, useFetcher, useLoaderData, useNavigate } from 'react-router';
 import type { ActionResult } from '../../api/actionResult';
-import { COMMENT_LABELS, type CommentLabel } from '../../api/types/common';
+import { COMMENT_LABELS, type CommentLabel, type IssueLinkKind } from '../../api/types/common';
 import type { IssueCommentInput } from '../../api/types/inputs';
 import type { Issue, IssueEntry, IssueLink } from '../../api/types/issue';
 import { CommentBox, type CommentText } from '../../comments/CommentBox';
@@ -182,15 +182,24 @@ function ApprovalState({ issue }: { issue: Issue }) {
     );
 }
 
+const LINK_KIND_TEXT: Record<IssueLinkKind, string> = {
+    relates: 'Relates to',
+    blocked_by: 'Blocked by',
+    blocks: 'Blocks',
+};
+
 function LinkList({ links }: { links: IssueLink[] }) {
     return (
         <ul className={sidebarStyles.list} aria-label="Linked issues" data-testid="issue-links">
-            {links.map(({ issue, note }) => (
+            {links.map(({ issue, kind, note }) => (
                 <li key={issue.key} className={styles.link}>
                     <span className={styles.linkTitle}>
-                        <Link as={RouterLink} to={`/issues/${issue.key}`}>
-                            {issue.key} {issue.title}
-                        </Link>
+                        <span>
+                            {LINK_KIND_TEXT[kind]}{' '}
+                            <Link as={RouterLink} to={`/issues/${issue.key}`}>
+                                {issue.key} {issue.title}
+                            </Link>
+                        </span>
                         <IssueStatusLabel status={issue.status} />
                         <WaitingLabel issue={issue} />
                     </span>
