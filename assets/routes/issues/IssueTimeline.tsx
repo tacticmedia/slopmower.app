@@ -205,6 +205,12 @@ function TimelineEntry({
     const line = (
         <>
             <ActorName actor={entry.actor} />
+            {null !== entry.session && (
+                <span className={styles.muted}>
+                    {' '}
+                    session <code>{entry.session}</code>
+                </span>
+            )}
             {null !== entry.section && (
                 <>
                     {' '}

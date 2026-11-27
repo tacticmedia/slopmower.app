@@ -364,13 +364,24 @@
                     "description": "Maximum entries (with a cursor) or issues (without one)",
                     "minimum": 1,
                     "maximum": 200
+                },
+                "session": {
+                    "type": [
+                        "null",
+                        "string"
+                    ],
+                    "default": null,
+                    "description": "Your session name, the same in each write: the directory name of your working tree, a hyphen, and 4 hex digits, in Claude Code the first 4 characters of CLAUDE_CODE_SESSION_ID, else random digits kept in the file slopmower-session of your git directory. A subagent sends the name of the agent that started it.",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "pattern": "^[^\\x00]*$"
                 }
             },
             "required": [
                 "project"
             ]
         },
-        "description": "Return what changed in one project since cursor: the new entries of the threads of its issues, oldest first, each with the summary of its issue, as get_issue reads them without history. Your own entries and replaced entries are left out; another session with your token name counts as you. Without a cursor, return the issues in todo, in_progress, in_review, and approved, and the newest cursor. Always keep the returned cursor for the next call; if hasMore is true, call again at once. Poll it while an issue waits for the user: answers are a comment with the label answer, a dismissal is a comment with the label dismissal, an approval is a plan_approved entry, a change of the approval is a field_changed entry with field approval. A link and a new issue without a problem write no entry.",
+        "description": "Return what changed in one project since cursor: the new entries of the threads of its issues, oldest first, each with the summary of its issue, as get_issue reads them without history. Your own entries and replaced entries are left out. Send your session to get the entries of your other sessions; without it, the entries of every session of your token are left out. Without a cursor, return the issues in todo, in_progress, in_review, and approved, and the newest cursor. Always keep the returned cursor for the next call; if hasMore is true, call again at once. Poll it while an issue waits for the user: answers are a comment with the label answer, a dismissal is a comment with the label dismissal, an approval is a plan_approved entry, a change of the approval is a field_changed entry with field approval. A link and a new issue without a problem write no entry.",
         "annotations": {
             "readOnlyHint": true,
             "destructiveHint": false,

@@ -6,6 +6,7 @@ namespace App\Entity;
 
 use App\Doctrine\Embeddable\ActorEmbeddable;
 use App\Domain\Actor\Actor;
+use App\Domain\Actor\ActorKind;
 use App\Domain\Identity\IssueEntryId;
 use App\Domain\Identity\TenantId;
 use App\Domain\Issue\CommentLabel;
@@ -40,6 +41,10 @@ class IssueEntry implements TenantOwned
     #[ORM\Embedded]
     private ActorEmbeddable $actor;
 
+    /** The agent session that wrote it (D130). Null for a user, for create_issue, and for an entry from before the column. */
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $session;
+
     #[ORM\Column(enumType: IssueEntryKind::class)]
     private IssueEntryKind $kind;
 
@@ -72,12 +77,13 @@ class IssueEntry implements TenantOwned
      * @param array<string, string|null> $data
      * @param list<CommentQuestion>      $questions
      */
-    private function __construct(Issue $issue, Actor $actor, IssueEntryKind $kind, ?string $body, array $data, \DateTimeImmutable $createdAt, ?CommentLabel $label = null, ?self $replaces = null, array $questions = [])
+    private function __construct(Issue $issue, Actor $actor, ?string $session, IssueEntryKind $kind, ?string $body, array $data, \DateTimeImmutable $createdAt, ?CommentLabel $label = null, ?self $replaces = null, array $questions = [])
     {
         $this->id = IssueEntryId::generate();
         $this->tenantId = $issue->getTenantId();
         $this->issue = $issue;
         $this->actor = ActorEmbeddable::of($actor);
+        $this->session = ActorKind::Agent === $actor->kind ? $session : null;
         $this->kind = $kind;
         $this->label = $label;
         $this->body = $body;
@@ -92,41 +98,41 @@ class IssueEntry implements TenantOwned
      * @param list<CommentQuestion> $questions
      * @param IssueEntryId|null     $planRevision The plan revision that a request for changes rejects (D136)
      */
-    public static function comment(Issue $issue, Actor $actor, string $body, CommentLabel $label, \DateTimeImmutable $createdAt, ?self $replaces = null, array $questions = [], ?IssueEntryId $planRevision = null): self
+    public static function comment(Issue $issue, Actor $actor, ?string $session, string $body, CommentLabel $label, \DateTimeImmutable $createdAt, ?self $replaces = null, array $questions = [], ?IssueEntryId $planRevision = null): self
     {
-        return new self($issue, $actor, IssueEntryKind::Comment, $body, null === $planRevision ? [] : ['planRevision' => $planRevision->toString()], $createdAt, $label, $replaces, $questions);
+        return new self($issue, $actor, $session, IssueEntryKind::Comment, $body, null === $planRevision ? [] : ['planRevision' => $planRevision->toString()], $createdAt, $label, $replaces, $questions);
     }
 
     /**
      * $from equal to $to is a hand-over (D134).
      */
-    public static function statusChanged(Issue $issue, Actor $actor, IssueStatus $from, IssueStatus $to, ?WaitingFor $waitingFor, ?string $note, ?string $reviewer, \DateTimeImmutable $createdAt): self
+    public static function statusChanged(Issue $issue, Actor $actor, ?string $session, IssueStatus $from, IssueStatus $to, ?WaitingFor $waitingFor, ?string $note, ?string $reviewer, \DateTimeImmutable $createdAt): self
     {
-        return new self($issue, $actor, IssueEntryKind::StatusChanged, null, ['from' => $from->value, 'to' => $to->value, 'waitingFor' => $waitingFor?->value, 'note' => $note, 'reviewer' => $reviewer], $createdAt);
+        return new self($issue, $actor, $session, IssueEntryKind::StatusChanged, null, ['from' => $from->value, 'to' => $to->value, 'waitingFor' => $waitingFor?->value, 'note' => $note, 'reviewer' => $reviewer], $createdAt);
     }
 
     /**
      * @param string $text The new text of the section
      */
-    public static function sectionChanged(Issue $issue, Actor $actor, IssueSection $section, string $text, \DateTimeImmutable $createdAt): self
+    public static function sectionChanged(Issue $issue, Actor $actor, ?string $session, IssueSection $section, string $text, \DateTimeImmutable $createdAt): self
     {
-        return new self($issue, $actor, IssueEntryKind::SectionChanged, $text, ['section' => $section->value], $createdAt);
+        return new self($issue, $actor, $session, IssueEntryKind::SectionChanged, $text, ['section' => $section->value], $createdAt);
     }
 
     /**
      * A user approves without a reviewer and a review note.
      */
-    public static function planApproved(Issue $issue, Actor $actor, ?string $reviewer, ?string $reviewNote, IssueEntryId $planRevision, \DateTimeImmutable $createdAt): self
+    public static function planApproved(Issue $issue, Actor $actor, ?string $session, ?string $reviewer, ?string $reviewNote, IssueEntryId $planRevision, \DateTimeImmutable $createdAt): self
     {
-        return new self($issue, $actor, IssueEntryKind::PlanApproved, null, ['reviewer' => $reviewer, 'reviewNote' => $reviewNote, 'planRevision' => $planRevision->toString()], $createdAt);
+        return new self($issue, $actor, $session, IssueEntryKind::PlanApproved, null, ['reviewer' => $reviewer, 'reviewNote' => $reviewNote, 'planRevision' => $planRevision->toString()], $createdAt);
     }
 
     /**
      * A party is its kind, so a change between two users reads as user to user (D149).
      */
-    public static function fieldChanged(Issue $issue, Actor $actor, IssueField $field, string $oldValue, string $newValue, \DateTimeImmutable $createdAt): self
+    public static function fieldChanged(Issue $issue, Actor $actor, ?string $session, IssueField $field, string $oldValue, string $newValue, \DateTimeImmutable $createdAt): self
     {
-        return new self($issue, $actor, IssueEntryKind::FieldChanged, null, ['field' => $field->value, 'oldValue' => $oldValue, 'newValue' => $newValue], $createdAt);
+        return new self($issue, $actor, $session, IssueEntryKind::FieldChanged, null, ['field' => $field->value, 'oldValue' => $oldValue, 'newValue' => $newValue], $createdAt);
     }
 
     public function getId(): IssueEntryId
@@ -142,6 +148,11 @@ class IssueEntry implements TenantOwned
     public function getActor(): Actor
     {
         return $this->actor->toActor() ?? throw new \UnexpectedValueException('An issue entry has an actor.');
+    }
+
+    public function getSession(): ?string
+    {
+        return $this->session;
     }
 
     public function getIssue(): Issue

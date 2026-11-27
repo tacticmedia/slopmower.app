@@ -116,6 +116,7 @@
         "name": "claude-code laptop",
         "avatarUrl": null
       },
+      "session": null,
       "createdAt": "2026-10-02T09:01:12Z",
       "body": "Invoice totals round each line, so an invoice of three lines can be 1 cent off.",
       "questions": [],
@@ -144,6 +145,7 @@
         "name": "claude-code laptop",
         "avatarUrl": null
       },
+      "session": null,
       "createdAt": "2026-10-02T09:01:12Z",
       "body": "An invoice of three lines of 0.335 totals 1.01, not 1.02.",
       "questions": [],
@@ -172,6 +174,7 @@
         "name": "claude-code laptop",
         "avatarUrl": null
       },
+      "session": "billing-3f9a",
       "createdAt": "2026-10-02T09:04:10Z",
       "body": null,
       "questions": [],
@@ -200,6 +203,7 @@
         "name": "claude-code laptop",
         "avatarUrl": null
       },
+      "session": "billing-3f9a",
       "createdAt": "2026-10-02T09:05:20Z",
       "body": "1. Round the total in `InvoiceTotals::total()`.\n2. Test: a case with three lines of 0.335.",
       "questions": [],
@@ -228,6 +232,7 @@
         "name": "claude-code laptop",
         "avatarUrl": null
       },
+      "session": "billing-3f9a",
       "createdAt": "2026-10-02T09:08:47Z",
       "body": "1. Add `TaxRounding::perInvoice()` in `src/Billing/TaxRounding.php`.\n2. Use it in `InvoiceTotals::total()`.\n3. Test: a case with three lines of 0.335 in `tests/Billing/InvoiceTotalsTest.php`.",
       "questions": [],
@@ -256,6 +261,7 @@
         "name": "claude-code laptop",
         "avatarUrl": null
       },
+      "session": "billing-3f9a",
       "createdAt": "2026-10-02T09:12:40Z",
       "body": null,
       "questions": [],
@@ -284,6 +290,7 @@
         "name": "claude-code laptop",
         "avatarUrl": null
       },
+      "session": "billing-3f9a",
       "createdAt": "2026-10-02T09:13:02Z",
       "body": null,
       "questions": [],
@@ -312,6 +319,7 @@
         "name": "claude-code laptop",
         "avatarUrl": null
       },
+      "session": "billing-3f9a",
       "createdAt": "2026-10-02T09:14:55Z",
       "body": "`InvoiceTotals::round()` goes, because `InvoiceTotals::total()` was its only caller.",
       "questions": [],
@@ -340,6 +348,7 @@
         "name": "claude-code laptop",
         "avatarUrl": null
       },
+      "session": "billing-3f9a",
       "createdAt": "2026-10-02T09:16:30Z",
       "body": "`InvoiceTotals::round()` stays as a deprecated wrapper, because BILL-9 still calls it. This rules out its removal in this issue.",
       "questions": [],
@@ -368,6 +377,7 @@
         "name": "claude-code laptop",
         "avatarUrl": null
       },
+      "session": "billing-3f9a",
       "createdAt": "2026-10-02T09:20:05Z",
       "body": "`TaxRounding::perInvoice()` is in. The test is next.",
       "questions": [],

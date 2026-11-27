@@ -17,6 +17,8 @@ final readonly class IssueUpdatesQuery implements QueryInput
         public ?int $cursor = null,
         #[Assert\Range(min: 1, max: 200)]
         public int $limit = 50,
+        #[Assert\Length(min: 1, max: 64)]
+        public ?string $session = null,
     ) {
     }
 }

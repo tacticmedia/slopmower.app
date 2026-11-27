@@ -5131,7 +5131,10 @@ final class BundledSchemas
             ],
             'IssueEntry' => [
                 'type' => 'object',
-                'required' => ['id', 'kind', 'label', 'actor', 'createdAt', 'body', 'questions', 'section', 'from', 'to', 'waitingFor', 'note', 'reviewer', 'reviewNote', 'planRevision', 'field', 'oldValue', 'newValue', 'replaces', 'replacedBy'],
+                'required' => [
+                    'id', 'kind', 'label', 'actor', 'session', 'createdAt', 'body', 'questions', 'section', 'from', 'to', 'waitingFor', 'note', 'reviewer', 'reviewNote', 'planRevision', 'field', 'oldValue', 'newValue', 'replaces',
+                    'replacedBy',
+                ],
                 'description' => 'One entry of the thread of an issue. The thread only grows: a new version replaces an entry, and the replaced entry stays.',
                 'properties' => [
                     'id' => ['$ref' => '#/$defs/Ulid'],
@@ -5144,6 +5147,13 @@ final class BundledSchemas
                         'description' => 'comment: its label; else null.',
                     ],
                     'actor' => ['$ref' => '#/$defs/Actor'],
+                    'session' => [
+                        'anyOf' => [
+                            ['$ref' => '#/$defs/SessionName'],
+                            ['type' => 'null'],
+                        ],
+                        'description' => 'The agent session that wrote the entry (D130). Null for an entry of a user, of create_issue, or from before the column.',
+                    ],
                     'createdAt' => ['$ref' => '#/$defs/DateTime'],
                     'body' => [
                         'type' => ['string', 'null'],
@@ -5548,7 +5558,10 @@ final class BundledSchemas
             ],
             'IssueEntry' => [
                 'type' => 'object',
-                'required' => ['id', 'kind', 'label', 'actor', 'createdAt', 'body', 'questions', 'section', 'from', 'to', 'waitingFor', 'note', 'reviewer', 'reviewNote', 'planRevision', 'field', 'oldValue', 'newValue', 'replaces', 'replacedBy'],
+                'required' => [
+                    'id', 'kind', 'label', 'actor', 'session', 'createdAt', 'body', 'questions', 'section', 'from', 'to', 'waitingFor', 'note', 'reviewer', 'reviewNote', 'planRevision', 'field', 'oldValue', 'newValue', 'replaces',
+                    'replacedBy',
+                ],
                 'description' => 'One entry of the thread of an issue. The thread only grows: a new version replaces an entry, and the replaced entry stays.',
                 'properties' => [
                     'id' => ['$ref' => '#/$defs/Ulid'],
@@ -5561,6 +5574,13 @@ final class BundledSchemas
                         'description' => 'comment: its label; else null.',
                     ],
                     'actor' => ['$ref' => '#/$defs/Actor'],
+                    'session' => [
+                        'anyOf' => [
+                            ['$ref' => '#/$defs/SessionName'],
+                            ['type' => 'null'],
+                        ],
+                        'description' => 'The agent session that wrote the entry (D130). Null for an entry of a user, of create_issue, or from before the column.',
+                    ],
                     'createdAt' => ['$ref' => '#/$defs/DateTime'],
                     'body' => [
                         'type' => ['string', 'null'],

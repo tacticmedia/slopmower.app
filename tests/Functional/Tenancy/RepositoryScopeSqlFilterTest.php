@@ -112,7 +112,7 @@ final class RepositoryScopeSqlFilterTest extends KernelTestCase
             $issues[$key] = new Issue($project, $project->takeIssueNumber(), 1, 'Round once', IssueCategory::Change, IssueStatus::Draft, IssueParty::agent(), IssueParty::agent(), RequestScenario::user(), $time);
             self::entityManager()->persist($project);
             self::entityManager()->persist($issues[$key]);
-            self::entityManager()->persist(IssueEntry::comment($issues[$key], RequestScenario::user(), 'Started.', CommentLabel::Comment, $time));
+            self::entityManager()->persist(IssueEntry::comment($issues[$key], RequestScenario::user(), null, 'Started.', CommentLabel::Comment, $time));
         }
 
         $sibling = new Issue($issues['SM']->getProject(), 2, 2, 'Round twice', IssueCategory::Change, IssueStatus::Draft, IssueParty::agent(), IssueParty::agent(), RequestScenario::user(), $time);

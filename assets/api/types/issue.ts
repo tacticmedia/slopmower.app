@@ -108,6 +108,8 @@ export type IssueEntry = {
     /** Null for an entry that is no comment. */
     label: CommentLabel | null;
     actor: Actor;
+    /** The agent session that wrote the entry (D130). Null for an entry of a user, of `create_issue`, or from before the column. */
+    session: string | null;
     createdAt: DateTime;
     /** A comment, empty for the answers of a user, or with `history` the text of this version of a section. */
     body: Markdown | null;

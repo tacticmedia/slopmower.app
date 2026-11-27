@@ -280,12 +280,13 @@ final class IssueQuery
      * entries under the row lock of the project. `limit` counts the entries that it reads, also the replaced ones that
      * it leaves out.
      *
-     * @param int|null $cursor Null for the issues in work and the newest number
+     * @param int|null    $cursor  Null for the issues in work and the newest number
+     * @param string|null $session With it, the entries of the other sessions of the token are not left out
      *
      * @throws NotFound
      * @throws InvalidInput A cursor ahead of the server
      */
-    public function updates(string $projectKey, Actor $caller, ?int $cursor, int $limit): IssueUpdatesPage
+    public function updates(string $projectKey, Actor $caller, ?string $session, ?int $cursor, int $limit): IssueUpdatesPage
     {
         $project = $this->project($projectKey);
         $newest = $project->getEntrySeq();
@@ -334,6 +335,12 @@ final class IssueQuery
         if (null !== $caller->agentName) {
             $sameActor .= ' AND entry.actor.agentName = :callerAgentName';
             $builder->setParameter('callerAgentName', $caller->agentName);
+        }
+
+        // An entry of the token without a session, of create_issue or from before the column, stays one of the caller.
+        if (null !== $session) {
+            $sameActor .= ' AND (entry.session = :callerSession OR entry.session IS NULL)';
+            $builder->setParameter('callerSession', $session);
         }
 
         /** @var list<IssueEntry> $rows */
@@ -599,6 +606,7 @@ final class IssueQuery
             'kind' => $entry->getKind(),
             'label' => $entry->getLabel(),
             'actor' => $entry->getActor(),
+            'session' => $entry->getSession(),
             'createdAt' => $entry->getCreatedAt(),
             'body' => $history || IssueEntryKind::Comment === $entry->getKind() ? $entry->getBody() : null,
             'questions' => $entry->getQuestions(),

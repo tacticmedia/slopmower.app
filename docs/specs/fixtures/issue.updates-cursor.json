@@ -36,6 +36,7 @@
           "name": "janklan",
           "avatarUrl": "https://avatars.githubusercontent.com/u/1?v=4"
         },
+        "session": null,
         "createdAt": "2026-10-02T09:30:12Z",
         "body": "",
         "questions": [
@@ -93,6 +94,7 @@
           "name": "janklan",
           "avatarUrl": "https://avatars.githubusercontent.com/u/1?v=4"
         },
+        "session": null,
         "createdAt": "2026-10-02T09:31:07Z",
         "body": null,
         "questions": [],
@@ -144,6 +146,7 @@
           "name": "janklan",
           "avatarUrl": "https://avatars.githubusercontent.com/u/1?v=4"
         },
+        "session": null,
         "createdAt": "2026-10-02T09:31:07Z",
         "body": null,
         "questions": [],

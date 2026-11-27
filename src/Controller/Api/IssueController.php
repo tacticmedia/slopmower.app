@@ -181,7 +181,7 @@ final class IssueController extends AbstractController
         #[MapQueryString(validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
         IssueUpdatesQuery $query = new IssueUpdatesQuery(),
     ): JsonResponse {
-        return $this->json($this->issues->updates($project->getKey(), $this->currentActor->get(), $query->cursor, $query->limit));
+        return $this->json($this->issues->updates($project->getKey(), $this->currentActor->get(), $query->session, $query->cursor, $query->limit));
     }
 
     /**

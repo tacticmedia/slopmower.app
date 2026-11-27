@@ -28,6 +28,7 @@ final class IssueUpdatesTest extends WebTestCase
     use ResetDatabase;
 
     private const string SESSION = 'billing-3f9a';
+    private const string OTHER_SESSION = 'billing-7c21';
     private const string PROBLEM = 'Invoice totals round each line. Done when a test with three lines of 0.335 gives 1.01.';
     private const string PLAN = '1. Add `TaxRounding::perInvoice()`. 2. Test three lines of 0.335.';
 
@@ -35,13 +36,16 @@ final class IssueUpdatesTest extends WebTestCase
 
     private User $user;
 
+    private string $secret;
+
     private McpTestClient $mcp;
 
     protected function setUp(): void
     {
         $this->client = static::createClient();
         $this->user = TenantFixtures::of(self::getContainer())->create();
-        $this->mcp = new McpTestClient($this->client, self::storeToken($this->user)[1]);
+        [, $this->secret] = self::storeToken($this->user);
+        $this->mcp = new McpTestClient($this->client, $this->secret);
         $this->client->loginUser($this->user, 'web');
     }
 
@@ -117,6 +121,33 @@ final class IssueUpdatesTest extends WebTestCase
             [['SM-1', 'field_changed', 'user', 'approval', 'user', 'self']],
             array_map(static fn (array $item): array => [$item['issue']['key'], $item['entry']['kind'], $item['entry']['actor']['kind'], $item['entry']['field'], $item['entry']['oldValue'], $item['entry']['newValue']], $updates['entries']),
         );
+    }
+
+    #[TestDox('With its session, a session of a token gets the entries of its other sessions through get_issue_updates and I10, and leaves out its own and the entries of the token without a session; without a session, every entry of the token is left out')]
+    public function testSessionsOfOneTokenGetTheEntriesOfEachOther(): void
+    {
+        self::storeProject($this->user->getTenantId(), 'SM');
+        $start = $this->call('get_issue_updates', ['project' => 'SM'])['cursor'];
+
+        $this->call('create_issue', ['project' => 'SM', 'title' => 'Round invoice totals once', 'category' => 'change', 'problem' => self::PROBLEM]);
+        $this->call('comment_on_issue', ['issue' => 'SM-1', 'body' => 'From one session.']);
+        $this->call('comment_on_issue', ['issue' => 'SM-1', 'body' => 'From the other session.', 'session' => self::OTHER_SESSION]);
+        $this->userWrites('POST', 'comments', ['body' => 'From the user.', 'session' => self::SESSION]);
+        $page = fn (?string $session): array => $this->call('get_issue_updates', ['project' => 'SM', 'cursor' => $start] + (null === $session ? [] : ['session' => $session]));
+        $ofRest = self::assertApiResponse(self::bearerRequest($this->client, $this->secret, 'GET', "/api/v1/projects/SM/updates?cursor={$start}&session=".self::OTHER_SESSION), 200, 'issue.schema.json#/$defs/IssueUpdatesPage');
+        $ofUser = self::assertApiResponse(self::apiRequest($this->client, 'GET', "/api/v1/projects/SM/updates?cursor={$start}"), 200, 'issue.schema.json#/$defs/IssueUpdatesPage');
+        $rows = static fn (array $page): array => array_map(static fn (array $item): array => [$item['entry']['kind'], $item['entry']['actor']['kind'], $item['entry']['session'], $item['entry']['body']], $page['entries']);
+
+        $ofUserComment = ['comment', 'user', null, 'From the user.'];
+        self::assertSame([['comment', 'agent', self::OTHER_SESSION, 'From the other session.'], $ofUserComment], $rows($page(self::SESSION)));
+        self::assertSame([['comment', 'agent', self::SESSION, 'From one session.'], $ofUserComment], $rows($page(self::OTHER_SESSION)));
+        self::assertSame($rows($page(self::OTHER_SESSION)), $rows($ofRest));
+        self::assertSame([$ofUserComment], $rows($page(null)));
+        self::assertSame([
+            ['section_changed', 'agent', null, null],
+            ['comment', 'agent', self::SESSION, 'From one session.'],
+            ['comment', 'agent', self::OTHER_SESSION, 'From the other session.'],
+        ], $rows($ofUser));
     }
 
     #[TestDox('Without a cursor, the issues in work come newest first with the newest cursor, also of a project without entries, and a cursor ahead of the server is refused')]

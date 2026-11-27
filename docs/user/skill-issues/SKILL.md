@@ -38,7 +38,7 @@ This skill has the workflow. The rules of each call are in three places:
 | `list_comments` | `project`, `issue?`, `label?`, `cursor?`, `limit?` | Read the comments of a project or of one issue, by label |
 | `link_issues` | `issue`, `target`, `note`, `kind?` | Link two issues, or say that one waits for the other |
 | `approve_plan` | `issue`, `session`, `planRevision`, `reviewer`, `reviewNote` | Record the plan review of another agent |
-| `get_issue_updates` | `project`, `cursor?`, `limit?` | Learn what others wrote since your last cursor |
+| `get_issue_updates` | `project`, `cursor?`, `limit?`, `session?` | Learn what others wrote since your last cursor |
 | `yolo_set_approval` | `issue`, `session`, `approval` | In YOLO mode: set any approval of an issue |
 | `yolo_release_claim` | `issue` | In YOLO mode: remove the claim of any session |
 
@@ -121,8 +121,9 @@ The statuses are `draft`, `backlog` or `todo`, `in_progress`, `in_review`,
 The user decides on your questions, and with the approval `user` on the plan
 and on the work in `in_review`.
 
-1. Call `get_issue_updates` with `project` and no cursor, and keep its
-   `cursor`. Do this first, because your own writes are not in the updates.
+1. Call `get_issue_updates` with `project`, your `session`, and no cursor,
+   and keep its `cursor`. Do this first, because your own writes are not in
+   the updates. With your `session`, the writes of your other sessions are.
 2. Ask with `questions` of `comment_on_issue`, not in the text of a comment.
    - One decision per question, in one line, with a Yes or No answer where
      possible. Put your recommendation and its reason into `detail`.
@@ -132,10 +133,10 @@ and on the work in `in_review`.
 3. Hand the issue to the requester: call `set_issue_status` with the status
    that the issue has and `waitingFor: requester`. In `in_progress`, set
    `todo` with `waitingFor: requester`. Tell the user.
-4. Call `get_issue_updates` with your last `cursor`, and keep the new one.
-   Go on when an entry of your issue allows it: a comment with the label
-   `answer`, `dismissal`, or `review`, a `plan_approved` entry, a
-   `status_changed` entry, or a `field_changed` entry of the field
+4. Call `get_issue_updates` with your `session` and your last `cursor`, and
+   keep the new one. Go on when an entry of your issue allows it: a comment
+   with the label `answer`, `dismissal`, or `review`, a `plan_approved`
+   entry, a `status_changed` entry, or a `field_changed` entry of the field
    `approval`. Then call `get_issue`.
 
 The answers replace your comment, with the label `answer`. A `dismissal`
@@ -158,9 +159,9 @@ command below. The base URL is the URL of the `slopmower` MCP server without
 - Without `Monitor`, do step 4 again after a pause.
 
 ```bash
-url='<base URL>/api/v1/projects/<project key>/updates'; cursor=<cursor>
+url='<base URL>/api/v1/projects/<project key>/updates'; cursor=<cursor>; session='<session name>'
 while :; do
-  out=$(curl -s -w '\n%{http_code}' -H "Authorization: Bearer $SLOPMOWER_TOKEN" "$url?cursor=$cursor") || { sleep 30; continue; }
+  out=$(curl -s -G -w '\n%{http_code}' -H "Authorization: Bearer $SLOPMOWER_TOKEN" --data-urlencode "cursor=$cursor" --data-urlencode "session=$session" "$url") || { sleep 30; continue; }
   code=${out##*$'\n'}; body=${out%$'\n'*}
   case $code in
     200) ;;

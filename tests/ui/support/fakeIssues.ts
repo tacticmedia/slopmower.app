@@ -459,6 +459,7 @@ function entry(kind: IssueEntry['kind'], fields: Partial<IssueEntry>): IssueEntr
         kind,
         label: null,
         actor: USER,
+        session: null,
         createdAt: now(),
         body: null,
         questions: [],

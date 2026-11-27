@@ -93,7 +93,7 @@ final class IssueCommands
             self::changeApproval($issue, $approval, $actor, $now, anyApproval: true);
 
             foreach ($texts as $section => $text) {
-                $this->changeSection($issue, IssueSection::from($section), $text, $actor, $now);
+                $this->changeSection($issue, IssueSection::from($section), $text, $actor, null, $now);
             }
 
             $this->entityManager->flush();
@@ -113,7 +113,7 @@ final class IssueCommands
     {
         $texts = array_filter(['problem' => $problem, 'acceptanceCriteria' => $acceptanceCriteria, 'plan' => $plan, 'result' => $result, 'followUps' => $followUps, 'notes' => $notes], static fn (?string $text): bool => null !== $text);
 
-        return $this->write($key, $actor, $session, function (Issue $issue, \DateTimeImmutable $now) use ($title, $texts, $actor, $approval, $category, $requester, $assignee): void {
+        return $this->write($key, $actor, $session, function (Issue $issue, \DateTimeImmutable $now) use ($title, $texts, $actor, $session, $approval, $category, $requester, $assignee): void {
             if (null === $title && [] === $texts && null === $approval && null === $category && null === $requester && null === $assignee) {
                 throw InvalidInput::field('', 'Give at least one field to change.');
             }
@@ -121,7 +121,7 @@ final class IssueCommands
             $oldApproval = self::changeApproval($issue, $approval, $actor, $now, anyApproval: false);
 
             if (null !== $oldApproval) {
-                $this->entityManager->persist(IssueEntry::fieldChanged($issue, $actor, IssueField::Approval, $oldApproval->value, $issue->getApprovalMode()->value, $now));
+                $this->entityManager->persist(IssueEntry::fieldChanged($issue, $actor, $session, IssueField::Approval, $oldApproval->value, $issue->getApprovalMode()->value, $now));
             }
 
             $oldRequester = $issue->getRequester();
@@ -131,19 +131,19 @@ final class IssueCommands
 
             if (null !== $newRequester && !$newRequester->equals($oldRequester)) {
                 $issue->setRequester($newRequester, $now);
-                $this->entityManager->persist(IssueEntry::fieldChanged($issue, $actor, IssueField::Requester, $oldRequester->kind->value, $newRequester->kind->value, $now));
+                $this->entityManager->persist(IssueEntry::fieldChanged($issue, $actor, $session, IssueField::Requester, $oldRequester->kind->value, $newRequester->kind->value, $now));
             }
 
             if (null !== $newAssignee && !$newAssignee->equals($oldAssignee)) {
                 $issue->setAssignee($newAssignee, $now);
-                $this->entityManager->persist(IssueEntry::fieldChanged($issue, $actor, IssueField::Assignee, $oldAssignee->kind->value, $newAssignee->kind->value, $now));
+                $this->entityManager->persist(IssueEntry::fieldChanged($issue, $actor, $session, IssueField::Assignee, $oldAssignee->kind->value, $newAssignee->kind->value, $now));
             }
 
             $oldCategory = $issue->getCategory();
 
             if (null !== $category && $category !== $oldCategory) {
                 $issue->setCategory($category);
-                $this->entityManager->persist(IssueEntry::fieldChanged($issue, $actor, IssueField::Category, $oldCategory->value, $category->value, $now));
+                $this->entityManager->persist(IssueEntry::fieldChanged($issue, $actor, $session, IssueField::Category, $oldCategory->value, $category->value, $now));
             }
 
             $oldTitle = $issue->getTitle();
@@ -151,11 +151,11 @@ final class IssueCommands
 
             if (null !== $newTitle && $newTitle !== $oldTitle) {
                 $issue->rename($newTitle, $now);
-                $this->entityManager->persist(IssueEntry::fieldChanged($issue, $actor, IssueField::Title, $oldTitle, $newTitle, $now));
+                $this->entityManager->persist(IssueEntry::fieldChanged($issue, $actor, $session, IssueField::Title, $oldTitle, $newTitle, $now));
             }
 
             foreach ($texts as $section => $text) {
-                $this->changeSection($issue, IssueSection::from($section), $text, $actor, $now);
+                $this->changeSection($issue, IssueSection::from($section), $text, $actor, $session, $now);
             }
         });
     }
@@ -167,11 +167,11 @@ final class IssueCommands
      */
     public function setApprovalInYoloMode(IssueKey $key, ApprovalMode $approval, Actor $actor, string $session): Issue
     {
-        return $this->write($key, $actor, $session, function (Issue $issue, \DateTimeImmutable $now) use ($approval, $actor): void {
+        return $this->write($key, $actor, $session, function (Issue $issue, \DateTimeImmutable $now) use ($approval, $actor, $session): void {
             $oldApproval = self::changeApproval($issue, $approval, $actor, $now, anyApproval: true);
 
             if (null !== $oldApproval) {
-                $this->entityManager->persist(IssueEntry::fieldChanged($issue, $actor, IssueField::Approval, $oldApproval->value, $approval->value, $now));
+                $this->entityManager->persist(IssueEntry::fieldChanged($issue, $actor, $session, IssueField::Approval, $oldApproval->value, $approval->value, $now));
             }
         }, requiresYoloMode: true);
     }
@@ -185,13 +185,13 @@ final class IssueCommands
      */
     public function setStatus(IssueKey $key, IssueStatus $status, ?string $note, ?string $reviewer, Actor $actor, ?string $session, ?WaitingFor $waitingFor = null): Issue
     {
-        return $this->write($key, $actor, $session, function (Issue $issue, \DateTimeImmutable $now, IssueState $before) use ($status, $waitingFor, $note, $reviewer, $actor): void {
+        return $this->write($key, $actor, $session, function (Issue $issue, \DateTimeImmutable $now, IssueState $before) use ($status, $waitingFor, $note, $reviewer, $actor, $session): void {
             $after = $before->withStatus($status, $waitingFor);
-            $this->move($issue, $actor, $after->status, $after->waitingFor, $note, $reviewer, $now);
+            $this->move($issue, $actor, $session, $after->status, $after->waitingFor, $note, $reviewer, $now);
 
             if ($after->status !== $before->status && IssueStatus::WontDo === $after->status) {
                 foreach ($this->openQuestionComments($issue) as $asked) {
-                    $this->entityManager->persist(IssueEntry::comment($issue, $actor, "Dismissed: the issue is won't do.", CommentLabel::Dismissal, $now, $asked, self::dismissed($asked)));
+                    $this->entityManager->persist(IssueEntry::comment($issue, $actor, $session, "Dismissed: the issue is won't do.", CommentLabel::Dismissal, $now, $asked, self::dismissed($asked)));
                 }
             }
         }, setsStatus: true, note: $note, reviewer: $reviewer);
@@ -206,7 +206,7 @@ final class IssueCommands
      */
     public function approvePlan(IssueKey $key, IssueEntryId $planRevision, ?string $reviewer, ?string $reviewNote, Actor $actor, ?string $session): Issue
     {
-        return $this->write($key, $actor, $session, function (Issue $issue, \DateTimeImmutable $now) use ($planRevision, $reviewer, $reviewNote, $actor): void {
+        return $this->write($key, $actor, $session, function (Issue $issue, \DateTimeImmutable $now) use ($planRevision, $reviewer, $reviewNote, $actor, $session): void {
             $byUser = ActorKind::User === $actor->kind;
 
             if (!$byUser) {
@@ -217,13 +217,13 @@ final class IssueCommands
                 }
             }
 
-            $approval = IssueEntry::planApproved($issue, $actor, $reviewer, $reviewNote, $planRevision, $now);
+            $approval = IssueEntry::planApproved($issue, $actor, $session, $reviewer, $reviewNote, $planRevision, $now);
             $this->entityManager->persist($approval);
             $issue->approvePlan($approval);
 
             if ($byUser && WaitingFor::Requester === $issue->getWaitingFor() && \in_array($issue->getStatus(), self::HAND_OVER_ON_USER_APPROVAL, true)) {
                 $hasProblem = '' !== trim($issue->getSection(IssueSection::Problem) ?? '');
-                $this->move($issue, $actor, IssueStatus::Draft === $issue->getStatus() && $hasProblem ? IssueStatus::Todo : $issue->getStatus(), WaitingFor::Assignee, null, null, $now);
+                $this->move($issue, $actor, $session, IssueStatus::Draft === $issue->getStatus() && $hasProblem ? IssueStatus::Todo : $issue->getStatus(), WaitingFor::Assignee, null, null, $now);
             }
         });
     }
@@ -297,13 +297,13 @@ final class IssueCommands
                 throw InvalidInput::field('planRevision', 'The plan changed after this revision. Read the plan again.');
             }
 
-            $this->entityManager->persist(IssueEntry::comment($issue, $actor, $dismiss && '' === trim($body) ? 'Dismissed.' : $body, $label, $now, $replaced, $questions, $planRevision));
+            $this->entityManager->persist(IssueEntry::comment($issue, $actor, $session, $dismiss && '' === trim($body) ? 'Dismissed.' : $body, $label, $now, $replaced, $questions, $planRevision));
             $issue->touch($now);
             $issue->recordActivity($now);
 
             if (null !== $waitingFor) {
                 $before = $this->issues->state($issue);
-                $this->move($issue, $actor, $issue->getStatus(), $waitingFor, null, null, $now);
+                $this->move($issue, $actor, $session, $issue->getStatus(), $waitingFor, null, null, $now);
                 $this->entityManager->flush();
                 IssueRules::check($before, $this->issues->state($issue), $issue->getApprovalMode(), $actor->kind);
             }
@@ -550,7 +550,7 @@ final class IssueCommands
      * A status change or a hand-over, with its entry. A move that passes the issue on ends its claim, also a move of a
      * user (D130, D134). The same status and party change nothing.
      */
-    private function move(Issue $issue, Actor $actor, IssueStatus $to, ?WaitingFor $waitingFor, ?string $note, ?string $reviewer, \DateTimeImmutable $now): void
+    private function move(Issue $issue, Actor $actor, ?string $session, IssueStatus $to, ?WaitingFor $waitingFor, ?string $note, ?string $reviewer, \DateTimeImmutable $now): void
     {
         $from = $issue->getStatus();
 
@@ -558,7 +558,7 @@ final class IssueCommands
             return;
         }
 
-        $this->entityManager->persist(IssueEntry::statusChanged($issue, $actor, $from, $to, $waitingFor, $note, $reviewer, $now));
+        $this->entityManager->persist(IssueEntry::statusChanged($issue, $actor, $session, $from, $to, $waitingFor, $note, $reviewer, $now));
         $issue->setStatus($to, $waitingFor, $now);
 
         if (IssueClaim::endsWith($from, $to, $issue->waitsFor()?->kind)) {
@@ -666,7 +666,7 @@ final class IssueCommands
      * A section with new text gets its section_changed entry. The length limit of an agent (D144) checks new text only, so
      * an agent can resend a longer stored text.
      */
-    private function changeSection(Issue $issue, IssueSection $section, string $text, Actor $actor, \DateTimeImmutable $now): void
+    private function changeSection(Issue $issue, IssueSection $section, string $text, Actor $actor, ?string $session, \DateTimeImmutable $now): void
     {
         if ($text !== $issue->getSection($section)) {
             if (ActorKind::Agent === $actor->kind && \in_array($section, self::AGENT_LIMITED_SECTIONS, true) && mb_strlen($text, 'UTF-8') > self::AGENT_SECTION_MAX_CHARACTERS) {
@@ -674,7 +674,7 @@ final class IssueCommands
             }
 
             $issue->changeSection($section, $text, $now);
-            $this->entityManager->persist(IssueEntry::sectionChanged($issue, $actor, $section, $text, $now));
+            $this->entityManager->persist(IssueEntry::sectionChanged($issue, $actor, $session, $section, $text, $now));
         }
     }
 
