@@ -178,7 +178,7 @@ final class IssueQuery
     /**
      * The issue, its links, and its thread, each oldest first.
      *
-     * @param bool $history False: no replaced entry, and no text in a section_changed entry, because the issue has it (D123)
+     * @param bool $history False: no replaced entry, and only the entries with text: a comment, a status change with a note, and a plan approval with a review note, because the issue has the result of the others (D123)
      *
      * @throws NotFound
      */
@@ -213,7 +213,7 @@ final class IssueQuery
         foreach ($thread as $entry) {
             $id = $entry->getId()->toString();
 
-            if ($history || !isset($replacedBy[$id])) {
+            if ($history || (!isset($replacedBy[$id]) && self::hasText($entry))) {
                 $entries[] = self::entry($entry, $history, $replaces[$id] ?? null, $replacedBy[$id] ?? null);
             }
         }
@@ -594,6 +594,16 @@ final class IssueQuery
         }
 
         return [$replaces, $replacedBy];
+    }
+
+    private static function hasText(IssueEntry $entry): bool
+    {
+        return match ($entry->getKind()) {
+            IssueEntryKind::Comment => true,
+            IssueEntryKind::StatusChanged => null !== $entry->get('note'),
+            IssueEntryKind::PlanApproved => null !== $entry->get('reviewNote'),
+            default => false,
+        };
     }
 
     /**

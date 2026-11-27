@@ -4906,7 +4906,7 @@ final class BundledSchemas
             'thread' => [
                 'type' => 'array',
                 'items' => ['$ref' => '#/$defs/IssueEntry'],
-                'description' => 'Oldest first. Without history: no entry with replacedBy.',
+                'description' => 'Oldest first. Without history: no entry with replacedBy, and only a comment, a status_changed entry with a note, and a plan_approved entry with a reviewNote.',
             ],
         ],
         '$defs' => [
@@ -5437,7 +5437,7 @@ final class BundledSchemas
                         'entry' => ['$ref' => '#/$defs/IssueEntry'],
                     ],
                 ],
-                'description' => 'With a cursor: the entries after it, oldest first, as get_issue reads them without history. Without a cursor: empty.',
+                'description' => 'With a cursor: the entries after it, oldest first, without a replaced entry. Without a cursor: empty.',
             ],
         ],
         '$defs' => [

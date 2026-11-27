@@ -322,14 +322,14 @@
                 "history": {
                     "type": "boolean",
                     "default": false,
-                    "description": "true: also the replaced entries, and the text of each section version"
+                    "description": "true: also the replaced entries, the entries without text, and the text of each section version"
                 }
             },
             "required": [
                 "issue"
             ]
         },
-        "description": "Read one issue: the six sections problem, acceptanceCriteria, plan, result, followUps, and notes, planRevision, the plan approval, allowedStatuses, its links, and its thread. By default the thread is the current content: it has no replaced entry, and a section_changed entry names its section and holds no text, because the issue has it. history: true returns the full log: every entry, also each earlier version of a section with its text in body, and each replaced comment. replacedBy of an entry is the id of the entry that replaced it, or null.",
+        "description": "Read one issue: the six sections problem, acceptanceCriteria, plan, result, followUps, and notes, planRevision, the plan approval, allowedStatuses, its links, and its thread. By default the thread is the current content: no replaced entry, and only the entries with text: comments, status changes with a note, and plan approvals with a review note. The issue has the result of the other entries. history: true returns the full log: every entry, also each version of a section with its text in body, each status change, plan approval, and field change, and each replaced comment. replacedBy of an entry is the id of the entry that replaced it, or null.",
         "annotations": {
             "readOnlyHint": true,
             "destructiveHint": false,
@@ -381,7 +381,7 @@
                 "project"
             ]
         },
-        "description": "Return what changed in one project since cursor: the new entries of the threads of its issues, oldest first, each with the summary of its issue, as get_issue reads them without history. Your own entries and replaced entries are left out. Send your session to get the entries of your other sessions; without it, the entries of every session of your token are left out. Without a cursor, return the issues in todo, in_progress, in_review, and approved, and the newest cursor. Always keep the returned cursor for the next call; if hasMore is true, call again at once. Poll it while an issue waits for the user: answers are a comment with the label answer, a dismissal is a comment with the label dismissal, an approval is a plan_approved entry, a change of the approval is a field_changed entry with field approval. A link and a new issue without a problem write no entry.",
+        "description": "Return what changed in one project since cursor: the new entries of the threads of its issues, oldest first, each with the summary of its issue. Your own entries and replaced entries are left out. Send your session to get the entries of your other sessions; without it, the entries of every session of your token are left out. Without a cursor, return the issues in todo, in_progress, in_review, and approved, and the newest cursor. Always keep the returned cursor for the next call; if hasMore is true, call again at once. Poll it while an issue waits for the user: answers are a comment with the label answer, a dismissal is a comment with the label dismissal, an approval is a plan_approved entry, a change of the approval is a field_changed entry with field approval. A link and a new issue without a problem write no entry.",
         "annotations": {
             "readOnlyHint": true,
             "destructiveHint": false,

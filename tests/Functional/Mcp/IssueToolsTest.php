@@ -83,7 +83,7 @@ final class IssueToolsTest extends WebTestCase
         self::assertCount(1, $todo['items']);
         self::assertSame($second, $detail['issue']);
         self::assertSame([], $detail['links']);
-        self::assertSame([['section_changed', 'problem', null]], array_map(static fn (array $entry): array => [$entry['kind'], $entry['section'], $entry['body']], $detail['thread']), 'A section_changed entry has its section and no text.');
+        self::assertSame([], $detail['thread'], 'A section version has no text.');
         self::assertSame('problem', $this->refusal('create_issue', ['project' => 'SM', 'title' => 'Without a problem', 'category' => 'change', 'status' => 'todo'])['field']);
         self::assertSame(['SM-3'], [$this->call('create_issue', ['project' => 'SM', 'title' => 'After a refusal', 'category' => 'change'])['key']], 'A refused issue takes no number.');
     }
@@ -132,7 +132,7 @@ final class IssueToolsTest extends WebTestCase
         $waiting = array_map(fn (string $status): array => [$status, $this->call('set_issue_status', $issue + ['status' => $status])['waitingFor']], ['backlog', 'todo', 'in_progress', 'in_review', 'approved', 'draft']);
         $refused = $this->refusal('set_issue_status', $issue + ['status' => 'backlog', 'waitingFor' => 'requester']);
         $handedOver = $this->call('set_issue_status', $issue + ['status' => 'draft', 'waitingFor' => 'assignee']);
-        $entry = array_last($this->call('get_issue', $issue)['thread']);
+        $entry = array_last($this->call('get_issue', $issue + ['history' => true])['thread']);
 
         self::assertSame([['backlog', null], ['todo', 'assignee'], ['in_progress', 'assignee'], ['in_review', 'requester'], ['approved', 'assignee'], ['draft', 'requester']], $waiting);
         self::assertSame('waitingFor', $refused['field']);
@@ -301,7 +301,7 @@ final class IssueToolsTest extends WebTestCase
 
         $approved = $this->call('approve_plan', $issue + ['planRevision' => $planned['planRevision'], 'reviewer' => self::REVIEWER, 'reviewNote' => self::REVIEW_NOTE]);
         $sameText = $this->call('update_issue', $issue + ['plan' => self::PLAN]);
-        $entriesAfterSameText = count($this->call('get_issue', $issue)['thread']);
+        $entriesAfterSameText = count($this->call('get_issue', $issue + ['history' => true])['thread']);
         $newText = $this->call('update_issue', $issue + ['plan' => self::PLAN.' 3. Update the README.']);
 
         self::assertNull($planned['planApproval']);
@@ -526,13 +526,38 @@ final class IssueToolsTest extends WebTestCase
         $current = $this->call('get_issue', $issue)['thread'];
         $history = $this->call('get_issue', $issue + ['history' => true])['thread'];
 
-        self::assertSame([['section_changed', 'problem', null, null, null], ['section_changed', 'plan', null, $first, null]], array_map($row, $current));
+        self::assertSame([], $current, 'The approval has a review note, but its plan version is replaced.');
         self::assertSame([
             ['section_changed', 'problem', self::PROBLEM, null, null],
             ['section_changed', 'plan', self::PLAN, null, $second],
             ['plan_approved', null, null, null, $second],
             ['section_changed', 'plan', $newPlan, $first, null],
         ], array_map($row, $history));
+    }
+
+    #[TestDox('get_issue without history keeps only a comment, a status change with a note, and a plan approval with a review note, and history keeps every entry')]
+    public function testDefaultThreadKeepsEntriesWithText(): void
+    {
+        self::storeProject($this->user->getTenantId(), 'SM', ApprovalMode::AgentReview);
+        $issue = ['issue' => $this->call('create_issue', ['project' => 'SM', 'title' => 'Round invoice totals once', 'category' => 'change', 'problem' => self::PROBLEM, 'status' => 'todo'])['key']];
+        $this->call('update_issue', $issue + ['category' => 'bug']);
+        $planRevision = $this->call('update_issue', $issue + ['plan' => self::PLAN])['planRevision'];
+        $this->client->loginUser($this->user, 'web');
+        self::assertSame(200, self::apiRequest($this->client, 'POST', '/api/v1/issues/SM-1/plan-approval', ['planRevision' => $planRevision])->getStatusCode());
+        $this->call('approve_plan', $issue + ['planRevision' => $planRevision, 'reviewer' => self::REVIEWER, 'reviewNote' => self::REVIEW_NOTE]);
+        $this->call('comment_on_issue', $issue + ['body' => 'The test is next.']);
+        $this->call('set_issue_status', $issue + ['status' => 'in_progress']);
+        $this->call('set_issue_status', $issue + ['status' => 'todo', 'note' => 'Waits for SM-9.']);
+        $thread = fn (bool $history): array => $this->call('get_issue', $issue + ['history' => $history])['thread'];
+
+        self::assertSame(
+            [['plan_approved', self::REVIEW_NOTE], ['comment', 'The test is next.'], ['status_changed', 'Waits for SM-9.']],
+            array_map(static fn (array $entry): array => [$entry['kind'], $entry['reviewNote'] ?? $entry['body'] ?? $entry['note']], $thread(false)),
+        );
+        self::assertSame(
+            ['section_changed', 'field_changed', 'section_changed', 'plan_approved', 'plan_approved', 'comment', 'status_changed', 'status_changed'],
+            array_column($thread(true), 'kind'),
+        );
     }
 
     #[TestDox('A comment with replaces takes the replaced comment out of get_issue and list_comments, and history keeps it')]
@@ -563,7 +588,7 @@ final class IssueToolsTest extends WebTestCase
         $this->call('comment_on_issue', ['issue' => 'SM-2', 'body' => 'The PDF has no footer.']);
         $this->client->loginUser($this->user, 'web');
         self::assertSame(201, self::apiRequest($this->client, 'POST', '/api/v1/issues/SM-1/comments', ['body' => 'Keep `round()` as deprecated.'])->getStatusCode());
-        [$section, $comment, $ofUser] = array_column($this->call('get_issue', ['issue' => 'SM-1'])['thread'], 'id');
+        [$section, $comment, $ofUser] = array_column($this->call('get_issue', ['issue' => 'SM-1', 'history' => true])['thread'], 'id');
         $ofOtherIssue = $this->call('get_issue', ['issue' => 'SM-2'])['thread'][0]['id'];
         $replace = ['issue' => 'SM-1', 'body' => '`round()` stays.'];
 
@@ -639,7 +664,7 @@ final class IssueToolsTest extends WebTestCase
         self::assertJsonRpcError($this->mcp->callToolResponse('link_issues', ['issue' => 'SM-2', 'target' => 'SM-1']), -32602);
         $blankNote = $this->refusal('link_issues', ['issue' => 'SM-2', 'target' => 'SM-1', 'note' => ' ']);
         $linked = $this->call('link_issues', ['issue' => 'SM-2', 'target' => 'SM-1', 'note' => $note]);
-        $origin = $this->call('get_issue', ['issue' => 'SM-1']);
+        $origin = $this->call('get_issue', ['issue' => 'SM-1', 'history' => true]);
         $followUp = $this->call('get_issue', ['issue' => 'SM-2']);
         $selfLink = $this->refusal('link_issues', ['issue' => 'SM-1', 'target' => 'SM-1', 'note' => $note]);
 

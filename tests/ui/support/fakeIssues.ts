@@ -514,9 +514,13 @@ function versioned(thread: IssueEntry[]): IssueEntry[] {
     return entries;
 }
 
-/** I2 without `history`: no replaced entry, and no text in a section version. */
+/** I2 without `history`: no replaced entry, and only the entries with text. */
 function currentContent(thread: IssueEntry[]): IssueEntry[] {
-    return thread.filter(({ replacedBy }) => null === replacedBy).map((known) => (null === known.section ? known : { ...known, body: null }));
+    return thread.filter((known) => null === known.replacedBy && hasText(known));
+}
+
+function hasText({ kind, note, reviewNote }: IssueEntry): boolean {
+    return 'comment' === kind || ('status_changed' === kind && null !== note) || ('plan_approved' === kind && null !== reviewNote);
 }
 
 function notFound(): MockResponse {

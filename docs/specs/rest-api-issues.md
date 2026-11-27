@@ -95,7 +95,7 @@ An issue is open while its status is not `done` and not `wont_do`. The cutoff of
 
 | Query | Type | Default | Notes |
 |---|---|---|---|
-| `history` | boolean | false | false: the current content. The thread has no replaced entry, and a `section_changed` entry has `body` null, because the issue has the text. true: every entry, and a `section_changed` entry has the text of its version in `body`. |
+| `history` | boolean | false | false: the current content. The thread has no replaced entry, and only the entries with text: a `comment`, a `status_changed` entry with a `note`, and a `plan_approved` entry with a `reviewNote`, because the issue has the result of the others. true: every entry, and a `section_changed` entry has the text of its version in `body`. |
 
 An entry is replaced when its `replacedBy` is not null, as the [issue tools](mcp.md#issue-tools) define. The MCP tool `get_issue` returns the same body.
 
@@ -240,7 +240,7 @@ Each write that appends an entry to the thread of an issue gives the entry the n
 
 - **Without a cursor:** `issues` holds the summaries of the issues of the project in `todo`, `in_progress`, `in_review`, and `approved`, newest `updatedAt` first, then by ID, at most `limit`. `entries` is empty, `hasMore` is false, and `cursor` is the newest number of the project, 0 for a project without a numbered entry.
 - **With a cursor:** `entries` holds the entries after `cursor`, oldest first, each as `{issue, entry}`: the summary of its issue and the entry. `issues` is empty. The read takes the newest number of the project first, then the entries up to it, so it misses no entry that commits later. It reads at most `limit` entries. With more, `hasMore` is true and `cursor` is the number of the last entry that it read; else `cursor` is the newest number. A page can hold fewer than `limit` entries, also none, while `hasMore` is true, because it leaves out entries.
-- **Left out:** the entries of the caller, and each entry that is replaced at the time of the read. An entry reads as in I2 without `history`: `replacedBy` is null, and a `section_changed` entry has `body` null, because the issue has the text. An entry from before the sequence has no number and comes before every cursor.
+- **Left out:** the entries of the caller, and each entry that is replaced at the time of the read. `replacedBy` of an entry is null, and a `section_changed` entry has `body` null, because the issue has the text. An entry from before the sequence has no number and comes before every cursor.
 - **The caller** is the actor of the call: a session is its user, and a token is the agent of its name and its user. Two tokens of one user with the same name are one caller. With `session`, the entries of the caller are only those with this session or without one, so an agent sees the entries of its other sessions. Without `session`, an agent does not see the entries of another session with its token name, for example the review comment that it recorded. An entry of a user, of `create_issue`, or from before the column has no session.
 - **No entry:** a link, a new issue without a `problem`, and the release of a claim (I11) write no entry, so no update tells of them. A change of the title, `category`, `approval`, `requester`, or `assignee` is a `field_changed` entry (D149).
 

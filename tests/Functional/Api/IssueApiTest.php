@@ -67,7 +67,7 @@ final class IssueApiTest extends WebTestCase
         self::assertSame([['key' => 'SM', 'name' => 'Project SM', 'approvalMode' => 'self', 'approvalGuidelines' => null, 'yoloMode' => false, 'repositories' => ['alpha']]], $projects['items']);
         self::assertSame(['SM-1', 'SM-2'], array_column($issues['items'], 'key'), 'In rank order.');
         self::assertSame(['SM-2'], array_column($todo['items'], 'key'));
-        self::assertSame(['SM-2', self::PROBLEM, ['section_changed']], [$detail['issue']['key'], $detail['issue']['problem'], array_column($detail['thread'], 'kind')]);
+        self::assertSame(['SM-2', self::PROBLEM, []], [$detail['issue']['key'], $detail['issue']['problem'], $detail['thread']], 'A section version has no text.');
     }
 
     #[TestDox('I3 writes a comment that get_issue shows with the actor kind user')]
@@ -89,19 +89,19 @@ final class IssueApiTest extends WebTestCase
         $firstPlan = $this->plannedIssue('todo');
         $this->agent('update_issue', ['issue' => 'SM-1', 'plan' => self::PLAN.' 3. Update the README.']);
         $this->agent('comment_on_issue', ['issue' => 'SM-1', 'body' => '`round()` goes.']);
-        $comment = $this->agent('get_issue', ['issue' => 'SM-1'])['thread'][2]['id'];
+        $comment = $this->agent('get_issue', ['issue' => 'SM-1'])['thread'][0]['id'];
         $row = static fn (array $entry): array => [$entry['kind'], $entry['body'], $entry['replaces']];
 
         self::assertApiResponse(self::apiRequest($this->client, 'POST', '/api/v1/issues/SM-1/comments', ['body' => 'Keep `round()` as deprecated.', 'replaces' => $comment]), 201, self::ISSUE);
         $current = self::assertApiResponse(self::apiRequest($this->client, 'GET', '/api/v1/issues/SM-1'), 200, 'issue.schema.json#/$defs/IssueDetail')['thread'];
         $history = self::assertApiResponse(self::apiRequest($this->client, 'GET', '/api/v1/issues/SM-1?history=true'), 200, 'issue.schema.json#/$defs/IssueDetail')['thread'];
 
-        self::assertSame([['section_changed', null, null], ['section_changed', null, $firstPlan], ['comment', 'Keep `round()` as deprecated.', $comment]], array_map($row, $current));
+        self::assertSame([['comment', 'Keep `round()` as deprecated.', $comment]], array_map($row, $current));
         self::assertSame(
             [['section_changed', self::PROBLEM, null], ['section_changed', self::PLAN, null], ['section_changed', self::PLAN.' 3. Update the README.', $firstPlan], ['comment', '`round()` goes.', null], ['comment', 'Keep `round()` as deprecated.', $comment]],
             array_map($row, $history),
         );
-        self::assertApiResponse(self::apiRequest($this->client, 'POST', '/api/v1/issues/SM-1/comments', ['body' => 'Remove `round()` in 3.0.', 'replaces' => $current[2]['id']]), 201, self::ISSUE);
+        self::assertApiResponse(self::apiRequest($this->client, 'POST', '/api/v1/issues/SM-1/comments', ['body' => 'Remove `round()` in 3.0.', 'replaces' => $current[0]['id']]), 201, self::ISSUE);
     }
 
     #[TestDox('I3 with answers replaces the open question comment with the label answer and each detail, get_issue has the trimmed pairs, I5 lists only the answer, and the answer takes no answers')]
@@ -199,7 +199,7 @@ final class IssueApiTest extends WebTestCase
 
         $handed = self::assertApiResponse(self::apiRequest($this->client, 'POST', '/api/v1/issues/SM-1/comments', ['body' => '', 'replaces' => $asked, 'questions' => $answers, 'waitingFor' => 'assignee']), 201, self::ISSUE);
 
-        $thread = $this->agent('get_issue', ['issue' => 'SM-1'])['thread'];
+        $thread = $this->agent('get_issue', ['issue' => 'SM-1', 'history' => true])['thread'];
         self::assertSame(['todo', 'assignee'], [$handed['status'], $handed['waitingFor']]);
         self::assertSame(
             [['comment', 'answer', 'user', null, null, null], ['status_changed', null, 'user', 'todo', 'todo', 'assignee']],
@@ -308,7 +308,7 @@ final class IssueApiTest extends WebTestCase
 
         $approved = self::assertApiResponse($this->approve('SM-1', $planRevision), 200, self::ISSUE);
 
-        $detail = $this->agent('get_issue', ['issue' => 'SM-1']);
+        $detail = $this->agent('get_issue', ['issue' => 'SM-1', 'history' => true]);
         $entry = $detail['thread'][array_key_last($detail['thread'])];
         self::assertSame(['todo', 'user', null, null], [$approved['status'], $approved['planApproval']['approvedBy']['kind'], $approved['planApproval']['reviewer'], $approved['planApproval']['reviewNote']]);
         self::assertSame(['plan_approved', 'user', null, null, $planRevision], [$entry['kind'], $entry['actor']['kind'], $entry['reviewer'], $entry['reviewNote'], $entry['planRevision']]);
@@ -328,7 +328,7 @@ final class IssueApiTest extends WebTestCase
 
         $approved = array_map(fn (array $approval): array => self::assertApiResponse($this->approve(...$approval), 200, self::ISSUE), [['SM-1', $inTodo], ['SM-2', $inDraft], ['SM-3', $withoutProblem]]);
 
-        $entry = array_last($this->agent('get_issue', ['issue' => 'SM-1'])['thread']);
+        $entry = array_last($this->agent('get_issue', ['issue' => 'SM-1', 'history' => true])['thread']);
         self::assertSame([['todo', 'assignee'], ['todo', 'assignee'], ['draft', 'assignee']], array_map(static fn (array $issue): array => [$issue['status'], $issue['waitingFor']], $approved));
         self::assertSame(['status_changed', 'user', 'todo', 'todo', 'assignee'], [$entry['kind'] ?? null, $entry['actor']['kind'] ?? null, $entry['from'] ?? null, $entry['to'] ?? null, $entry['waitingFor'] ?? null]);
         self::assertSame('user', $approved[2]['planApproval']['approvedBy']['kind'] ?? null);
@@ -346,7 +346,7 @@ final class IssueApiTest extends WebTestCase
         $this->agent('set_issue_status', ['issue' => 'SM-1', 'status' => 'approved', 'waitingFor' => 'requester']);
         $approved = self::assertApiResponse($this->approve('SM-1', $planRevision), 200, self::ISSUE);
 
-        $movesOfTheUser = array_filter($this->agent('get_issue', ['issue' => 'SM-1'])['thread'], static fn (array $entry): bool => 'status_changed' === $entry['kind'] && 'user' === $entry['actor']['kind']);
+        $movesOfTheUser = array_filter($this->agent('get_issue', ['issue' => 'SM-1', 'history' => true])['thread'], static fn (array $entry): bool => 'status_changed' === $entry['kind'] && 'user' === $entry['actor']['kind']);
         self::assertSame([['in_review', 'requester', 'user'], ['approved', 'requester', 'user']], array_map(static fn (array $issue): array => [$issue['status'], $issue['waitingFor'], $issue['planApproval']['approvedBy']['kind'] ?? null], [$inReview, $approved]));
         self::assertSame([], $movesOfTheUser);
     }
@@ -378,7 +378,7 @@ final class IssueApiTest extends WebTestCase
         $handed = self::assertApiResponse($handOver(), 200, self::ISSUE);
         self::assertApiResponse($handOver(), 200, self::ISSUE);
 
-        $moves = array_values(array_filter($this->agent('get_issue', ['issue' => 'SM-1'])['thread'], static fn (array $entry): bool => 'status_changed' === $entry['kind']));
+        $moves = array_values(array_filter($this->agent('get_issue', ['issue' => 'SM-1', 'history' => true])['thread'], static fn (array $entry): bool => 'status_changed' === $entry['kind']));
         self::assertSame(['todo', 'requester'], [$handed['status'], $handed['waitingFor']]);
         self::assertSame([['user', 'todo', 'todo', 'requester']], array_map(static fn (array $entry): array => [$entry['actor']['kind'], $entry['from'], $entry['to'], $entry['waitingFor']], $moves));
     }
@@ -396,7 +396,7 @@ final class IssueApiTest extends WebTestCase
         self::assertSame(['agent', 'agent', 'requester'], [$updated['requester']['kind'], $updated['assignee']['kind'], $updated['waitingFor']]);
         self::assertSame(
             [['field_changed', 'user', 'requester', 'user', 'agent'], ['field_changed', 'user', 'assignee', 'user', 'agent']],
-            array_map(static fn (array $entry): array => [$entry['kind'], $entry['actor']['kind'], $entry['field'], $entry['oldValue'], $entry['newValue']], $this->agent('get_issue', ['issue' => 'SM-1'])['thread']),
+            array_map(static fn (array $entry): array => [$entry['kind'], $entry['actor']['kind'], $entry['field'], $entry['oldValue'], $entry['newValue']], $this->agent('get_issue', ['issue' => 'SM-1', 'history' => true])['thread']),
         );
     }
 
@@ -501,7 +501,7 @@ final class IssueApiTest extends WebTestCase
         $again = self::assertApiResponse($status('done'), 200, self::ISSUE);
         $reopened = self::assertApiResponse($status('todo'), 200, self::ISSUE);
 
-        $moves = array_values(array_filter($this->agent('get_issue', ['issue' => 'SM-1'])['thread'], static fn (array $entry): bool => 'status_changed' === $entry['kind']));
+        $moves = array_values(array_filter($this->agent('get_issue', ['issue' => 'SM-1', 'history' => true])['thread'], static fn (array $entry): bool => 'status_changed' === $entry['kind']));
         self::assertSame(['in_progress', null, 'done', 'done', 'todo'], [$started['status'], $started['planApproval'], $done['status'], $again['status'], $reopened['status']]);
         self::assertSame([['field' => 'result', 'message' => 'An issue in done needs a result.']], $withoutResult['details']['violations'] ?? null);
         self::assertSame([['user', 'todo', 'in_progress'], ['user', 'in_progress', 'done'], ['user', 'done', 'todo']], array_map(static fn (array $entry): array => [$entry['actor']['kind'], $entry['from'], $entry['to']], $moves));

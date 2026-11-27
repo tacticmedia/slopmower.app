@@ -79,7 +79,7 @@ final class IssueFieldChangesTest extends WebTestCase
             ['agent', 'title', 'Round invoice totals', 'Round invoice totals once'],
             ['agent', 'approval', 'self', 'user'],
             ['agent', 'requester', 'agent', 'user'],
-        ], array_map(static fn (array $entry): array => [$entry['actor']['kind'], $entry['field'], $entry['oldValue'], $entry['newValue']], $this->call('get_issue', $issue)['thread']));
+        ], array_map(static fn (array $entry): array => [$entry['actor']['kind'], $entry['field'], $entry['oldValue'], $entry['newValue']], $this->call('get_issue', $issue + ['history' => true])['thread']));
     }
 
     /**
