@@ -25,6 +25,8 @@ const COMMAND_PATHS: Record<RequestCommandIntent['intent'], string> = {
     accept_suggestion: 'accept-suggestion',
     dismiss_suggestion: 'dismiss-suggestion',
     set_title: 'title',
+    set_type: 'type',
+    set_group: 'group',
 };
 
 export const REQUEST_SORTS = ['updated', 'created', 'path'] as const;

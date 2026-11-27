@@ -269,6 +269,9 @@ export function userActions(status: RequestStatus, wontDoBy: ActorKind | null = 
         actions.push('accept_suggestion', 'dismiss_suggestion');
     }
     actions.push('set_title');
+    if (('open' === status || 'reopened' === status) && !suggestionPending) {
+        actions.push('set_type', 'set_group');
+    }
 
     return actions;
 }

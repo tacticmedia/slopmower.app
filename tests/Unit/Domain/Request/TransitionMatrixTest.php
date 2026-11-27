@@ -37,6 +37,8 @@ final class TransitionMatrixTest extends KernelTestCase
     private const string PLAN_WAIVED = 'request.plan_waived';
     private const string ACCEPTED = 'request.suggestion_accepted';
     private const string DISMISSED = 'request.suggestion_dismissed';
+    private const string RETYPED = 'request.retyped';
+    private const string REGROUPED = 'request.regrouped';
 
     /**
      * Columns: open, in_progress, ready_for_review, verified, reopened, wont_do by agent, wont_do by user, then the
@@ -120,6 +122,16 @@ final class TransitionMatrixTest extends KernelTestCase
         ],
         'dismiss_suggestion' => [
             'user' => [self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::DISMISSED],
+            'claiming agent' => [self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T],
+            'another agent' => [self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T],
+        ],
+        'set_type' => [
+            'user' => [self::RETYPED, self::T, self::T, self::T, self::RETYPED, self::T, self::T, self::T, self::T, self::T, self::T, self::T],
+            'claiming agent' => [self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T],
+            'another agent' => [self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T],
+        ],
+        'set_group' => [
+            'user' => [self::REGROUPED, self::T, self::T, self::T, self::REGROUPED, self::T, self::T, self::T, self::T, self::T, self::T, self::T],
             'claiming agent' => [self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T],
             'another agent' => [self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T, self::T],
         ],

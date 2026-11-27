@@ -53,6 +53,7 @@ final class AllowedActions
             Action::SetPlanRequirement => $isUser && !$suggestionPending && ($openOrReopened || $inProgress),
             Action::AcceptSuggestion, Action::DismissSuggestion => $isUser && $suggestionPending,
             Action::SetTitle => $isUser || ($isAgent && null === $state->title),
+            Action::SetType, Action::SetGroup => $isUser && $openOrReopened && !$suggestionPending,
         };
     }
 }

@@ -79,6 +79,8 @@ final class CrossTenantCases
             'api_request_accept_suggestion' => ['method' => 'POST', 'path' => '/api/v1/requests/{requestId}/accept-suggestion', 'body' => null, 'status' => 200, 'schema' => 'request-command-result.schema.json'],
             'api_request_dismiss_suggestion' => ['method' => 'POST', 'path' => '/api/v1/requests/{requestId}/dismiss-suggestion', 'body' => null, 'status' => 200, 'schema' => 'request-command-result.schema.json'],
             'api_request_title' => ['method' => 'POST', 'path' => '/api/v1/requests/{requestId}/title', 'body' => ['title' => 'Use Money'], 'status' => 200, 'schema' => 'request-command-result.schema.json'],
+            'api_request_type' => ['method' => 'POST', 'path' => '/api/v1/requests/{requestId}/type', 'body' => ['type' => 'question'], 'status' => 200, 'schema' => 'request-command-result.schema.json'],
+            'api_request_group' => ['method' => 'POST', 'path' => '/api/v1/requests/{requestId}/group', 'body' => ['group' => 'Logging'], 'status' => 200, 'schema' => 'request-command-result.schema.json'],
             'api_draft_list' => ['method' => 'GET', 'path' => '/api/v1/reviews/{reviewId}/drafts', 'body' => null, 'status' => 200, 'schema' => 'lists.schema.json#/$defs/DraftList'],
             'api_draft_create' => ['method' => 'POST', 'path' => '/api/v1/reviews/{reviewId}/drafts', 'body' => ['kind' => 'new_request', 'anchor' => ['kind' => 'file', 'path' => 'README.md'], 'body' => 'Use `Money`.'], 'status' => 201, 'schema' => 'draft.schema.json'],
             'api_draft_update' => ['method' => 'PATCH', 'path' => '/api/v1/drafts/{draftId}', 'body' => ['body' => 'Use `Money` for taxes too.'], 'status' => 200, 'schema' => 'draft.schema.json'],

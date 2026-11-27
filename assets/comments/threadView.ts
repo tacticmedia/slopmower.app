@@ -65,7 +65,7 @@ export type ThreadView = {
 };
 
 /** Entries that show without a body, a diff, or a pull request: their caption says what happened. */
-const BODILESS_TYPES: readonly ThreadEntryType[] = ['request.proposal_approved', 'request.plan_required', 'request.plan_waived', 'request.suggestion_accepted', 'request.suggestion_dismissed'];
+const BODILESS_TYPES: readonly ThreadEntryType[] = ['request.proposal_approved', 'request.plan_required', 'request.plan_waived', 'request.suggestion_accepted', 'request.suggestion_dismissed', 'request.regrouped'];
 
 /**
  * Entries without a body, a diff, or a pull request, such as a claim, are left out, except {@link BODILESS_TYPES}.

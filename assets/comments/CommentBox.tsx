@@ -18,7 +18,7 @@ const SUBMIT_SHORTCUT: ModShortcut = { key: 'Enter', shift: false };
 
 export const TITLE_MAX_CHARACTERS = 200;
 
-const GROUP_MAX_CHARACTERS = 80;
+export const GROUP_MAX_CHARACTERS = 80;
 
 /** `title` and `group` are absent without their field or when it is blank, so Q2, D2, and D3 get no such key. */
 export type CommentText = { title?: string; body: string; requireApproval: boolean; type: RequestType; group?: string };

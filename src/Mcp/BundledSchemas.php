@@ -924,7 +924,7 @@ final class BundledSchemas
                             ['$ref' => '#/$defs/Group'],
                             ['type' => 'null'],
                         ],
-                        'description' => 'Requests with the same group are one unit of feedback. Set when the request opens; it does not change after that. Null without a group.',
+                        'description' => 'Requests with the same group are one unit of feedback. The user changes it while the request is open or reopened, with Q25. Null without a group.',
                     ],
                     'suggestion' => [
                         'anyOf' => [
@@ -983,7 +983,7 @@ final class BundledSchemas
                     ],
                     ['type' => 'string'],
                 ],
-                'description' => 'Open set. What the user asks for: change, a code change; question, an answer without a code change; rule, a rule that the agent adds to AGENTS.md and follows from then on. Set when the request opens; it does not change after that.',
+                'description' => 'Open set. What the user asks for: change, a code change; question, an answer without a code change; rule, a rule that the agent adds to AGENTS.md and follows from then on. The user changes it while the request is open or reopened, with Q24.',
             ],
             'Resolution' => [
                 'anyOf' => [
@@ -1289,7 +1289,7 @@ final class BundledSchemas
                     [
                         'enum' => [
                             'review.started', 'review.closed', 'request.opened', 'request.commented', 'request.claimed', 'request.released', 'commit.linked', 'commit.unlinked', 'commit.found', 'pull_request.linked', 'pull_request.unlinked', 'request.ready_for_review', 'request.wont_do', 'request.verified', 'request.reopened', 'request.proposed', 'request.proposal_approved', 'request.proposal_rejected', 'request.plan_required', 'request.plan_waived',
-                            'request.suggestion_accepted', 'request.suggestion_dismissed', 'request.retitled', 'batch.submitted',
+                            'request.suggestion_accepted', 'request.suggestion_dismissed', 'request.retitled', 'request.retyped', 'request.regrouped', 'batch.submitted',
                         ],
                     ],
                     ['type' => 'string'],
@@ -1483,7 +1483,7 @@ final class BundledSchemas
                             ['$ref' => '#/$defs/Group'],
                             ['type' => 'null'],
                         ],
-                        'description' => 'Requests with the same group are one unit of feedback. Set when the request opens; it does not change after that. Null without a group.',
+                        'description' => 'Requests with the same group are one unit of feedback. The user changes it while the request is open or reopened, with Q25. Null without a group.',
                     ],
                     'suggestion' => [
                         'anyOf' => [
@@ -1542,7 +1542,7 @@ final class BundledSchemas
                     ],
                     ['type' => 'string'],
                 ],
-                'description' => 'Open set. What the user asks for: change, a code change; question, an answer without a code change; rule, a rule that the agent adds to AGENTS.md and follows from then on. Set when the request opens; it does not change after that.',
+                'description' => 'Open set. What the user asks for: change, a code change; question, an answer without a code change; rule, a rule that the agent adds to AGENTS.md and follows from then on. The user changes it while the request is open or reopened, with Q24.',
             ],
             'Resolution' => [
                 'anyOf' => [
@@ -1779,7 +1779,7 @@ final class BundledSchemas
             'Action' => [
                 'anyOf' => [
                     [
-                        'enum' => ['reply', 'claim', 'release', 'link_commits', 'unlink_commit', 'link_pull_request', 'unlink_pull_request', 'mark_ready_for_review', 'mark_wont_do', 'verify', 'reopen', 'propose_solution', 'approve_proposal', 'set_plan_requirement', 'accept_suggestion', 'dismiss_suggestion', 'set_title'],
+                        'enum' => ['reply', 'claim', 'release', 'link_commits', 'unlink_commit', 'link_pull_request', 'unlink_pull_request', 'mark_ready_for_review', 'mark_wont_do', 'verify', 'reopen', 'propose_solution', 'approve_proposal', 'set_plan_requirement', 'accept_suggestion', 'dismiss_suggestion', 'set_title', 'set_type', 'set_group'],
                     ],
                     ['type' => 'string'],
                 ],
@@ -2319,7 +2319,7 @@ final class BundledSchemas
                     ],
                     ['type' => 'string'],
                 ],
-                'description' => 'Open set. What the user asks for: change, a code change; question, an answer without a code change; rule, a rule that the agent adds to AGENTS.md and follows from then on. Set when the request opens; it does not change after that.',
+                'description' => 'Open set. What the user asks for: change, a code change; question, an answer without a code change; rule, a rule that the agent adds to AGENTS.md and follows from then on. The user changes it while the request is open or reopened, with Q24.',
             ],
             'Resolution' => [
                 'anyOf' => [
@@ -2376,7 +2376,7 @@ final class BundledSchemas
                     'occurredAt' => ['$ref' => '#/$defs/DateTime'],
                     'body' => [
                         'type' => ['string', 'null'],
-                        'description' => 'opened: request body; commented: comment, which can be empty when questions holds answers; proposed: plan; suggestion_accepted: the text that the user edited, else null; retitled: the new title; released, ready_for_review, verified, reopened, proposal_approved, proposal_rejected, suggestion_dismissed, commit.linked, pull_request.linked: note; wont_do: reason; else null.',
+                        'description' => 'opened: request body; commented: comment, which can be empty when questions holds answers; proposed: plan; suggestion_accepted: the text that the user edited, else null; retitled: the new title; retyped: the new type; regrouped: the new group, null when removed; released, ready_for_review, verified, reopened, proposal_approved, proposal_rejected, suggestion_dismissed, commit.linked, pull_request.linked: note; wont_do: reason; else null.',
                     ],
                     'diff' => [
                         'anyOf' => [
@@ -2426,7 +2426,7 @@ final class BundledSchemas
                     [
                         'enum' => [
                             'request.opened', 'request.commented', 'request.claimed', 'request.released', 'commit.linked', 'commit.unlinked', 'commit.found', 'pull_request.linked', 'pull_request.unlinked', 'request.ready_for_review', 'request.wont_do', 'request.verified', 'request.reopened', 'request.proposed', 'request.proposal_approved', 'request.proposal_rejected', 'request.plan_required', 'request.plan_waived', 'request.suggestion_accepted', 'request.suggestion_dismissed',
-                            'request.retitled',
+                            'request.retitled', 'request.retyped', 'request.regrouped',
                         ],
                     ],
                     ['type' => 'string'],
@@ -2474,7 +2474,7 @@ final class BundledSchemas
             'Action' => [
                 'anyOf' => [
                     [
-                        'enum' => ['reply', 'claim', 'release', 'link_commits', 'unlink_commit', 'link_pull_request', 'unlink_pull_request', 'mark_ready_for_review', 'mark_wont_do', 'verify', 'reopen', 'propose_solution', 'approve_proposal', 'set_plan_requirement', 'accept_suggestion', 'dismiss_suggestion', 'set_title'],
+                        'enum' => ['reply', 'claim', 'release', 'link_commits', 'unlink_commit', 'link_pull_request', 'unlink_pull_request', 'mark_ready_for_review', 'mark_wont_do', 'verify', 'reopen', 'propose_solution', 'approve_proposal', 'set_plan_requirement', 'accept_suggestion', 'dismiss_suggestion', 'set_title', 'set_type', 'set_group'],
                     ],
                     ['type' => 'string'],
                 ],
@@ -2711,7 +2711,7 @@ final class BundledSchemas
                     [
                         'enum' => [
                             'review.started', 'review.closed', 'request.opened', 'request.commented', 'request.claimed', 'request.released', 'commit.linked', 'commit.unlinked', 'commit.found', 'pull_request.linked', 'pull_request.unlinked', 'request.ready_for_review', 'request.wont_do', 'request.verified', 'request.reopened', 'request.proposed', 'request.proposal_approved', 'request.proposal_rejected', 'request.plan_required', 'request.plan_waived',
-                            'request.suggestion_accepted', 'request.suggestion_dismissed', 'request.retitled', 'batch.submitted',
+                            'request.suggestion_accepted', 'request.suggestion_dismissed', 'request.retitled', 'request.retyped', 'request.regrouped', 'batch.submitted',
                         ],
                     ],
                     ['type' => 'string'],
@@ -2905,7 +2905,7 @@ final class BundledSchemas
                             ['$ref' => '#/$defs/Group'],
                             ['type' => 'null'],
                         ],
-                        'description' => 'Requests with the same group are one unit of feedback. Set when the request opens; it does not change after that. Null without a group.',
+                        'description' => 'Requests with the same group are one unit of feedback. The user changes it while the request is open or reopened, with Q25. Null without a group.',
                     ],
                     'suggestion' => [
                         'anyOf' => [
@@ -2964,7 +2964,7 @@ final class BundledSchemas
                     ],
                     ['type' => 'string'],
                 ],
-                'description' => 'Open set. What the user asks for: change, a code change; question, an answer without a code change; rule, a rule that the agent adds to AGENTS.md and follows from then on. Set when the request opens; it does not change after that.',
+                'description' => 'Open set. What the user asks for: change, a code change; question, an answer without a code change; rule, a rule that the agent adds to AGENTS.md and follows from then on. The user changes it while the request is open or reopened, with Q24.',
             ],
             'Resolution' => [
                 'anyOf' => [
@@ -3267,7 +3267,7 @@ final class BundledSchemas
                     [
                         'enum' => [
                             'review.started', 'review.closed', 'request.opened', 'request.commented', 'request.claimed', 'request.released', 'commit.linked', 'commit.unlinked', 'commit.found', 'pull_request.linked', 'pull_request.unlinked', 'request.ready_for_review', 'request.wont_do', 'request.verified', 'request.reopened', 'request.proposed', 'request.proposal_approved', 'request.proposal_rejected', 'request.plan_required', 'request.plan_waived',
-                            'request.suggestion_accepted', 'request.suggestion_dismissed', 'request.retitled', 'batch.submitted',
+                            'request.suggestion_accepted', 'request.suggestion_dismissed', 'request.retitled', 'request.retyped', 'request.regrouped', 'batch.submitted',
                         ],
                     ],
                     ['type' => 'string'],
@@ -3461,7 +3461,7 @@ final class BundledSchemas
                             ['$ref' => '#/$defs/Group'],
                             ['type' => 'null'],
                         ],
-                        'description' => 'Requests with the same group are one unit of feedback. Set when the request opens; it does not change after that. Null without a group.',
+                        'description' => 'Requests with the same group are one unit of feedback. The user changes it while the request is open or reopened, with Q25. Null without a group.',
                     ],
                     'suggestion' => [
                         'anyOf' => [
@@ -3520,7 +3520,7 @@ final class BundledSchemas
                     ],
                     ['type' => 'string'],
                 ],
-                'description' => 'Open set. What the user asks for: change, a code change; question, an answer without a code change; rule, a rule that the agent adds to AGENTS.md and follows from then on. Set when the request opens; it does not change after that.',
+                'description' => 'Open set. What the user asks for: change, a code change; question, an answer without a code change; rule, a rule that the agent adds to AGENTS.md and follows from then on. The user changes it while the request is open or reopened, with Q24.',
             ],
             'Resolution' => [
                 'anyOf' => [
@@ -3814,7 +3814,7 @@ final class BundledSchemas
                     [
                         'enum' => [
                             'review.started', 'review.closed', 'request.opened', 'request.commented', 'request.claimed', 'request.released', 'commit.linked', 'commit.unlinked', 'commit.found', 'pull_request.linked', 'pull_request.unlinked', 'request.ready_for_review', 'request.wont_do', 'request.verified', 'request.reopened', 'request.proposed', 'request.proposal_approved', 'request.proposal_rejected', 'request.plan_required', 'request.plan_waived',
-                            'request.suggestion_accepted', 'request.suggestion_dismissed', 'request.retitled', 'batch.submitted',
+                            'request.suggestion_accepted', 'request.suggestion_dismissed', 'request.retitled', 'request.retyped', 'request.regrouped', 'batch.submitted',
                         ],
                     ],
                     ['type' => 'string'],
@@ -4008,7 +4008,7 @@ final class BundledSchemas
                             ['$ref' => '#/$defs/Group'],
                             ['type' => 'null'],
                         ],
-                        'description' => 'Requests with the same group are one unit of feedback. Set when the request opens; it does not change after that. Null without a group.',
+                        'description' => 'Requests with the same group are one unit of feedback. The user changes it while the request is open or reopened, with Q25. Null without a group.',
                     ],
                     'suggestion' => [
                         'anyOf' => [
@@ -4067,7 +4067,7 @@ final class BundledSchemas
                     ],
                     ['type' => 'string'],
                 ],
-                'description' => 'Open set. What the user asks for: change, a code change; question, an answer without a code change; rule, a rule that the agent adds to AGENTS.md and follows from then on. Set when the request opens; it does not change after that.',
+                'description' => 'Open set. What the user asks for: change, a code change; question, an answer without a code change; rule, a rule that the agent adds to AGENTS.md and follows from then on. The user changes it while the request is open or reopened, with Q24.',
             ],
             'Resolution' => [
                 'anyOf' => [

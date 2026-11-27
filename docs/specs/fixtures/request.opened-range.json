@@ -92,7 +92,7 @@
   "commits": [],
   "pullRequestUrls": [],
   "pullRequests": [],
-  "allowedActions": ["reply", "mark_wont_do", "set_plan_requirement", "set_title"],
+  "allowedActions": ["reply", "mark_wont_do", "set_plan_requirement", "set_title", "set_type", "set_group"],
   "delivery": {
     "workspace": null,
     "pullRequest": null

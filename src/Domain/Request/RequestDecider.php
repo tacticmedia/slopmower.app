@@ -21,9 +21,11 @@ use App\Domain\Event\RequestPlanWaivedEvent;
 use App\Domain\Event\RequestProposalApprovedEvent;
 use App\Domain\Event\RequestProposedEvent;
 use App\Domain\Event\RequestReadyForReviewEvent;
+use App\Domain\Event\RequestRegroupedEvent;
 use App\Domain\Event\RequestReleasedEvent;
 use App\Domain\Event\RequestReopenedEvent;
 use App\Domain\Event\RequestRetitledEvent;
+use App\Domain\Event\RequestRetypedEvent;
 use App\Domain\Event\RequestSuggestionAcceptedEvent;
 use App\Domain\Event\RequestSuggestionDismissedEvent;
 use App\Domain\Event\RequestVerifiedEvent;
@@ -50,8 +52,10 @@ use App\Domain\Request\Command\Release;
 use App\Domain\Request\Command\Reopen;
 use App\Domain\Request\Command\Reply;
 use App\Domain\Request\Command\RequestCommand;
+use App\Domain\Request\Command\SetGroup;
 use App\Domain\Request\Command\SetPlanRequirement;
 use App\Domain\Request\Command\SetTitle;
+use App\Domain\Request\Command\SetType;
 use App\Domain\Request\Command\Suggest;
 use App\Domain\Request\Command\UnlinkCommit;
 use App\Domain\Request\Command\UnlinkPullRequest;
@@ -142,6 +146,16 @@ final class RequestDecider
 
         if ($command instanceof SetTitle && trim($command->title) === $state->title) {
             return [];
+        }
+
+        if ($command instanceof SetType) {
+            return self::setType($command, $state);
+        }
+
+        if ($command instanceof SetGroup) {
+            $group = self::trimmed($command->group);
+
+            return $group === $state->group ? [] : [new DecidedEvent(new RequestRegroupedEvent($group), $state->id)];
         }
 
         $event = match (true) {
@@ -477,8 +491,30 @@ final class RequestDecider
             $command instanceof AcceptSuggestion => Action::AcceptSuggestion,
             $command instanceof DismissSuggestion => Action::DismissSuggestion,
             $command instanceof SetTitle => Action::SetTitle,
+            $command instanceof SetType => Action::SetType,
+            $command instanceof SetGroup => Action::SetGroup,
             default => throw new \LogicException('No action for '.$command::class.'.'),
         };
+    }
+
+    /**
+     * A question asks for an answer, not a plan, so the change to question also waives the plan, as the comment box does.
+     *
+     * @return list<DecidedEvent>
+     */
+    private static function setType(SetType $command, RequestState $state): array
+    {
+        if ($command->type === $state->type) {
+            return [];
+        }
+
+        $decided = [new DecidedEvent(new RequestRetypedEvent($command->type), $state->id)];
+
+        if (RequestType::Question === $command->type && $state->requireApproval) {
+            $decided[] = new DecidedEvent(new RequestPlanWaivedEvent(), $state->id);
+        }
+
+        return $decided;
     }
 
     /**
@@ -494,7 +530,7 @@ final class RequestDecider
         $refusedBySuggestion = $state->suggestionPending() && match ($action) {
             Action::Claim => ActorKind::Agent === $actor->kind,
             Action::MarkWontDo => true,
-            Action::SetPlanRequirement => ActorKind::User === $actor->kind,
+            Action::SetPlanRequirement, Action::SetType, Action::SetGroup => ActorKind::User === $actor->kind,
             default => false,
         };
 

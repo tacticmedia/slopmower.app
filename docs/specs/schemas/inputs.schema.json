@@ -158,7 +158,7 @@
             }
           ],
           "default": "change",
-          "description": "Absent or null: change. It does not change after the request opens. An unknown value answers 422."
+          "description": "Absent or null: change. After the open, Q24 changes it. An unknown value answers 422."
         },
         "group": {
           "anyOf": [
@@ -169,7 +169,7 @@
               "type": "null"
             }
           ],
-          "description": "Absent or null: no group. It does not change after the request opens."
+          "description": "Absent or null: no group. After the open, Q25 changes it."
         }
       }
     },
@@ -373,6 +373,33 @@
         "note": {
           "type": ["string", "null"],
           "maxLength": 65536
+        }
+      }
+    },
+    "TypeInput": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "$ref": "common.schema.json#/$defs/RequestType",
+          "description": "The new type. An unknown value answers 422."
+        }
+      }
+    },
+    "GroupInput": {
+      "type": "object",
+      "required": ["group"],
+      "properties": {
+        "group": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/Group"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The new group. Null removes the group."
         }
       }
     },

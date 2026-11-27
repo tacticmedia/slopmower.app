@@ -23,4 +23,6 @@ enum Action: string
     case AcceptSuggestion = 'accept_suggestion';
     case DismissSuggestion = 'dismiss_suggestion';
     case SetTitle = 'set_title';
+    case SetType = 'set_type';
+    case SetGroup = 'set_group';
 }

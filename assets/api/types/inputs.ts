@@ -107,6 +107,15 @@ export type TitleInput = {
     title: string;
 };
 
+export type TypeInput = {
+    type: RequestType;
+};
+
+/** Null removes the group. */
+export type GroupInput = {
+    group: string | null;
+};
+
 export type LinkCommitsInput = {
     commitSha: CommitSha;
     requestIds: Ulid[];

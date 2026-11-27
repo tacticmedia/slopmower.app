@@ -10,10 +10,12 @@ use App\Controller\Api\Input\AcceptSuggestionInput;
 use App\Controller\Api\Input\ApproveProposalInput;
 use App\Controller\Api\Input\CommentInput;
 use App\Controller\Api\Input\DismissSuggestionInput;
+use App\Controller\Api\Input\GroupInput;
 use App\Controller\Api\Input\OptionalNoteInput;
 use App\Controller\Api\Input\PlanRequirementInput;
 use App\Controller\Api\Input\RequiredNoteInput;
 use App\Controller\Api\Input\TitleInput;
+use App\Controller\Api\Input\TypeInput;
 use App\Controller\Api\Input\WontDoInput;
 use App\Domain\Event\RecordedEvent;
 use App\Domain\Identity\EventId;
@@ -24,8 +26,10 @@ use App\Domain\Request\Command\MarkWontDo;
 use App\Domain\Request\Command\Release;
 use App\Domain\Request\Command\Reopen;
 use App\Domain\Request\Command\Reply;
+use App\Domain\Request\Command\SetGroup;
 use App\Domain\Request\Command\SetPlanRequirement;
 use App\Domain\Request\Command\SetTitle;
+use App\Domain\Request\Command\SetType;
 use App\Domain\Request\Command\Verify;
 use App\Entity\ChangeRequest;
 use App\Entity\User;
@@ -37,9 +41,10 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
 
 /**
- * Q4, Q6, Q11 to Q13, Q15, Q18, and Q21 to Q23 of docs/specs/rest-api-requests.md section 3.
+ * Q4, Q6, Q11 to Q13, Q15, Q18, and Q21 to Q25 of docs/specs/rest-api-requests.md section 3.
  */
 #[Route('/api/v1/requests/{requestId}', name: 'api_request_')]
 final class RequestCommandController extends AbstractController
@@ -157,6 +162,26 @@ final class RequestCommandController extends AbstractController
         \assert(null !== $input->title);
 
         return $this->result($request, $this->commands->execute(new SetTitle($request->getId(), $input->title), $this->currentActor->get()));
+    }
+
+    #[Route('/type', name: 'type', methods: ['POST'])]
+    #[IsGranted(User::ROLE, message: CurrentActor::SESSION_ONLY)]
+    public function setType(
+        #[MapEntity(id: 'requestId')] ChangeRequest $request,
+        #[MapRequestPayload(acceptFormat: 'json')] TypeInput $input,
+    ): JsonResponse {
+        \assert(null !== $input->type);
+
+        return $this->result($request, $this->commands->execute(new SetType($request->getId(), $input->type), $this->currentActor->get()));
+    }
+
+    #[Route('/group', name: 'group', methods: ['POST'])]
+    #[IsGranted(User::ROLE, message: CurrentActor::SESSION_ONLY)]
+    public function setGroup(
+        #[MapEntity(id: 'requestId')] ChangeRequest $request,
+        #[MapRequestPayload(acceptFormat: 'json', serializationContext: [AbstractNormalizer::REQUIRE_ALL_PROPERTIES => true])] GroupInput $input,
+    ): JsonResponse {
+        return $this->result($request, $this->commands->execute(new SetGroup($request->getId(), $input->group), $this->currentActor->get()));
     }
 
     /**

@@ -38,6 +38,7 @@ import inputsCreateIssue from '../../docs/specs/fixtures/inputs.create-issue.jso
 import inputsCreateProject from '../../docs/specs/fixtures/inputs.create-project.json';
 import inputsCreateToken from '../../docs/specs/fixtures/inputs.create-token.json';
 import inputsDismissSuggestion from '../../docs/specs/fixtures/inputs.dismiss-suggestion.json';
+import inputsGroup from '../../docs/specs/fixtures/inputs.group.json';
 import inputsIssueComment from '../../docs/specs/fixtures/inputs.issue-comment.json';
 import inputsIssueCommentDismiss from '../../docs/specs/fixtures/inputs.issue-comment-dismiss.json';
 import inputsIssueCommentReview from '../../docs/specs/fixtures/inputs.issue-comment-review.json';
@@ -58,6 +59,7 @@ import inputsSubmitDrafts from '../../docs/specs/fixtures/inputs.submit-drafts.j
 import inputsSubmitOneDraft from '../../docs/specs/fixtures/inputs.submit-one-draft.json';
 import inputsSuggestRequest from '../../docs/specs/fixtures/inputs.suggest-request.json';
 import inputsTitle from '../../docs/specs/fixtures/inputs.title.json';
+import inputsType from '../../docs/specs/fixtures/inputs.type.json';
 import inputsUnlinkPullRequest from '../../docs/specs/fixtures/inputs.unlink-pull-request.json';
 import inputsUpdateDraft from '../../docs/specs/fixtures/inputs.update-draft.json';
 import inputsUpdateIssue from '../../docs/specs/fixtures/inputs.update-issue.json';
@@ -149,6 +151,7 @@ import type {
     CreateProjectInput,
     CreateTokenInput,
     DismissSuggestionInput,
+    GroupInput,
     IssueCommentInput,
     IssueStatusInput,
     LinkCommitsInput,
@@ -164,6 +167,7 @@ import type {
     SubmitDraftsInput,
     SuggestRequestInput,
     TitleInput,
+    TypeInput,
     UnlinkPullRequestInput,
     UpdateDraftInput,
     UpdateIssueInput,
@@ -254,6 +258,7 @@ const checkedFixtures = {
     'inputs.create-project.json': inputsCreateProject satisfies Widen<CreateProjectInput>,
     'inputs.create-token.json': inputsCreateToken satisfies Widen<CreateTokenInput>,
     'inputs.dismiss-suggestion.json': inputsDismissSuggestion satisfies Widen<DismissSuggestionInput>,
+    'inputs.group.json': inputsGroup satisfies Widen<GroupInput>,
     'inputs.issue-comment-dismiss.json': inputsIssueCommentDismiss satisfies Widen<IssueCommentInput>,
     'inputs.issue-comment-review.json': inputsIssueCommentReview satisfies Widen<IssueCommentInput>,
     'inputs.issue-comment.json': inputsIssueComment satisfies Widen<IssueCommentInput>,
@@ -274,6 +279,7 @@ const checkedFixtures = {
     'inputs.submit-one-draft.json': inputsSubmitOneDraft satisfies Widen<SubmitDraftsInput>,
     'inputs.suggest-request.json': inputsSuggestRequest satisfies Widen<SuggestRequestInput>,
     'inputs.title.json': inputsTitle satisfies Widen<TitleInput>,
+    'inputs.type.json': inputsType satisfies Widen<TypeInput>,
     'inputs.unlink-pull-request.json': inputsUnlinkPullRequest satisfies Widen<UnlinkPullRequestInput>,
     'inputs.update-draft.json': inputsUpdateDraft satisfies Widen<UpdateDraftInput>,
     'inputs.update-issue.json': inputsUpdateIssue satisfies Widen<UpdateIssueInput>,

@@ -13,12 +13,14 @@ import type {
     CommentInput,
     CreateDraftInput,
     DismissSuggestionInput,
+    GroupInput,
     OpenRequestInput,
     OptionalNoteInput,
     PlanRequirementInput,
     RequiredNoteInput,
     SubmitDraftsInput,
     TitleInput,
+    TypeInput,
     UpdateDraftInput,
     ViewedFileInput,
     WontDoInput,
@@ -50,7 +52,17 @@ type Tracking = {
     lastAgentEventIsQuestion: boolean;
 };
 
-type Transition = { status?: RequestStatus; resolution?: Resolution | null; proposal?: Proposal | null; requireApproval?: boolean; suggestion?: SuggestionState; title?: string; body?: string };
+type Transition = {
+    status?: RequestStatus;
+    resolution?: Resolution | null;
+    proposal?: Proposal | null;
+    requireApproval?: boolean;
+    suggestion?: SuggestionState;
+    title?: string;
+    body?: string;
+    type?: RequestType;
+    group?: string | null;
+};
 
 type ThreadEntry = Request['thread'][number];
 
@@ -59,10 +71,12 @@ const LANGUAGES: Record<string, string> = { php: 'php', md: 'markdown', ts: 'typ
 /** The V7 languages that V9 parses. */
 const SYMBOL_LANGUAGES: ReadonlySet<string | null> = new Set(['php', 'javascript', 'jsx', 'typescript', 'tsx', 'python', 'go', 'rust', 'java', 'csharp', 'ruby', 'shellscript', 'scala', 'zig', 'lua', 'twig']);
 
-/** The `allowedActions` value of each command path of Q4, Q11 to Q13, Q15, Q18, and Q21 to Q23. */
+/** The `allowedActions` value of each command path of Q4, Q11 to Q13, Q15, Q18, and Q21 to Q25. */
 const COMMAND_ACTIONS: Record<string, string> = {
     comments: 'reply',
     title: 'set_title',
+    type: 'set_type',
+    group: 'set_group',
     'wont-do': 'mark_wont_do',
     'approve-proposal': 'approve_proposal',
     'plan-requirement': 'set_plan_requirement',
@@ -323,6 +337,8 @@ export class FakeReview {
             resolution: undefined === transition.resolution ? current.resolution : transition.resolution,
             requireApproval: transition.requireApproval ?? current.requireApproval,
             body: transition.body ?? current.body,
+            type: transition.type ?? current.type,
+            group: undefined === transition.group ? current.group : transition.group,
             commentCount: current.commentCount + ('request.commented' === entry.type ? 1 : 0),
             thread: [...current.thread, entry],
             updatedAt: entry.occurredAt,
@@ -387,6 +403,23 @@ export class FakeReview {
                 }
 
                 return this.#apply(id, this.#entry('request.retitled', USER, title, status), { title });
+            }
+            case 'type': {
+                const { type } = input as TypeInput;
+                if (type === this.find(id).type) {
+                    throw new Error('The fake changes the type only to another one.');
+                }
+                const retyped = this.#apply(id, this.#entry('request.retyped', USER, type, status), { type });
+
+                return 'question' === type && retyped.requireApproval ? this.#apply(id, this.#entry('request.plan_waived', USER, null, status), { requireApproval: false }) : retyped;
+            }
+            case 'group': {
+                const { group } = input as GroupInput;
+                if (group === this.find(id).group) {
+                    throw new Error('The fake changes the group only to another one.');
+                }
+
+                return this.#apply(id, this.#entry('request.regrouped', USER, group, status), { group });
             }
             default:
                 throw new Error(`The fake knows no command ${command}.`);

@@ -138,7 +138,7 @@
           "type": "null"
         }
       ],
-      "description": "Requests with the same group are one unit of feedback. Set when the request opens; it does not change after that. Null without a group."
+      "description": "Requests with the same group are one unit of feedback. The user changes it while the request is open or reopened, with Q25. Null without a group."
     },
     "suggestion": {
       "anyOf": [

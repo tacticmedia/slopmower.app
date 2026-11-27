@@ -44,7 +44,8 @@ The sidebar is at the right of the conversation. On a narrow screen, it is above
 |---|---|
 | Assignee | The agent that works on the request, and for how long. Else **No one**. |
 | Plan | The state of the plan, and **Ask for a plan first** or **Don't ask for a plan**. See [Ask for a plan first](#ask-for-a-plan-first). |
-| Group | The group of the request, as a link to the requests of the group. Only a request with a group shows it. |
+| Type | The type of the request. While the request is open or reopened, a menu changes it. See [Request types](#request-types). |
+| Group | The group of the request, as a link to the requests of the group, or **None**. While the request is open or reopened, **Edit** changes it. See [Comment groups](#comment-groups). |
 | Location | The lines, the file, or the symbol, or **General**, whether the code is still the same on the default branch, and **Outdated**. |
 | Development | The linked pull requests and the number of linked commits. See [Pull requests](pull-requests.md). |
 | Suggested by | The agent that suggested the request. |
@@ -90,7 +91,7 @@ An older proposal keeps its decision: **Approved** or **Changes requested**. An 
 
 ## Request types
 
-The type of a request says what you ask for. You choose it in the comment box, and you can change it while the request is a draft. After you submit, the type stays.
+The type of a request says what you ask for. You choose it in the comment box, and you can change it while the request is a draft. After you submit, change it with the **Type** menu in the sidebar while the request is open or reopened. While an agent works on the request, or while a suggestion waits for you, the type stays. The conversation shows each change, for example "changed the type to Question". A change to **Question** also switches off **Ask for a plan first**.
 
 | Type | The agent |
 |---|---|
@@ -102,7 +103,7 @@ Slopmower does not store the rules. They are in your repository, so you edit or 
 
 ## Comment groups
 
-Requests with the same group label are one unit of feedback, for example the same change on several lines. You set the group in the comment box, and you can change it while the request is a draft. After you submit, the group stays.
+Requests with the same group label are one unit of feedback, for example the same change on several lines. You set the group in the comment box, and you can change it while the request is a draft. After you submit, click **Edit** in the **Group** section of the sidebar while the request is open or reopened. Type another group, or clear the field to remove the group, then click **Save**. While an agent works on the request, or while a suggestion waits for you, the group stays. The conversation shows each change.
 
 The agent reads all requests of the group, makes one change in one commit, links the commit to each request, and marks each ready for review with the same note. With **Ask for a plan first**, it proposes the same plan on each. Each request keeps its own lines, conversation, and status, so you verify or reopen each one.
 

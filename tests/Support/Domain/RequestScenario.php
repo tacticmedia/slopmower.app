@@ -41,8 +41,10 @@ use App\Domain\Request\Command\Release;
 use App\Domain\Request\Command\Reopen;
 use App\Domain\Request\Command\Reply;
 use App\Domain\Request\Command\RequestCommand;
+use App\Domain\Request\Command\SetGroup;
 use App\Domain\Request\Command\SetPlanRequirement;
 use App\Domain\Request\Command\SetTitle;
+use App\Domain\Request\Command\SetType;
 use App\Domain\Request\Command\Suggest;
 use App\Domain\Request\Command\UnlinkCommit;
 use App\Domain\Request\Command\UnlinkPullRequest;
@@ -51,6 +53,7 @@ use App\Domain\Request\RequestDecider;
 use App\Domain\Request\RequestReducer;
 use App\Domain\Request\RequestState;
 use App\Domain\Request\RequestStatus;
+use App\Domain\Request\RequestType;
 use App\Domain\Review\Command\CloseReview;
 use App\Domain\Review\Command\StartReview;
 use App\Domain\Review\ReviewDecider;
@@ -232,6 +235,8 @@ final class RequestScenario
             'accept_suggestion' => new AcceptSuggestion($id),
             'dismiss_suggestion' => new DismissSuggestion($id, 'The totals round once, by law.'),
             'set_title' => new SetTitle($id, 'Use Money for totals'),
+            'set_type' => new SetType($id, RequestType::Rule),
+            'set_group' => new SetGroup($id, 'Logging'),
             default => throw new \LogicException("Unknown command {$command}."),
         };
     }

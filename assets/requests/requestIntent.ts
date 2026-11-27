@@ -3,10 +3,12 @@ import type {
     AcceptSuggestionInput,
     ApproveProposalInput,
     DismissSuggestionInput,
+    GroupInput,
     OptionalNoteInput,
     PlanRequirementInput,
     RequiredNoteInput,
     TitleInput,
+    TypeInput,
     WontDoInput,
 } from '../api/types/inputs';
 import type { CommentIntent } from '../comments/commentIntent';
@@ -26,6 +28,8 @@ export type RequestCommandIntent = (
     | { intent: 'accept_suggestion'; input: AcceptSuggestionInput; next?: boolean }
     | { intent: 'dismiss_suggestion'; input: DismissSuggestionInput }
     | { intent: 'set_title'; input: TitleInput }
+    | { intent: 'set_type'; input: TypeInput }
+    | { intent: 'set_group'; input: GroupInput }
 ) & { draftKey?: string };
 
 /**

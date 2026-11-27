@@ -29,10 +29,13 @@ use App\Domain\Request\Command\ProposeSolution;
 use App\Domain\Request\Command\Release;
 use App\Domain\Request\Command\Reopen;
 use App\Domain\Request\Command\Reply;
+use App\Domain\Request\Command\SetGroup;
 use App\Domain\Request\Command\SetPlanRequirement;
 use App\Domain\Request\Command\SetTitle;
+use App\Domain\Request\Command\SetType;
 use App\Domain\Request\Command\UnlinkCommit;
 use App\Domain\Request\Command\Verify;
+use App\Domain\Request\RequestType;
 use App\Domain\Review\Command\CloseReview;
 use App\EventStore\EventsCommitted;
 use App\Tests\Support\Database\ResetDatabase;
@@ -126,7 +129,8 @@ final class ProjectionConsistencyTest extends KernelTestCase
     }
 
     /**
-     * A question, a reply, the title set by the agent, the plan required, claim, release, and wont_do by the agent.
+     * A question, a reply, the title set by the agent, the plan required, the type and the group changed by the user, claim,
+     * release, and wont_do by the agent.
      */
     private static function declinedRequest(ReviewId $reviewId, RequestId $fixed): RequestId
     {
@@ -138,6 +142,8 @@ final class ProjectionConsistencyTest extends KernelTestCase
         $commands->execute(new Reply($requestId, 'Yes, see '.$fixed.'.'), RequestScenario::user());
         $commands->execute(new SetTitle($requestId, 'Cover the shipping totals'), $agent);
         $commands->execute(new SetPlanRequirement($requestId, true), RequestScenario::user());
+        $commands->execute(new SetType($requestId, RequestType::Question), RequestScenario::user());
+        $commands->execute(new SetGroup($requestId, 'Shipping'), RequestScenario::user());
         $commands->execute(new Claim($requestId), $agent);
         $commands->execute(new Release($requestId, 'Needs a decision first.'), $agent);
         $commands->execute(new MarkWontDo($requestId, RequestScenario::REASON), $agent);

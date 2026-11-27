@@ -1,8 +1,10 @@
-import { Button, Link } from '@primer/react';
+import { ActionList, ActionMenu, Button, Link, TextInput } from '@primer/react';
 import { InlineMessage } from '@primer/react/experimental';
-import { type ReactNode, useId } from 'react';
+import { type FormEvent, type KeyboardEvent, type ReactNode, useId, useState } from 'react';
 import { Link as RouterLink } from 'react-router';
+import { type KnownRequestType, REQUEST_TYPES } from '../api/types/common';
 import type { Request as ReviewRequest } from '../api/types/request';
+import { GROUP_MAX_CHARACTERS } from '../comments/CommentBox';
 import { HelpLink } from '../layout/HelpLink';
 import { HELP } from '../layout/helpLinks';
 import { AnchorLink } from './AnchorLink';
@@ -11,10 +13,12 @@ import { GroupLink } from './GroupLink';
 import { LocationInfo } from './LocationInfo';
 import { OutdatedLabel } from './OutdatedLabel';
 import { PullRequestStateLabel } from './PullRequestStateLabel';
+import { REQUEST_TYPE_NAMES } from './RequestTypeLabel';
 import shared from './Requests.module.css';
 import styles from './RequestSidebar.module.css';
 import { planState } from './requestStage';
 import { CHANGES_TAB } from './requestTabs';
+import { useEditButton } from './TitleEditor';
 import { useRequestCommand } from './useRequestCommand';
 
 /**
@@ -29,11 +33,8 @@ export function RequestSidebar({ request, className }: { request: ReviewRequest;
                 {'in_progress' === request.status ? <ClaimedBy claimedBy={request.claimedBy} claimedAt={request.claimedAt} /> : <span className={shared.muted}>No one</span>}
             </Section>
             <PlanSection request={request} />
-            {null !== request.group && (
-                <Section title="Group">
-                    <GroupLink reviewId={request.reviewId} group={request.group} />
-                </Section>
-            )}
+            <TypeSection request={request} />
+            <GroupSection request={request} />
             <Section title="Location">
                 <AnchorLink reviewId={request.reviewId} anchor={anchor} />
                 {null !== anchor && null !== anchor.symbol && (
@@ -81,6 +82,113 @@ function PlanSection({ request }: { request: ReviewRequest }) {
             )}
             {null !== error && (
                 <InlineMessage variant="critical" role="alert" data-testid="action-error">
+                    {error}
+                </InlineMessage>
+            )}
+        </Section>
+    );
+}
+
+const TYPE_MEANINGS: Record<KnownRequestType, string> = {
+    change: 'The agent changes the code.',
+    question: 'The agent answers in the conversation and changes no code.',
+    rule: 'The agent adds the rule to AGENTS.md and follows it from then on.',
+};
+
+/** Q24 with the chosen type. The current type sends nothing. */
+function TypeSection({ request }: { request: ReviewRequest }) {
+    const { busy, error, send } = useRequestCommand<never>();
+    const name = REQUEST_TYPE_NAMES[request.type as KnownRequestType] ?? request.type;
+
+    return (
+        <Section title="Type">
+            {request.allowedActions.includes('set_type') ? (
+                <ActionMenu>
+                    <ActionMenu.Button size="small" loading={busy} aria-label={`Type: ${name}`} data-testid="request-type-menu">
+                        {name}
+                    </ActionMenu.Button>
+                    <ActionMenu.Overlay width="medium">
+                        <ActionList selectionVariant="single">
+                            {REQUEST_TYPES.map((type) => (
+                                <ActionList.Item key={type} selected={type === request.type} onSelect={() => type !== request.type && send({ intent: 'set_type', input: { type } })}>
+                                    {REQUEST_TYPE_NAMES[type]}
+                                    <ActionList.Description variant="block">{TYPE_MEANINGS[type]}</ActionList.Description>
+                                </ActionList.Item>
+                            ))}
+                        </ActionList>
+                    </ActionMenu.Overlay>
+                </ActionMenu>
+            ) : (
+                <span>{name}</span>
+            )}
+            {null !== error && (
+                <InlineMessage variant="critical" role="alert">
+                    {error}
+                </InlineMessage>
+            )}
+        </Section>
+    );
+}
+
+/** Q25. An empty field removes the group, and an unchanged group closes the editor without a write. */
+function GroupSection({ request }: { request: ReviewRequest }) {
+    const { busy, error, dialog, send, openDialog, closeDialog } = useRequestCommand<'group'>();
+    const editing = 'group' === dialog;
+    const editButton = useEditButton(editing);
+    const [text, setText] = useState('');
+    const save = (event: FormEvent<HTMLFormElement>): void => {
+        event.preventDefault();
+        const group = '' === text.trim() ? null : text.trim();
+        if (busy) {
+            return;
+        }
+        if (group === request.group) {
+            closeDialog();
+        } else {
+            send({ intent: 'set_group', input: { group } });
+        }
+    };
+    const pressKey = (event: KeyboardEvent<HTMLFormElement>): void => {
+        if ('Escape' === event.key && !busy) {
+            event.preventDefault();
+            closeDialog();
+        }
+    };
+
+    return (
+        <Section title="Group">
+            {editing ? (
+                <form className={styles.groupEditor} onSubmit={save} onKeyDown={pressKey}>
+                    <TextInput aria-label="Group" value={text} onChange={(event) => setText(event.target.value)} maxLength={GROUP_MAX_CHARACTERS} placeholder="None" block readOnly={busy} autoFocus />
+                    <div className={styles.buttons}>
+                        <Button type="submit" size="small" variant="primary" loading={busy}>
+                            Save
+                        </Button>
+                        <Button size="small" onClick={closeDialog} disabled={busy}>
+                            Cancel
+                        </Button>
+                    </div>
+                </form>
+            ) : (
+                <>
+                    {null === request.group ? <span className={shared.muted}>None</span> : <GroupLink reviewId={request.reviewId} group={request.group} />}
+                    {request.allowedActions.includes('set_group') && (
+                        <Button
+                            ref={editButton}
+                            size="small"
+                            aria-label="Edit group"
+                            onClick={(event) => {
+                                setText(request.group ?? '');
+                                openDialog('group', event);
+                            }}
+                        >
+                            Edit
+                        </Button>
+                    )}
+                </>
+            )}
+            {null !== error && (
+                <InlineMessage variant="critical" role="alert">
                     {error}
                 </InlineMessage>
             )}

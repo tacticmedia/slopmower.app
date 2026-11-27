@@ -74,6 +74,8 @@ Request bodies are defined in [inputs.schema.json](schemas/inputs.schema.json). 
 | [Q21](rest-api-requests.md#q21-accept-a-suggestion) | POST | `/api/v1/requests/{requestId}/accept-suggestion` | S | 200 | [`request-command-result.schema.json`](schemas/request-command-result.schema.json) |
 | [Q22](rest-api-requests.md#q22-dismiss-a-suggestion) | POST | `/api/v1/requests/{requestId}/dismiss-suggestion` | S | 200 | [`request-command-result.schema.json`](schemas/request-command-result.schema.json) |
 | [Q23](rest-api-requests.md#q23-set-the-title) | POST | `/api/v1/requests/{requestId}/title` | S, B | 200 | [`request-command-result.schema.json`](schemas/request-command-result.schema.json) |
+| [Q24](rest-api-requests.md#q24-change-the-type) | POST | `/api/v1/requests/{requestId}/type` | S | 200 | [`request-command-result.schema.json`](schemas/request-command-result.schema.json) |
+| [Q25](rest-api-requests.md#q25-change-the-group) | POST | `/api/v1/requests/{requestId}/group` | S | 200 | [`request-command-result.schema.json`](schemas/request-command-result.schema.json) |
 | [D1](rest-api-requests.md#d1-list-drafts) | GET | `/api/v1/reviews/{reviewId}/drafts` | S | 200 | [`lists.schema.json#/$defs/DraftList`](schemas/lists.schema.json) |
 | [D2](rest-api-requests.md#d2-create-a-draft) | POST | `/api/v1/reviews/{reviewId}/drafts` | S | 201 | [`draft.schema.json`](schemas/draft.schema.json) |
 | [D3](rest-api-requests.md#d3-update-a-draft) | PATCH | `/api/v1/drafts/{draftId}` | S | 200 | [`draft.schema.json`](schemas/draft.schema.json) |

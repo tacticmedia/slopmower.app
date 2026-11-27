@@ -18,9 +18,11 @@ use App\Domain\Event\RequestProposalApprovedEvent;
 use App\Domain\Event\RequestProposalRejectedEvent;
 use App\Domain\Event\RequestProposedEvent;
 use App\Domain\Event\RequestReadyForReviewEvent;
+use App\Domain\Event\RequestRegroupedEvent;
 use App\Domain\Event\RequestReleasedEvent;
 use App\Domain\Event\RequestReopenedEvent;
 use App\Domain\Event\RequestRetitledEvent;
+use App\Domain\Event\RequestRetypedEvent;
 use App\Domain\Event\RequestSuggestionAcceptedEvent;
 use App\Domain\Event\RequestSuggestionDismissedEvent;
 use App\Domain\Event\RequestVerifiedEvent;
@@ -107,6 +109,8 @@ final class EventNormalizer implements NormalizerInterface, NormalizerAwareInter
             $event instanceof RequestSuggestionAcceptedEvent => $event->body,
             $event instanceof RequestWontDoEvent => $event->reason->toString(),
             $event instanceof ReviewStartedEvent, $event instanceof RequestRetitledEvent => $event->title,
+            $event instanceof RequestRetypedEvent => $event->type->value,
+            $event instanceof RequestRegroupedEvent => $event->group,
             $event instanceof BatchSubmittedEvent => $event->summary,
             default => null,
         };

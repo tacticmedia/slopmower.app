@@ -21,8 +21,10 @@ use App\Domain\Request\Command\Open;
 use App\Domain\Request\Command\Release;
 use App\Domain\Request\Command\Reopen;
 use App\Domain\Request\Command\Reply;
+use App\Domain\Request\Command\SetGroup;
 use App\Domain\Request\Command\SetPlanRequirement;
 use App\Domain\Request\Command\SetTitle;
+use App\Domain\Request\Command\SetType;
 use App\Domain\Request\Command\UnlinkCommit;
 use App\Domain\Request\Command\UnlinkPullRequest;
 use App\Domain\Request\Command\Verify;
@@ -30,6 +32,7 @@ use App\Domain\Request\PullRequestUrl;
 use App\Domain\Request\RequestReducer;
 use App\Domain\Request\RequestState;
 use App\Domain\Request\RequestStatus;
+use App\Domain\Request\RequestType;
 use App\Domain\Review\ReviewSnapshot;
 use App\Tests\Support\Domain\RequestScenario;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -63,7 +66,7 @@ final class ReducerTest extends KernelTestCase
             'status' => 'open', 'statusBeforeClaim' => null, 'claimedBy' => null, 'claimedAt' => null, 'wontDoBy' => null,
             'resolution' => null, 'links' => [], 'pullRequestUrls' => [], 'lastUserCommentSeq' => null, 'lastAgentEventSeq' => null,
             'lastAgentEventIsQuestion' => false, 'lastEventSeq' => 2, 'updatedAt' => '07:02', 'requireApproval' => false,
-            'suggestion' => null, 'title' => null,
+            'suggestion' => null, 'title' => null, 'type' => 'change', 'group' => null,
         ];
         self::assertSame($expected, self::fields($scenario->state()));
 
@@ -116,13 +119,21 @@ final class ReducerTest extends KernelTestCase
                 static fn () => $scenario->run(new SetPlanRequirement($id, false), $user),
                 ['requireApproval' => false],
             ],
+            'request.retyped, without user tracking' => [
+                static fn () => $scenario->run(new SetType($id, RequestType::Rule), $user),
+                ['type' => 'rule'],
+            ],
+            'request.regrouped, without user tracking' => [
+                static fn () => $scenario->run(new SetGroup($id, 'Logging'), $user),
+                ['group' => 'Logging'],
+            ],
             'request.claimed from reopened' => [
                 static fn () => $scenario->run(new Claim($id), $agent),
-                ['status' => 'in_progress', 'statusBeforeClaim' => 'reopened', 'claimedBy' => 'claude-code laptop', 'claimedAt' => '07:15', 'lastAgentEventSeq' => 15],
+                ['status' => 'in_progress', 'statusBeforeClaim' => 'reopened', 'claimedBy' => 'claude-code laptop', 'claimedAt' => '07:17', 'lastAgentEventSeq' => 17],
             ],
             'request.ready_for_review' => [
                 static fn () => $scenario->run(new MarkReadyForReview($id, 'Done.'), $agent),
-                ['status' => 'ready_for_review', 'statusBeforeClaim' => null, 'claimedBy' => null, 'claimedAt' => null, 'resolution' => 'fixed', 'lastAgentEventSeq' => 16],
+                ['status' => 'ready_for_review', 'statusBeforeClaim' => null, 'claimedBy' => null, 'claimedAt' => null, 'resolution' => 'fixed', 'lastAgentEventSeq' => 18],
             ],
             'pull_request.linked, without agent tracking' => [
                 static fn () => $scenario->run($scenario->validCommand('link_pull_request'), $agent),
@@ -366,6 +377,8 @@ final class ReducerTest extends KernelTestCase
             'requireApproval' => $state->requireApproval,
             'suggestion' => $state->suggestion?->value,
             'title' => $state->title,
+            'type' => $state->type->value,
+            'group' => $state->group,
         ];
     }
 }

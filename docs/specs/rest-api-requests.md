@@ -26,6 +26,8 @@ This file continues [rest-api.md](rest-api.md). That file has the conventions, t
 | accept suggestion | [Q21](#q21-accept-a-suggestion) | none | user | `open` with a pending suggestion | unchanged | `request.suggestion_accepted` | 409 |
 | dismiss suggestion | [Q22](#q22-dismiss-a-suggestion) | none | user | `open` with a pending suggestion | `wont_do` | `request.suggestion_dismissed` | 409 |
 | set title | [Q23](#q23-set-the-title) | `set_request_title` | user, or an agent while `title` is null | any status | unchanged | `request.retitled` | User: the current title gives 200, no event, `events: []`. Agent: 409 `invalid_transition`. |
+| set type | [Q24](#q24-change-the-type) | none | user | `open` without a pending suggestion, `reopened` | unchanged | `request.retyped`, then `request.plan_waived` when the type becomes `question` and `requireApproval` is true | The current type: 200, no event, `events: []` |
+| set group | [Q25](#q25-change-the-group) | none | user | `open` without a pending suggestion, `reopened` | unchanged | `request.regrouped` | The current group: 200, no event, `events: []` |
 
 Rules:
 
@@ -44,9 +46,9 @@ Rules:
 
 General requests: a request with `anchor: null` belongs to the whole review and names no file, line, or symbol. It has no capture, so `location` and `excerpt` are null, `outdated` stays null, and `touchesAnchor` is false. No file view shows it. Its lifecycle and `allowedActions` are the same as for a request with an anchor, and a `new_request` draft can be general.
 
-Request types: `type` says what the user asks for, decision D102 in [architecture.md](../architecture.md#11-decisions). `change` asks for a code change, `question` for an answer without a code change, and `rule` for a rule that the agent adds to `AGENTS.md` at the repository root and follows from then on. Q2 and D2 set it with the default `change`, D3 changes it on a draft, and V15 copies it. It does not change after the request opens. A suggestion is a `change`. The status, `allowedActions`, and `awaiting` do not depend on it. `type` is an open set: show an unknown value as text.
+Request types: `type` says what the user asks for, decision D102 in [architecture.md](../architecture.md#11-decisions). `change` asks for a code change, `question` for an answer without a code change, and `rule` for a rule that the agent adds to `AGENTS.md` at the repository root and follows from then on. Q2 and D2 set it with the default `change`, D3 changes it on a draft, [Q24](#q24-change-the-type) changes it while the request is `open` or `reopened`, and V15 copies it. A suggestion is a `change` while it is pending. The status, `allowedActions`, and `awaiting` do not depend on it. `type` is an open set: show an unknown value as text.
 
-Comment groups: `group` is a free-text label, decision D103 in [architecture.md](../architecture.md#11-decisions). Requests with the same `group` in a review are one unit of feedback: the agent makes one change for all of them, in one commit. Each request keeps its own anchor, thread, status, and verification. Q2 and D2 set it, D3 replaces it on a draft, and V15 copies it. It does not change after the request opens. A suggestion has no group. Q1 filters by it.
+Comment groups: `group` is a free-text label, decision D103 in [architecture.md](../architecture.md#11-decisions). Requests with the same `group` in a review are one unit of feedback: the agent makes one change for all of them, in one commit. Each request keeps its own anchor, thread, status, and verification. Q2 and D2 set it, D3 replaces it on a draft, [Q25](#q25-change-the-group) changes or removes it while the request is `open` or `reopened`, and V15 copies it. A suggestion has no group while it is pending. Q1 filters by it.
 
 Proposals: the claiming agent proposes a solution in the thread, a Markdown plan with an optional unified diff, before it links commits.
 
@@ -61,7 +63,7 @@ Suggestions: a request that an agent opens with [Q20](#q20-suggest-a-request) or
 - `suggestion` is `pending`, `accepted`, or `dismissed` for a request of an agent, and null for a request of the user. `author` is the agent.
 - A suggestion opens with status `open`, `requireApproval` false, `batchId` null, and `carriedFrom` null. A pending suggestion waits for the user by `awaiting` rule 3.
 - A suggestion can carry a diff: the `diff` of its `request.opened` entry (D153). The diff is information for the user and the agent. It does not open the proposal gate, and V15 does not carry it.
-- While a suggestion is pending, both actors may reply. A user reply gives the turn to the agent by rule 2, and the agent's reply gives it back. `claim`, `mark_wont_do`, and `set_plan_requirement` get 409 `invalid_transition`, because accept and dismiss do their work.
+- While a suggestion is pending, both actors may reply. A user reply gives the turn to the agent by rule 2, and the agent's reply gives it back. `claim`, `mark_wont_do`, `set_plan_requirement`, `set_type`, and `set_group` get 409 `invalid_transition`, because accept and dismiss do their work.
 - [Q21](#q21-accept-a-suggestion) accepts it: `suggestion` becomes `accepted`, `requireApproval` takes the value of the input when the input has one, and `body` takes the edited text when the input has one. The accept counts as a user message for rule 2, so the request waits for the agent as any `open` request.
 - [Q22](#q22-dismiss-a-suggestion) dismisses it: `suggestion` becomes `dismissed`, and the status becomes `wont_do` set by the user, so `closed` is true and `resolution` is `wont_do`.
 - [Q13](#q13-reopen-a-request) on a dismissed suggestion sets `suggestion` to `accepted`.
@@ -97,6 +99,8 @@ Titles: a request has an optional one-line `title`, and its Markdown `body` is t
 | `accept_suggestion` | never | `open` with a pending suggestion |
 | `dismiss_suggestion` | never | `open` with a pending suggestion |
 | `set_title` | `title` is null | always |
+| `set_type` | never | `open` without a pending suggestion, `reopened` |
+| `set_group` | never | `open` without a pending suggestion, `reopened` |
 
 ## 2. Queries
 
@@ -534,6 +538,26 @@ The event stores the resulting `requireApproval` and the edited text, so a repla
 - **Errors:** 422 `invalid_input`: the title breaks the limits; 409 `review_closed`; 409 `invalid_transition`: an agent calls it on a request that has a title.
 
 The user sets or changes the title in every status while the review is open. A title cannot be removed. An agent sets the title only while `title` is null. `summary` becomes the title. A retitle changes neither the status nor `awaiting`, and it updates the headline of the check runs of the linked pull requests.
+
+### Q24 Change the type
+
+- **Request:** `POST /api/v1/requests/{requestId}/type`
+- **Authentication:** S
+- **Body:** [`TypeInput`](schemas/inputs.schema.json), `{type}`. Example: [fixtures/inputs.type.json](fixtures/inputs.type.json).
+- **Success:** 200 `RequestCommandResult` with one `request.retyped` event, whose `body` is the new type. A change to `question` on a request with `requireApproval` true also writes `request.plan_waived`, as the comment box does for a question. The current type writes no event and gives `events: []`.
+- **Errors:** 422 `invalid_input`: an unknown type; 409 `invalid_transition`: the request is not `open` or `reopened`, or its suggestion is pending; 409 `review_closed`.
+
+Only the user changes the type, decision D155 in [architecture.md](../architecture.md#11-decisions), and only while no agent holds the request. So the type that the agent reads in the `claim_request` result holds while it works. A change of the type changes neither the status nor `awaiting`. No MCP tool changes it.
+
+### Q25 Change the group
+
+- **Request:** `POST /api/v1/requests/{requestId}/group`
+- **Authentication:** S
+- **Body:** [`GroupInput`](schemas/inputs.schema.json), `{group}`, with the rules of `Group` in [common.schema.json](schemas/common.schema.json). `group` is required, and null removes the group. Example: [fixtures/inputs.group.json](fixtures/inputs.group.json).
+- **Success:** 200 `RequestCommandResult` with one `request.regrouped` event, whose `body` is the new group, or null when the group is removed. The server trims the group. The current group writes no event and gives `events: []`.
+- **Errors:** 422 `invalid_input`: `group` is missing or breaks the rules; 409 `invalid_transition`: the request is not `open` or `reopened`, or its suggestion is pending; 409 `review_closed`.
+
+The callers, statuses, and effects are those of [Q24](#q24-change-the-type). Q1 and `list_requests` with `group` find the request under its new group.
 
 ## 4. Updates
 

@@ -105,6 +105,9 @@ and read their whole thread, because the user rejected an earlier result.
      all. Claim each, make one change in one commit, link the commit to every
      request of the group, and call `mark_ready_for_review` on each with the
      same note. When `requireApproval` is true, propose the same plan on each.
+   - The user can change `type` and `group` until you claim the request. Read
+     both again in the `request` of the `claim_request` result, and work by
+     those values.
    - A request with `title` null has no title. Before you claim it, call
      `set_request_title` with one line of at most 80 characters that
      summarizes its body.

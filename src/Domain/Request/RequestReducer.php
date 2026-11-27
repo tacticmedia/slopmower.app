@@ -20,9 +20,11 @@ use App\Domain\Event\RequestProposalApprovedEvent;
 use App\Domain\Event\RequestProposalRejectedEvent;
 use App\Domain\Event\RequestProposedEvent;
 use App\Domain\Event\RequestReadyForReviewEvent;
+use App\Domain\Event\RequestRegroupedEvent;
 use App\Domain\Event\RequestReleasedEvent;
 use App\Domain\Event\RequestReopenedEvent;
 use App\Domain\Event\RequestRetitledEvent;
+use App\Domain\Event\RequestRetypedEvent;
 use App\Domain\Event\RequestSuggestionAcceptedEvent;
 use App\Domain\Event\RequestSuggestionDismissedEvent;
 use App\Domain\Event\RequestVerifiedEvent;
@@ -119,6 +121,8 @@ final class RequestReducer
                 'suggestion' => SuggestionState::Dismissed,
             ],
             $event instanceof RequestRetitledEvent => ['title' => $event->title],
+            $event instanceof RequestRetypedEvent => ['type' => $event->type],
+            $event instanceof RequestRegroupedEvent => ['group' => $event->group],
             default => null,
         };
 

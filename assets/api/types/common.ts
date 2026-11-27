@@ -118,6 +118,8 @@ export const ACTIONS = [
     'accept_suggestion',
     'dismiss_suggestion',
     'set_title',
+    'set_type',
+    'set_group',
 ] as const;
 export type KnownAction = (typeof ACTIONS)[number];
 export type Action = OpenSet<KnownAction>;
@@ -146,6 +148,8 @@ export const EVENT_TYPES = [
     'request.suggestion_accepted',
     'request.suggestion_dismissed',
     'request.retitled',
+    'request.retyped',
+    'request.regrouped',
     'batch.submitted',
 ] as const;
 export type KnownEventType = (typeof EVENT_TYPES)[number];
@@ -173,6 +177,8 @@ export const THREAD_ENTRY_TYPES = [
     'request.suggestion_accepted',
     'request.suggestion_dismissed',
     'request.retitled',
+    'request.retyped',
+    'request.regrouped',
 ] as const;
 export type KnownThreadEntryType = (typeof THREAD_ENTRY_TYPES)[number];
 export type ThreadEntryType = OpenSet<KnownThreadEntryType>;

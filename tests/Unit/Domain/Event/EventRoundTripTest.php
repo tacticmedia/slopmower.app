@@ -28,9 +28,11 @@ use App\Domain\Event\RequestProposalApprovedEvent;
 use App\Domain\Event\RequestProposalRejectedEvent;
 use App\Domain\Event\RequestProposedEvent;
 use App\Domain\Event\RequestReadyForReviewEvent;
+use App\Domain\Event\RequestRegroupedEvent;
 use App\Domain\Event\RequestReleasedEvent;
 use App\Domain\Event\RequestReopenedEvent;
 use App\Domain\Event\RequestRetitledEvent;
+use App\Domain\Event\RequestRetypedEvent;
 use App\Domain\Event\RequestSuggestionAcceptedEvent;
 use App\Domain\Event\RequestSuggestionDismissedEvent;
 use App\Domain\Event\RequestVerifiedEvent;
@@ -232,6 +234,8 @@ final class EventRoundTripTest extends KernelTestCase
             group: 'Tax rounding',
         )];
 
+        yield 'request.regrouped without a group' => ['request.regrouped-removed', new RequestRegroupedEvent(null)];
+
         yield 'request.suggestion_accepted with an edited text' => ['request.suggestion_accepted-edited', new RequestSuggestionAcceptedEvent(true, 'Round half cents up, also in `TaxRounding`.')];
 
         yield 'request.opened of a suggestion with a diff' => ['request.opened-suggested', new RequestOpenedEvent(
@@ -288,6 +292,8 @@ final class EventRoundTripTest extends KernelTestCase
             EventType::RequestSuggestionAccepted => new RequestSuggestionAcceptedEvent(true),
             EventType::RequestSuggestionDismissed => new RequestSuggestionDismissedEvent('The totals round once, by law.'),
             EventType::RequestRetitled => new RequestRetitledEvent('Show the tax rate with four decimals'),
+            EventType::RequestRetyped => new RequestRetypedEvent(RequestType::Question),
+            EventType::RequestRegrouped => new RequestRegroupedEvent('Logging'),
             EventType::BatchSubmitted => new BatchSubmittedEvent(
                 BatchId::fromString(self::BATCH),
                 'First pass over billing.',

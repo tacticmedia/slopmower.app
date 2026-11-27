@@ -31,6 +31,8 @@ enum EventType: string
     case RequestSuggestionAccepted = 'request.suggestion_accepted';
     case RequestSuggestionDismissed = 'request.suggestion_dismissed';
     case RequestRetitled = 'request.retitled';
+    case RequestRetyped = 'request.retyped';
+    case RequestRegrouped = 'request.regrouped';
     case BatchSubmitted = 'batch.submitted';
 
     /**
@@ -62,6 +64,8 @@ enum EventType: string
             self::RequestSuggestionAccepted => RequestSuggestionAcceptedEvent::class,
             self::RequestSuggestionDismissed => RequestSuggestionDismissedEvent::class,
             self::RequestRetitled => RequestRetitledEvent::class,
+            self::RequestRetyped => RequestRetypedEvent::class,
+            self::RequestRegrouped => RequestRegroupedEvent::class,
             self::BatchSubmitted => BatchSubmittedEvent::class,
         };
     }

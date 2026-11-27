@@ -298,6 +298,7 @@ All cacheable responses send `Vary: Authorization, Cookie`. A 304 has no body an
     - Hand-over with a question, SM-164: the optional input `waitingFor` of `comment_on_issue`, and `waitingFor` of I3 from a token. It relaxes validation, so it is additive.
     - Suggested diff, decision D153: the optional input `diff` of Q20 and `suggest_request`, and the payload field `diff` of `request.opened`, read as null when missing. `ThreadEntry.diff` and `Event.diff` are set on the `request.opened` entry of a suggestion with a diff. Additive: an optional input, and a nullable property on one more event type.
     - Edited suggestion, decision D154: the optional input `body` of Q21, and the payload field `body` of `request.suggestion_accepted`, read as null when missing. Additive: an optional input. Not additive: `Request.body` and `summary` are the accepted text and can differ from the body of the first thread entry, and the `request.suggestion_accepted` entry has `body` after an edit, where it was always null.
+    - Type and group changes, decision D155: the endpoints Q24 and Q25, the inputs `TypeInput` and `GroupInput`, the `Action` values `set_type` and `set_group`, and the `EventType` and `ThreadEntryType` values `request.retyped` and `request.regrouped`. These are additive. Not additive: `type` and `group` of `Request` and `RequestSummary` can change after the request opens, a changed meaning.
 
 ## 9. Contract tests
 
@@ -406,6 +407,7 @@ All cacheable responses send `Vary: Authorization, Cookie`. A 304 has no body an
 | [inputs.create-project.json](fixtures/inputs.create-project.json) | `inputs.schema.json#/$defs/CreateProjectInput` | P2 |
 | [inputs.create-token.json](fixtures/inputs.create-token.json) | `inputs.schema.json#/$defs/CreateTokenInput` | T2 |
 | [inputs.dismiss-suggestion.json](fixtures/inputs.dismiss-suggestion.json) | `inputs.schema.json#/$defs/DismissSuggestionInput` | Q22 |
+| [inputs.group.json](fixtures/inputs.group.json) | `inputs.schema.json#/$defs/GroupInput` | Q25 |
 | [inputs.issue-comment-dismiss.json](fixtures/inputs.issue-comment-dismiss.json) | `inputs.schema.json#/$defs/IssueCommentInput` | I3 with `dismiss` (D124) |
 | [inputs.issue-comment-review.json](fixtures/inputs.issue-comment-review.json) | `inputs.schema.json#/$defs/IssueCommentInput` | I3 with the label `review`, `waitingFor`, and `planRevision`, "Request changes" on a plan (D136) |
 | [inputs.issue-comment.json](fixtures/inputs.issue-comment.json) | `inputs.schema.json#/$defs/IssueCommentInput` | I3 with a label and `replaces`, `comment_on_issue` |
@@ -426,6 +428,7 @@ All cacheable responses send `Vary: Authorization, Cookie`. A 304 has no body an
 | [inputs.submit-one-draft.json](fixtures/inputs.submit-one-draft.json) | `inputs.schema.json#/$defs/SubmitDraftsInput` | D5 with `draftIds` |
 | [inputs.suggest-request.json](fixtures/inputs.suggest-request.json) | `inputs.schema.json#/$defs/SuggestRequestInput` | Q20, `suggest_request` |
 | [inputs.title.json](fixtures/inputs.title.json) | `inputs.schema.json#/$defs/TitleInput` | Q23, `set_request_title` |
+| [inputs.type.json](fixtures/inputs.type.json) | `inputs.schema.json#/$defs/TypeInput` | Q24 |
 | [inputs.unlink-pull-request.json](fixtures/inputs.unlink-pull-request.json) | `inputs.schema.json#/$defs/UnlinkPullRequestInput` | Q19 |
 | [inputs.update-draft.json](fixtures/inputs.update-draft.json) | `inputs.schema.json#/$defs/UpdateDraftInput` | D3 |
 | [inputs.update-issue.json](fixtures/inputs.update-issue.json) | `inputs.schema.json#/$defs/UpdateIssueInput` | I7, `update_issue` |

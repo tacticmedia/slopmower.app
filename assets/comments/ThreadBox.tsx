@@ -4,12 +4,13 @@ import { lazy, type ReactNode, Suspense, useOptimistic, useRef, useTransition } 
 import { Link as RouterLink, useFetcher } from 'react-router';
 import type { ActionResult } from '../api/actionResult';
 import type { Actor } from '../api/types/actor';
-import type { Ulid } from '../api/types/common';
+import type { KnownRequestType, ThreadEntryType, Ulid } from '../api/types/common';
 import { acceptSuggestionDraftKey, NOTE_BUTTON_LABELS, NOTE_BUTTONS, type NoteButton, noteDraftKey } from '../requests/allowedActions';
 import { OutdatedLabel } from '../requests/OutdatedLabel';
 import { PlanToApproveLabel } from '../requests/PlanToApproveLabel';
 import { ProposalDecision, ProposalEntry } from '../requests/ProposalEntry';
 import { PullRequestStateLabel } from '../requests/PullRequestStateLabel';
+import { REQUEST_TYPE_NAMES } from '../requests/RequestTypeLabel';
 import { StatusLabel } from '../requests/StatusLabel';
 import { SuggestedDiff } from '../requests/SuggestedDiff';
 import { SuggestionActions } from '../requests/SuggestionActions';
@@ -42,6 +43,9 @@ const CAPTIONS: Record<string, string> = {
     'request.suggestion_dismissed': 'dismissed the suggestion',
     'request.retitled': 'set the title',
 };
+
+/** Entries whose body is the new value, which their caption names. */
+const VALUE_IN_CAPTION: readonly ThreadEntryType[] = ['request.retyped', 'request.regrouped'];
 
 type Props = {
     thread: ThreadView;
@@ -117,12 +121,13 @@ export function ThreadBox({ thread, caller, showHeader = true, detail = false, b
             )}
             <ol className={styles.comments}>
                 {comments.map((comment) => {
-                    const { body, proposal, suggestedDiff } = comment;
+                    const { proposal, suggestedDiff } = comment;
+                    const body = VALUE_IN_CAPTION.includes(comment.type) ? null : comment.body;
 
                     return (
                         <ThreadComment
                             key={comment.key}
-                            comment={comment}
+                            comment={{ ...comment, body }}
                             questionsOpen={thread.replyable && comment.key === thread.openQuestions?.key}
                             caption={caption(comment, thread)}
                             onQuote={thread.replyable && null !== body ? () => replyBox.current?.quote(body) : null}
@@ -216,6 +221,12 @@ function answersDraftKey(requestId: Ulid, questionsKey: string): string {
 function caption({ type, body }: CommentView, thread: ThreadView): string | undefined {
     if ('request.opened' === type && null !== thread.suggestion) {
         return 'suggested';
+    }
+    if ('request.retyped' === type) {
+        return `changed the type to ${REQUEST_TYPE_NAMES[body as KnownRequestType] ?? body}`;
+    }
+    if ('request.regrouped' === type) {
+        return null === body ? 'removed this from its group' : `moved this to the group ${body}`;
     }
 
     return 'request.suggestion_accepted' === type && null !== body ? 'accepted the suggestion with changes' : CAPTIONS[type];

@@ -92,12 +92,12 @@ final class AllowedActionsTest extends KernelTestCase
     public static function table(): iterable
     {
         $rows = [
-            ['open', true, ['reply', 'mark_wont_do', 'set_plan_requirement', 'set_title'], ['reply', 'claim', 'mark_wont_do', 'set_title'], ['reply', 'claim', 'mark_wont_do', 'set_title']],
+            ['open', true, ['reply', 'mark_wont_do', 'set_plan_requirement', 'set_title', 'set_type', 'set_group'], ['reply', 'claim', 'mark_wont_do', 'set_title'], ['reply', 'claim', 'mark_wont_do', 'set_title']],
             ['in_progress', true, ['reply', 'release', 'mark_wont_do', 'set_plan_requirement', 'set_title'], ['reply', 'release', 'link_commits', 'unlink_commit', 'link_pull_request', 'unlink_pull_request', 'mark_ready_for_review', 'mark_wont_do', 'propose_solution', 'set_title'], ['reply', 'set_title']],
             ['in_progress', false, ['reply', 'release', 'mark_wont_do', 'set_plan_requirement', 'set_title'], ['reply', 'release', 'link_commits', 'link_pull_request', 'mark_ready_for_review', 'mark_wont_do', 'propose_solution', 'set_title'], ['reply', 'set_title']],
             ['ready_for_review', true, ['reply', 'verify', 'reopen', 'set_title'], ['reply', 'link_pull_request', 'unlink_pull_request', 'set_title'], ['reply', 'link_pull_request', 'unlink_pull_request', 'set_title']],
             ['verified', true, ['reply', 'reopen', 'set_title'], ['reply', 'set_title'], ['reply', 'set_title']],
-            ['reopened', true, ['reply', 'mark_wont_do', 'set_plan_requirement', 'set_title'], ['reply', 'claim', 'mark_wont_do', 'set_title'], ['reply', 'claim', 'mark_wont_do', 'set_title']],
+            ['reopened', true, ['reply', 'mark_wont_do', 'set_plan_requirement', 'set_title', 'set_type', 'set_group'], ['reply', 'claim', 'mark_wont_do', 'set_title'], ['reply', 'claim', 'mark_wont_do', 'set_title']],
             ['wont_do by agent', true, ['reply', 'verify', 'reopen', 'set_title'], ['reply', 'set_title'], ['reply', 'set_title']],
             ['wont_do by user', true, ['reply', 'reopen', 'set_title'], ['reply', 'set_title'], ['reply', 'set_title']],
             ['proposal pending', true, ['reply', 'release', 'mark_wont_do', 'approve_proposal', 'set_plan_requirement', 'set_title'], ['reply', 'release', 'unlink_commit', 'unlink_pull_request', 'mark_wont_do', 'propose_solution', 'set_title'], ['reply', 'set_title']],
