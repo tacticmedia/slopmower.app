@@ -147,7 +147,7 @@ export function FileRoute() {
                 toolbarBelow={null === blame ? undefined : <BlameLegend contributorCount={blame.contributors.length} />}
                 stuckBelow={<ScopeLines scopes={scopes.path === content.path ? scopes.symbols : []} lines={lines} onChoose={goToLine} />}
             >
-                {navigable && <GoToDeclaration key={content.path} outcome={goTo.outcome} onSubmit={goTo.named} onChoose={(target) => void goTo.go(target)} onDismiss={goTo.dismiss} />}
+                {navigable && <GoToDeclaration key={content.path} outcome={goTo.outcome} onSubmit={(name) => goTo.named(name, selection.selection?.start ?? topLine.current)} onChoose={(target) => void goTo.go(target)} onDismiss={goTo.dismiss} />}
                 {null !== text && !blameMode && (
                     <Button size="small" aria-pressed={wrap} leadingVisual={wrap ? CheckIcon : undefined} onClick={() => setWrap(!wrap)}>
                         Wrap lines

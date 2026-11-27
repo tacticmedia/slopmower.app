@@ -58,7 +58,7 @@ final class DeclarationController extends AbstractController
         $source = null === $blob || $blob->isBinary() ? null : $blob->bytes;
         $references = match (true) {
             null === $source => [],
-            null !== $query->name => $extractor->referencesNamed($source, $query->name),
+            null !== $query->name => $extractor->referencesNamed($source, $query->name, $query->line),
             null !== $query->line && null !== $query->column => $extractor->referencesAt($source, $query->line, $query->column),
             default => [],
         };

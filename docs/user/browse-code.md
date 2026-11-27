@@ -73,7 +73,7 @@ When a file has no symbols, or they could not be loaded, **Symbols** is unavaila
 
 In a PHP file, hold Cmd (Ctrl outside macOS) and click a name to open its declaration at the review commit. The name is underlined while you hold the key. A plain click still selects text. This works for class names in any position, `Type::method()`, `Type::CONSTANT`, `Type::$property`, enum cases, `self`, `static`, and `parent`, function calls, and constants.
 
-With the keyboard, move to **Go to declaration** in the file header with Tab, type a name, and press Enter. The name resolves like PHP code in the open file, with its namespace and its `use` imports. Start a fully qualified name with `\`, for example `\App\Billing\Invoice`, and a name in the namespace of the file with `namespace\`. A member takes the form `Invoice::total` or `Invoice::$lines`.
+With the keyboard, move to **Go to declaration** in the file header with Tab, type a name, and press Enter. The name resolves like PHP code in the open file, with the namespace and the `use` imports of the first selected line, or of the top line in view when no line is selected. Start a fully qualified name with `\`, for example `\App\Billing\Invoice`, and a name in that namespace with `namespace\`. A member takes the form `Invoice::total` or `Invoice::$lines`.
 
 - One declaration opens at its first line, below any doc comment, and that line is selected. The file opens when the declaration is in another file.
 - Several declarations open a menu. Choose one.

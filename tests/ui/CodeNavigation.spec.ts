@@ -3,7 +3,7 @@ import type { Declaration } from '../../assets/api/types/declaration';
 import { declarationList } from './support/builders';
 import { CODE_HOST, location, openFile, selectedLines, tabUntil, waitForHighlighting } from './support/codeView';
 import { FakeReview } from './support/fakeReview';
-import { codeViewFiles, NESTED_FILE } from './support/files';
+import { codeViewFiles, LARGE_FILE, NESTED_FILE } from './support/files';
 import { json, type MockApi } from './support/mockApi';
 import { expect, test } from './support/test';
 
@@ -56,6 +56,16 @@ function reviewWithCaller(api: MockApi, targets: Declaration[]): FakeReview {
     return review;
 }
 
+async function goToDeclaration(page: Page, name: string): Promise<void> {
+    const field = page.getByRole('textbox', { name: 'Go to declaration' });
+    await field.fill(name);
+    await field.press('Enter');
+}
+
+function namedQueries(api: MockApi): Record<string, string>[] {
+    return api.callsTo('GET', DECLARATIONS).map(({ query }) => Object.fromEntries(query));
+}
+
 async function cmdClickMoney(page: Page): Promise<void> {
     await waitForHighlighting(page, CLICKED_LINE);
     await page.locator(`${CODE_HOST} [data-line="${CLICKED_LINE}"] [data-char]`).filter({ hasText: /^Money$/ }).click({ modifiers: ['ControlOrMeta'] });
@@ -88,7 +98,31 @@ test.describe('CodeNavigation', () => {
 
         await expect.poll(() => location(page)).toBe(review.fileUrl(MONEY_FILE, '#L8'));
         await expect(page.locator('[data-testid="file-header"]')).toContainText(MONEY_FILE);
-        expect(api.callsTo('GET', DECLARATIONS).map(({ query }) => Object.fromEntries(query))).toEqual([{ path: CALLER, name: 'Money' }]);
+        expect(namedQueries(api)).toEqual([{ path: CALLER, name: 'Money', line: '1' }]);
+    });
+
+    test('A typed name resolves at the first selected line', async ({ page, api }) => {
+        const review = reviewWithCaller(api, [MONEY]);
+        await openFile(page, review, CALLER, '#L7-L9');
+
+        await goToDeclaration(page, 'Money');
+
+        await expect.poll(() => location(page)).toBe(review.fileUrl(MONEY_FILE, '#L8'));
+        expect(namedQueries(api)).toEqual([{ path: CALLER, name: 'Money', line: '7' }]);
+    });
+
+    test('Without a selection, a typed name resolves at the top line in view', async ({ page, api }) => {
+        const review = reviewWithCaller(api, []);
+        await openFile(page, review, LARGE_FILE);
+        await waitForHighlighting(page, 1);
+        await page.evaluate(() => window.scrollTo(0, 5000));
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(5000);
+
+        await goToDeclaration(page, 'Money');
+
+        await expect(page.locator('[data-testid="file-header"]').getByRole('status').filter({ hasText: 'No declaration in this commit' })).toBeVisible();
+        const [query] = namedQueries(api);
+        await expect(page.locator(`${CODE_HOST} [data-line="${query?.line}"]`)).toBeInViewport();
     });
 
     test('The tree expands the collapsed directory of the declaration', async ({ page, api }) => {

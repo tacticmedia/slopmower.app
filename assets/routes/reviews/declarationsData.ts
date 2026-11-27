@@ -17,7 +17,7 @@ export type GoToOutcome = { targets: Declaration[] } | { message: string };
 
 export const NO_DECLARATION = 'No declaration in this commit';
 
-/** Forwards the query of the route: `path` with `line` and `column`, or with `name`. */
+/** Forwards the query of the route: `path` with `line` and `column`, or with `name` and `line`. */
 export async function declarationsLoader({ request, params }: LoaderFunctionArgs): Promise<DeclarationsResult> {
     try {
         return await apiGet<DeclarationList>(`/api/v1/reviews/${encodedRouteParam(params, 'reviewId')}/declarations${new URL(request.url).search}`, request.signal);
@@ -92,7 +92,8 @@ export function useGoToDeclaration(reviewId: string, path: string) {
     }, [data, path, go]);
 
     const atPosition = useCallback(({ line, column }: NamePosition) => lookUp({ line: String(line), column: String(column) }, line), [lookUp]);
-    const named = useCallback((name: string) => lookUp({ name }, null), [lookUp]);
+    // The line picks the namespace and the `use` imports that resolve the name.
+    const named = useCallback((name: string, line: number) => lookUp({ name, line: String(line) }, null), [lookUp]);
     const dismiss = useCallback(() => setOutcome({ path, value: null }), [path]);
 
     return { atPosition, named, go, dismiss, outcome: outcome.path === path ? outcome.value : null };

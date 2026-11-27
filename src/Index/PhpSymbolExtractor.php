@@ -17,6 +17,7 @@ use PhpParser\NodeVisitor;
 use PhpParser\NodeVisitor\FirstFindingVisitor;
 use PhpParser\NodeVisitor\NameResolver;
 use PhpParser\NodeVisitor\ParentConnectingVisitor;
+use PhpParser\NodeVisitorAbstract;
 use PhpParser\Parser;
 use PhpParser\ParserFactory;
 
@@ -77,17 +78,40 @@ final class PhpSymbolExtractor implements SymbolExtractor
     }
 
     /**
-     * Resolves with the namespace and the `use` imports at the end of the file.
+     * Resolves with the namespace and the `use` imports of $line, a line above the first namespace in the first one.
+     * Without $line, those at the end of the file.
      *
      * @param string $name `Type`, `\Ns\Type`, `namespace\Type`, `function`, `CONSTANT`, `Type::member`, `Type::method()`, or `Type::$property`
      *
      * @return list<Reference> A name without `::` can be a class-like, a function, or a constant
      */
-    public function referencesNamed(string $source, string $name): array
+    public function referencesNamed(string $source, string $name, ?int $line = null): array
     {
         $resolver = new NameResolver();
+        // Runs before the NameResolver, so the traversal stops before the next namespace resets the imports.
+        $namespaceOfLine = new class($line) extends NodeVisitorAbstract {
+            private bool $entered = false;
 
-        if (!$this->traverse($source, $resolver)) {
+            public function __construct(private readonly ?int $line)
+            {
+            }
+
+            public function enterNode(Node $node): ?int
+            {
+                if (!$node instanceof Stmt\Namespace_) {
+                    return null;
+                }
+
+                if (null !== $this->line && $this->entered && $node->getStartLine() > $this->line) {
+                    return NodeVisitor::STOP_TRAVERSAL;
+                }
+                $this->entered = true;
+
+                return null;
+            }
+        };
+
+        if (!$this->traverse($source, $namespaceOfLine, $resolver)) {
             return [];
         }
 

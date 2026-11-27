@@ -9,7 +9,7 @@ use App\Http\QueryInput;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * The query of V14: `line` and `column`, or `name`. The path rules are those of {@see \App\Domain\Git\RepoPath}.
+ * The query of V14: `line` and `column`, or `name` with an optional `line`. The path rules are those of {@see \App\Domain\Git\RepoPath}.
  */
 final readonly class DeclarationQuery implements QueryInput
 {
@@ -20,7 +20,7 @@ final readonly class DeclarationQuery implements QueryInput
         public ?string $path = null,
         #[Assert\When(expression: static function (self $query): bool {
             return null === $query->name;
-        }, constraints: [new Assert\NotNull()], otherwise: [new Assert\IsNull()])]
+        }, constraints: [new Assert\NotNull()])]
         #[Assert\Positive]
         public ?int $line = null,
         #[Assert\When(expression: static function (self $query): bool {

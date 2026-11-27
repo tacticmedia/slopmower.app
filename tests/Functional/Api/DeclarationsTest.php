@@ -31,6 +31,8 @@ final class DeclarationsTest extends WebTestCase
 
     private const string LONG = 'src/Long.php';
 
+    private const string TWO_NAMESPACES = 'src/TwoNamespaces.php';
+
     private const array FILES = [
         self::TOTALS => "<?php\n\nnamespace App\\Billing;\n\nuse App\\Billing\\Tax\\TaxRate;\n\nfinal class InvoiceTotals\n{\n    public function total(int \$net): int\n    {\n        return round_half_up(\$net * new TaxRate()->basisPoints);\n    }\n}\n",
         'src/Billing/Tax/TaxRate.php' => "<?php\n\nnamespace App\\Billing\\Tax;\n\n/**\n * Basis points.\n */\nfinal class TaxRate\n{\n    public int \$basisPoints = 1000;\n}\n",
@@ -39,6 +41,7 @@ final class DeclarationsTest extends WebTestCase
         'lib/Money.php' => "<?php\n\nnamespace App\\Billing;\n\nfinal class Money\n{\n}\n",
         'src/Foo.php' => "<?php\n\nfinal class Foo\n{\n}\n",
         'assets/Foo.ts' => "export class Foo {}\n",
+        self::TWO_NAMESPACES => "<?php\n\nnamespace App\\Billing;\n\nuse App\\Billing\\Tax\\TaxRate as Rate;\n\nnamespace App\\Shipping;\n\nuse App\\Billing\\Money as Rate;\n",
     ];
 
     private KernelBrowser $client;
@@ -93,6 +96,22 @@ final class DeclarationsTest extends WebTestCase
         $items = $this->declarations(['name' => '\\Foo'])['items'];
 
         self::assertSame([['src/Foo.php', 'Foo']], array_map(static fn (array $item): array => [$item['path'], $item['fqn']], $items));
+    }
+
+    #[TestDox('A typed name with a line resolves in the namespace of that line')]
+    public function testNameWithLineResolvesInItsNamespace(): void
+    {
+        $items = $this->declarations(['path' => self::TWO_NAMESPACES, 'name' => 'Rate', 'line' => 5])['items'];
+
+        self::assertSame([['src/Billing/Tax/TaxRate.php', 'App\Billing\Tax\TaxRate']], array_map(static fn (array $item): array => [$item['path'], $item['fqn']], $items));
+    }
+
+    #[TestDox('A typed name with a column is invalid')]
+    public function testNameWithColumnIsInvalid(): void
+    {
+        $error = self::assertApiError(self::apiRequest($this->client, 'GET', "/api/v1/reviews/{$this->reviewId}/declarations?".http_build_query(['path' => self::TOTALS, 'name' => 'Money', 'line' => 11, 'column' => 3])), 422, 'invalid_input');
+
+        self::assertSame('column', $error['details']['violations'][0]['field'] ?? null);
     }
 
     #[TestDox('A long multibyte FQN is indexed and resolves')]

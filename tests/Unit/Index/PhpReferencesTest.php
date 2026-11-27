@@ -35,6 +35,24 @@ final class PhpReferencesTest extends KernelTestCase
         }
         PHP;
 
+    private const string TWO_NAMESPACES = <<<'PHP'
+        <?php
+
+        declare(strict_types=1);
+
+        namespace App\Billing;
+
+        use App\Billing\Tax\TaxRate as Rate;
+
+        final class Invoice {}
+
+        namespace App\Shipping;
+
+        use App\Shipping\Zone\ZoneRate as Rate;
+
+        final class Parcel {}
+        PHP;
+
     #[TestDox('A class name in new resolves through the use import')]
     public function testClassNameInNew(): void
     {
@@ -93,6 +111,24 @@ final class PhpReferencesTest extends KernelTestCase
             Reference::function('App\Billing\TaxRounding'),
             Reference::constant('App\Billing\TaxRounding'),
         ], new PhpSymbolExtractor()->referencesNamed(self::SOURCE, 'Namespace\TaxRounding'));
+    }
+
+    #[TestDox('A typed name with a line resolves with the namespace and the use imports of that line')]
+    public function testNameAtLineOfFirstNamespace(): void
+    {
+        self::assertEquals(Reference::classLike('App\Billing\Tax\TaxRate'), new PhpSymbolExtractor()->referencesNamed(self::TWO_NAMESPACES, 'Rate', 9)[0]);
+    }
+
+    #[TestDox('A typed name with a line above the first namespace resolves in the first namespace')]
+    public function testNameAboveFirstNamespace(): void
+    {
+        self::assertEquals(Reference::classLike('App\Billing\Tax\TaxRate'), new PhpSymbolExtractor()->referencesNamed(self::TWO_NAMESPACES, 'Rate', 2)[0]);
+    }
+
+    #[TestDox('A typed name without a line resolves in the last namespace')]
+    public function testNameWithoutLine(): void
+    {
+        self::assertEquals(Reference::classLike('App\Shipping\Zone\ZoneRate'), new PhpSymbolExtractor()->referencesNamed(self::TWO_NAMESPACES, 'Rate')[0]);
     }
 
     /**
