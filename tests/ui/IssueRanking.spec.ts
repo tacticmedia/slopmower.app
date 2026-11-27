@@ -1,10 +1,13 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { issueDetail } from './support/builders';
 import { FakeIssues } from './support/fakeIssues';
 import type { MockApi } from './support/mockApi';
 import { expect, test } from './support/test';
 
 const RANK = '/api/v1/issues/:issueKey/rank';
+const SHORT_WINDOW = { width: 1280, height: 400 };
+/** Inside the band of the own edge scroll, outside the band of the browser. */
+const EDGE_DISTANCE_PX = 30;
 
 /** The bugs BILL-12 and BILL-13, which has no activity, and the changes BILL-14 to BILL-16, each in this rank order. */
 async function openList(page: Page, api: MockApi): Promise<FakeIssues> {
@@ -18,6 +21,34 @@ async function openList(page: Page, api: MockApi): Promise<FakeIssues> {
     await expect(page.getByTestId('issue-row')).toHaveCount(5);
 
     return issues;
+}
+
+/** The changes BILL-20 to BILL-49 in this rank order, in a window that shows only a few of them. */
+async function openLongList(page: Page, api: MockApi): Promise<void> {
+    const issues = new FakeIssues(api);
+    for (let number = 20; number < 50; number++) {
+        issues.add(issueDetail({ key: `BILL-${number}`, title: `Round the totals of document ${number}`, category: 'change', claim: null }));
+    }
+    await page.setViewportSize(SHORT_WINDOW);
+    await page.goto('/projects/BILL');
+    await expect(page.getByTestId('issue-row')).toHaveCount(30);
+}
+
+/** Starts a drag of the handle of `issueKey` and holds the pointer at `y` of the window. */
+async function holdDrag(page: Page, issueKey: string, y: number): Promise<void> {
+    await page.getByRole('button', { name: `Move ${issueKey}` }).hover();
+    await page.mouse.down();
+    await page.mouse.move(SHORT_WINDOW.width / 2, y, { steps: 5 });
+}
+
+/** Ends the drag at `heightShare` of the height of `row`, from its top. */
+async function dropOnRow(page: Page, row: Locator, heightShare: number): Promise<void> {
+    const box = await row.boundingBox();
+    if (null === box) {
+        throw new Error('The row has a size.');
+    }
+    await page.mouse.move(box.x + 40, box.y + box.height * heightShare);
+    await page.mouse.up();
 }
 
 function changes(page: Page) {
@@ -66,6 +97,29 @@ test.describe('Issue ranking', () => {
 
         await expect(changes(page)).toHaveText([/BILL-16/, /BILL-14/, /BILL-15/]);
         expect(api.bodies('POST', RANK)).toEqual([{ before: 'BILL-14' }]);
+    });
+
+    test('A drag held near the bottom of the window scrolls the page to its end, and a drop on the lower half of the last row sends I13 with after', async ({ page, api }) => {
+        await openLongList(page, api);
+
+        await holdDrag(page, 'BILL-20', SHORT_WINDOW.height - EDGE_DISTANCE_PX);
+        await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight - window.scrollY)).toBeLessThan(1);
+        await dropOnRow(page, changes(page).last(), 0.75);
+
+        await expect(changes(page).last()).toContainText('BILL-20');
+        expect(api.callsTo('POST', RANK).map(({ params, body }) => [params.issueKey, body])).toEqual([['BILL-20', { after: 'BILL-49' }]]);
+    });
+
+    test('A drag held near the top of the window scrolls the page to its top, and a drop on the upper half of the first row sends I13 with before', async ({ page, api }) => {
+        await openLongList(page, api);
+        await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+
+        await holdDrag(page, 'BILL-49', EDGE_DISTANCE_PX);
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+        await dropOnRow(page, changes(page).first(), 0.25);
+
+        await expect(changes(page).first()).toContainText('BILL-49');
+        expect(api.callsTo('POST', RANK).map(({ params, body }) => [params.issueKey, body])).toEqual([['BILL-49', { before: 'BILL-20' }]]);
     });
 
     test('A move with the keyboard says the new place, and the focus stays on the handle', async ({ page, api }) => {

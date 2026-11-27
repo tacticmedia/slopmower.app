@@ -1,10 +1,11 @@
 import { GrabberIcon } from '@primer/octicons-react';
 import { ActionList, ActionMenu, IconButton, Link, RelativeTime } from '@primer/react';
-import { type DragEvent, useState } from 'react';
+import { type DragEvent, useEffect, useState } from 'react';
 import { Link as RouterLink, useFetcher } from 'react-router';
 import type { ActionResult } from '../../api/actionResult';
 import type { RankIssueInput } from '../../api/types/inputs';
 import type { IssueSummary } from '../../api/types/issue';
+import { dragScrollStepPx } from '../../code/scrollTarget';
 import rowStyles from '../../requests/RequestRow.module.css';
 import listStyles from '../requests/RequestList.module.css';
 import { BugLabel, IssueStatusLabel, NoApprovalLabel } from './IssueStatusLabel';
@@ -25,6 +26,8 @@ export function IssueRankList({ heading, issues, rankable }: { heading: string; 
     const [moved, setMoved] = useState<string | null>(null);
     const [dragged, setDragged] = useState<string | null>(null);
     const [drop, setDrop] = useState<Drop | null>(null);
+    const dragging = null !== dragged;
+    useEffect(() => (dragging ? scrollWhileDragging() : undefined), [dragging]);
     const move = (issueKey: string, input: RankIssueInput): void => {
         const intent: RankIntent = { issueKey, input };
         setMoved(issueKey);
@@ -41,16 +44,15 @@ export function IssueRankList({ heading, issues, rankable }: { heading: string; 
             return;
         }
         event.preventDefault();
-        const box = event.currentTarget.getBoundingClientRect();
-        const after = event.clientY > box.top + box.height / 2;
+        const after = isOverLowerHalf(event);
         if (drop?.key !== key || drop.after !== after) {
             setDrop({ key, after });
         }
     };
-    const dropOn = (event: DragEvent<HTMLLIElement>): void => {
+    const dropOn = (event: DragEvent<HTMLLIElement>, key: string): void => {
         event.preventDefault();
-        if (null !== dragged && null !== drop && !busy) {
-            move(dragged, drop.after ? { after: drop.key } : { before: drop.key });
+        if (null !== dragged && dragged !== key && !busy) {
+            move(dragged, isOverLowerHalf(event) ? { after: key } : { before: key });
         }
         endDrag();
     };
@@ -75,7 +77,7 @@ export function IssueRankList({ heading, issues, rankable }: { heading: string; 
                             className={`${rowStyles.row} ${styles.row} ${rankable ? styles.rankedRow : ''} ${marker}`}
                             data-testid="issue-row"
                             onDragOver={(event) => dragOver(event, issue.key)}
-                            onDrop={dropOn}
+                            onDrop={(event) => dropOn(event, issue.key)}
                         >
                             {rankable && undefined !== first && undefined !== last && (
                                 <div className={rowStyles.icon}>
@@ -153,4 +155,37 @@ export function IssueRankList({ heading, issues, rankable }: { heading: string; 
             </ul>
         </div>
     );
+}
+
+function isOverLowerHalf(event: DragEvent<HTMLLIElement>): boolean {
+    const box = event.currentTarget.getBoundingClientRect();
+
+    return event.clientY > box.top + box.height / 2;
+}
+
+/**
+ * Each frame scrolls the window while the last `dragenter` or `dragover` was near the top or the bottom of the window.
+ * The browser scrolls only in a thin band, and not over a fixed element such as the debug toolbar.
+ *
+ * @returns The stop
+ */
+function scrollWhileDragging(): () => void {
+    let pointerY = window.innerHeight / 2;
+    let frame = 0;
+    const track = ({ clientY }: MouseEvent): void => {
+        pointerY = clientY;
+    };
+    const step = (): void => {
+        window.scrollBy({ top: dragScrollStepPx(pointerY, 0, window.innerHeight), behavior: 'instant' });
+        frame = requestAnimationFrame(step);
+    };
+    window.addEventListener('dragenter', track);
+    window.addEventListener('dragover', track);
+    frame = requestAnimationFrame(step);
+
+    return () => {
+        cancelAnimationFrame(frame);
+        window.removeEventListener('dragenter', track);
+        window.removeEventListener('dragover', track);
+    };
 }
