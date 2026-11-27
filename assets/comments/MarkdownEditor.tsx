@@ -1,6 +1,6 @@
 import '@github/markdown-toolbar-element';
 import { BoldIcon, CodeIcon, HeadingIcon, type Icon, ItalicIcon, LinkIcon, ListOrderedIcon, ListUnorderedIcon, QuoteIcon, TasklistIcon } from '@primer/octicons-react';
-import { ActionBar, Textarea } from '@primer/react';
+import { ActionBar, Textarea, useFormControlForwardedProps } from '@primer/react';
 import { Tabs, useTab, useTabList, useTabPanel } from '@primer/react/experimental';
 import { type DetailedHTMLProps, type HTMLAttributes, type KeyboardEvent, lazy, type ReactNode, type RefObject, Suspense, useRef } from 'react';
 import { flushSync } from 'react-dom';
@@ -58,6 +58,7 @@ type Props = {
 export function MarkdownEditor({ id, value, onChange, preview, onPreviewChange, 'aria-label': ariaLabel, placeholder = 'Leave a comment', readOnly, ref }: Props) {
     const editor = useRef<HTMLDivElement>(null);
     const toolbar = useRef<HTMLElement>(null);
+    const { 'aria-describedby': ariaDescribedBy } = useFormControlForwardedProps({});
     const format = (tag: FormatTag): void => toolbar.current?.querySelector(tag)?.click();
 
     const pressKey = (event: KeyboardEvent<HTMLDivElement>): void => {
@@ -121,6 +122,7 @@ export function MarkdownEditor({ id, value, onChange, preview, onPreviewChange, 
                         onChange={(event) => onChange(event.target.value)}
                         onKeyDown={pressFieldKey}
                         aria-label={ariaLabel}
+                        aria-describedby={ariaDescribedBy}
                         placeholder={placeholder}
                         block
                         resize="vertical"

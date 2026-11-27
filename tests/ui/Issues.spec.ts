@@ -515,7 +515,7 @@ test.describe('Issues', () => {
         expect(issues.projects[0]).toEqual(project({ approvalMode: 'user', repositories: ['beta'] }));
     });
 
-    test('The project settings show the guidelines below the mode "Per issue" only, and save them with the mode', async ({ page, api }) => {
+    test('The project settings show the guidelines below the mode "Per issue" only, with their help text as the description, and save them with the mode', async ({ page, api }) => {
         new FakeRepositories(api);
         const issues = new FakeIssues(api);
         issues.projects = [project({ repositories: [] })];
@@ -525,6 +525,7 @@ test.describe('Issues', () => {
         await expect(field).toBeHidden();
 
         await page.getByRole('radio', { name: 'Per issue' }).check();
+        await expect(field).toHaveAccessibleDescription('An agent reads them when it creates an issue, and chooses User approval where they do not cover it.');
         await field.fill(guidelines);
         await page.getByRole('button', { name: 'Save' }).click();
 
@@ -562,7 +563,7 @@ test.describe('Issues', () => {
         }
     });
 
-    test('"New issue" is off without a category, and creates a draft with the title, the category, the priority, the problem, and the acceptance criteria', async ({ page, api }) => {
+    test('"New issue" is off without a category, describes each editor with its help text, and creates a draft with the title, the category, the priority, the problem, and the acceptance criteria', async ({ page, api }) => {
         const issues = new FakeIssues(api);
         issues.add(issueDetail());
         await page.goto('/projects/BILL');
@@ -570,19 +571,16 @@ test.describe('Issues', () => {
         await expect(page).toHaveURL('/projects/BILL/issues/new');
         const criteria = page.getByRole('textbox', { name: 'Acceptance criteria' });
         const optional = 'Optional. The issue starts as a draft, and its page sets the status. Backlog and To do need a problem.';
-        const form = page.getByTestId('new-issue');
-        await expect(page.getByRole('textbox', { name: 'Problem or task' })).toBeVisible();
-        await expect(form.getByText(`What is wrong or wanted. ${optional}`)).toBeVisible();
-        await expect(form.getByText('How to tell that it is done: outcomes that you can see. Not how to get there.', { exact: true })).toBeVisible();
+        await expect(page.getByRole('textbox', { name: 'Problem or task' })).toHaveAccessibleDescription(`What is wrong or wanted. ${optional}`);
+        await expect(criteria).toHaveAccessibleDescription('How to tell that it is done: outcomes that you can see. Not how to get there.');
 
         await page.getByRole('textbox', { name: 'Title' }).fill('Show the rounding mode on the invoice PDF');
         await expect(page.getByRole('button', { name: 'Create issue' })).toBeDisabled();
         await page.getByRole('radio', { name: 'Bug report' }).check();
-        await expect(page.getByRole('textbox', { name: 'Problem', exact: true })).toBeVisible();
-        await expect(form.getByText(`What is wrong, and how to see it. Not the fix. ${optional}`)).toBeVisible();
+        await expect(page.getByRole('textbox', { name: 'Problem', exact: true })).toHaveAccessibleDescription(`What is wrong, and how to see it. Not the fix. ${optional}`);
         await page.getByRole('radio', { name: 'Change request' }).check();
         const task = page.getByRole('textbox', { name: 'Task', exact: true });
-        await expect(form.getByText(`What is wanted. Not how to build it. ${optional}`)).toBeVisible();
+        await expect(task).toHaveAccessibleDescription(`What is wanted. Not how to build it. ${optional}`);
         await expect(task).toHaveAttribute('placeholder', 'What is wanted. Not how to build it.');
         await task.fill('The PDF does not say how the total rounds.');
         await criteria.fill('The footer of the PDF names the rounding mode.');
