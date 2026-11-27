@@ -32,8 +32,20 @@ function node(page: Page, key: string): Locator {
     return page.getByRole('link', { name: new RegExp(`^${key}: `) });
 }
 
+/** The end and the last bend of each arrow, in the coordinates of the page. */
+async function arrowEnds(page: Page): Promise<{ x: number; y: number; lastBendY: number }[]> {
+    return page.locator('[data-testid="issue-graph"] svg[aria-hidden="true"] polyline').evaluateAll((lines: SVGPolylineElement[]) =>
+        lines.map((line) => {
+            const origin = line.ownerSVGElement?.getBoundingClientRect() ?? { left: 0, top: 0 };
+            const [lastBend, end] = Array.from(line.points).slice(-2);
+
+            return { x: origin.left + (end?.x ?? 0), y: origin.top + (end?.y ?? 0), lastBendY: origin.top + (lastBend?.y ?? 0) };
+        }),
+    );
+}
+
 test.describe('Dependency graph of a project', () => {
-    test('A blocker stands left of each issue that waits for it and comes before it in the list, with one arrow per dependency', async ({ page, api }) => {
+    test('A blocker stands left of each issue that waits for it and comes before it in the list, with one arrow per dependency, each with its own end', async ({ page, api }) => {
         await openGraph(page, api);
 
         const [first, second, third] = await Promise.all(['BILL-14', 'BILL-12', 'BILL-13'].map((key) => node(page, key).boundingBox()));
@@ -45,6 +57,46 @@ test.describe('Dependency graph of a project', () => {
         expect(order.indexOf('BILL-14')).toBeLessThan(order.indexOf('BILL-12'));
         expect(order.indexOf('BILL-12')).toBeLessThan(order.indexOf('BILL-13'));
         await expect(page.locator('[data-testid="issue-graph"] svg[aria-hidden="true"] polyline')).toHaveCount(3);
+        expect(new Set((await arrowEnds(page)).map(({ x, y }) => `${x},${y}`)).size).toBe(3);
+    });
+
+    // The 20 arrows into `BILL-13` decide its height. The text of `BILL-14` decides its height.
+    test('A node grows until each key that blocks it shows, and the arrows into it end a head apart on its side, in the order of their last bends', async ({ page, api }) => {
+        const issues = new FakeIssues(api);
+        const blockers = Array.from({ length: 20 }, (_, index) => `BILL-${100 + index}`);
+        issues.add(issueDetail({ key: 'BILL-13', title: 'Show the rounding mode on the invoice PDF' }));
+        issues.add(issueDetail({ key: 'BILL-14', title: 'Round the totals of credit notes, of quotes, and of each invoice in more than one currency' }));
+        for (const key of blockers) {
+            issues.add(issueDetail({ key }));
+            issues.block('BILL-13', key);
+        }
+        for (const key of blockers.slice(0, 8)) {
+            issues.block('BILL-14', key);
+        }
+
+        await page.goto('/projects/BILL/graph');
+
+        for (const [key, keys] of [['BILL-13', blockers], ['BILL-14', blockers.slice(0, 8)]] as const) {
+            const box = (await node(page, key).boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+            await expect(node(page, key)).toContainText(`Blocked by ${keys.join(', ')}`);
+            for (const shown of [node(page, key), node(page, key).getByText('Blocked by')]) {
+                expect(await shown.evaluate((element) => element.scrollWidth <= element.clientWidth && element.scrollHeight <= element.clientHeight)).toBe(true);
+            }
+            const ends = (await arrowEnds(page)).filter(({ x, y }) => Math.abs(x - box.x) < 1 && y > box.y && y < box.y + box.height).toSorted((first, second) => first.lastBendY - second.lastBendY);
+            expect(ends).toHaveLength(keys.length);
+            for (const [index, end] of ends.slice(1).entries()) {
+                expect(end.y - (ends[index]?.y ?? 0)).toBeGreaterThanOrEqual(10.5);
+            }
+            expect(ends.reduce((sum, { y }) => sum + y, 0) / ends.length).toBeCloseTo(box.y + box.height / 2, 0);
+        }
+        const boxes = await page.getByTestId('graph-node').evaluateAll((nodes) =>
+            nodes.map((each) => {
+                const { left, right, top, bottom } = each.getBoundingClientRect();
+
+                return { left, right, top, bottom };
+            }),
+        );
+        expect(boxes.filter((box, index) => boxes.slice(index + 1).some((other) => box.left < other.right && other.left < box.right && box.top < other.bottom && other.top < box.bottom))).toEqual([]);
     });
 
     test('A node says its status, "Bug report" for a bug, the party that it waits for, and the keys that block it, in its name and in its text', async ({ page, api }) => {
