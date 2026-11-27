@@ -253,9 +253,13 @@ export type IssueApproval = (typeof ISSUE_APPROVALS)[number];
 export const ISSUE_SECTIONS = ['problem', 'acceptanceCriteria', 'plan', 'result', 'followUps', 'notes'] as const;
 export type IssueSection = (typeof ISSUE_SECTIONS)[number];
 
-export const ISSUE_ENTRY_KINDS = ['comment', 'status_changed', 'section_changed', 'plan_approved'] as const;
+export const ISSUE_ENTRY_KINDS = ['comment', 'status_changed', 'section_changed', 'plan_approved', 'field_changed'] as const;
 export type KnownIssueEntryKind = (typeof ISSUE_ENTRY_KINDS)[number];
 export type IssueEntryKind = OpenSet<KnownIssueEntryKind>;
+
+/** The field that a `field_changed` entry names (D149). */
+export const ISSUE_FIELDS = ['title', 'category', 'approval', 'requester', 'assignee'] as const;
+export type IssueField = (typeof ISSUE_FIELDS)[number];
 
 /** What a comment of an issue is (D121). The server sets `question` and `answer` on a comment with questions, and `dismissal` (D124). */
 export const COMMENT_LABELS = ['comment', 'decision', 'question', 'answer', 'dismissal', 'finding', 'deviation', 'scope_creep', 'review'] as const;

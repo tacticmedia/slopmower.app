@@ -10,4 +10,5 @@ enum IssueEntryKind: string
     case StatusChanged = 'status_changed';
     case SectionChanged = 'section_changed';
     case PlanApproved = 'plan_approved';
+    case FieldChanged = 'field_changed';
 }

@@ -366,13 +366,17 @@
     "IssueEntryKind": {
       "anyOf": [
         {
-          "enum": ["comment", "status_changed", "section_changed", "plan_approved"]
+          "enum": ["comment", "status_changed", "section_changed", "plan_approved", "field_changed"]
         },
         {
           "type": "string"
         }
       ],
       "description": "Open set."
+    },
+    "IssueField": {
+      "enum": ["title", "category", "approval", "requester", "assignee"],
+      "description": "The field that a field_changed entry names (D149)."
     },
     "CommentLabel": {
       "enum": ["comment", "decision", "question", "answer", "dismissal", "finding", "deviation", "scope_creep", "review"],

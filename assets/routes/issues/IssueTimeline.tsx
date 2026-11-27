@@ -1,14 +1,15 @@
-import { ArrowSwitchIcon, CheckIcon, ChevronRightIcon, CommentIcon, DotFillIcon, type Icon, PencilIcon } from '@primer/octicons-react';
+import { ArrowSwitchIcon, CheckIcon, ChevronRightIcon, CommentIcon, DotFillIcon, type Icon, PencilIcon, SlidersIcon } from '@primer/octicons-react';
 import { Button, Details, Label, Link, RelativeTime, Timeline } from '@primer/react';
 import { type ReactNode, useEffect } from 'react';
 import { Link as RouterLink, useLocation } from 'react-router';
-import { type CommentLabel, ISSUE_SECTIONS, type IssueSection as Section } from '../../api/types/common';
+import { type CommentLabel, ISSUE_SECTIONS, type IssueField, type IssuePartyKind, type IssueSection as Section } from '../../api/types/common';
 import type { Issue, IssueEntry } from '../../api/types/issue';
 import { MarkdownBody } from '../../comments/MarkdownBody';
 import { QuestionList } from '../../comments/Questions';
+import { APPROVAL_MODE_NAMES } from './ApprovalModeField';
 import { ActorName, CommentLabelBadge, CommentLabelFilter, NoCommentWithLabel } from './CommentParts';
 import { answeredAfterPlan, canApprove, hasText, isOpenQuestion, planChangeRequest, SectionEditor, sectionTitle, useSectionWrite } from './IssueSection';
-import { IssueStatusLabel } from './IssueStatusLabel';
+import { ISSUE_CATEGORY_TEXT, IssueStatusLabel } from './IssueStatusLabel';
 import styles from './Issues.module.css';
 import { labelFilter } from './issueData';
 import { SectionEntry } from './SectionEntry';
@@ -19,6 +20,17 @@ const ENTRY_ICONS: Record<string, Icon> = {
     status_changed: ArrowSwitchIcon,
     section_changed: PencilIcon,
     plan_approved: CheckIcon,
+    field_changed: SlidersIcon,
+};
+
+const PARTY_KIND_NAMES: Record<IssuePartyKind, string> = { user: 'the user', agent: 'the agent' };
+
+/** A value of a `field_changed` entry by the names of the sidebar menus. The title has none. */
+const FIELD_VALUE_NAMES: Partial<Record<IssueField, Partial<Record<string, string>>>> = {
+    category: ISSUE_CATEGORY_TEXT,
+    approval: APPROVAL_MODE_NAMES,
+    requester: PARTY_KIND_NAMES,
+    assignee: PARTY_KIND_NAMES,
 };
 
 type SectionVersion = IssueEntry & { section: Section };
@@ -37,8 +49,9 @@ function isCurrentVersion(issue: Issue, entry: IssueEntry): entry is SectionVers
 }
 
 /**
- * The thread of I2 with `history`: nothing changes in place (D123). A section version, a comment, a status change, and
- * a plan approval are entries, oldest first. A replaced entry and the current notes stay as one closed line.
+ * The thread of I2 with `history`: nothing changes in place (D123). A section version, a comment, a status change, a
+ * plan approval, and a field change are entries, oldest first. A replaced entry and the current notes stay as one
+ * closed line.
  */
 export function IssueTimeline({ issue, thread }: { issue: Issue; thread: IssueEntry[] }) {
     const { search, hash, key } = useLocation();
@@ -306,6 +319,11 @@ function EntryAction({ issue, entry }: { issue: Issue; entry: IssueEntry }) {
     }
     if ('plan_approved' === entry.kind) {
         return `approved the plan${reviewedBy}`;
+    }
+    if ('field_changed' === entry.kind && null !== entry.field && null !== entry.oldValue && null !== entry.newValue) {
+        const names = FIELD_VALUE_NAMES[entry.field] ?? {};
+
+        return `changed the ${entry.field} from ${names[entry.oldValue] ?? entry.oldValue} to ${names[entry.newValue] ?? entry.newValue}`;
     }
     if ('comment' === entry.kind && null !== entry.planRevision) {
         return 'requested changes to the plan';

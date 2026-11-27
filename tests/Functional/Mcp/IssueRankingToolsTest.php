@@ -87,17 +87,18 @@ final class IssueRankingToolsTest extends WebTestCase
         self::assertSame(['SM-3', 'SM-1', 'SM-2'], $this->keys(['sort' => 'updated']));
     }
 
-    #[TestDox('A comment, a status change, a section version, and a plan approval set lastActivityAt, and a creation, a title, a category, a link, and a move do not')]
+    #[TestDox('A comment, a status change, a section version, a plan approval, and a field change set lastActivityAt, and a creation, a link, and a move do not')]
     public function testActivity(): void
     {
         self::mockTime('2026-11-25 09:00:00');
         $this->createIssue('change', ['problem' => self::PROBLEM, 'status' => 'todo']);
         $this->createIssue('change');
-        $this->call('update_issue', ['issue' => 'SM-1', 'title' => 'Round invoice totals once per invoice', 'category' => 'bug']);
-        $this->call('update_issue', ['issue' => 'SM-2', 'category' => 'bug']);
         $this->call('link_issues', ['issue' => 'SM-2', 'target' => 'SM-1', 'note' => 'SM-1 rounds the totals.']);
         $this->move('SM-2', ['before' => 'SM-1']);
         $activity = ['none' => $this->lastActivity()];
+        self::mockTime('2026-11-25 09:30:00');
+        $this->call('update_issue', ['issue' => 'SM-1', 'title' => 'Round invoice totals once per invoice', 'category' => 'bug']);
+        $activity['field'] = $this->lastActivity();
         self::mockTime('2026-11-25 10:00:00');
         $this->call('comment_on_issue', ['issue' => 'SM-1', 'body' => 'The test is next.']);
         $activity['comment'] = $this->lastActivity();
@@ -111,7 +112,7 @@ final class IssueRankingToolsTest extends WebTestCase
         self::assertApiResponse(self::apiRequest($this->client, 'POST', '/api/v1/issues/SM-1/plan-approval', ['planRevision' => $planRevision]), 200, 'issue.schema.json');
         $activity['approval'] = $this->lastActivity();
 
-        self::assertSame(['none' => null, 'comment' => '2026-11-25T10:00:00Z', 'status' => '2026-11-25T11:00:00Z', 'section' => '2026-11-25T12:00:00Z', 'approval' => '2026-11-25T13:00:00Z'], $activity);
+        self::assertSame(['none' => null, 'field' => '2026-11-25T09:30:00Z', 'comment' => '2026-11-25T10:00:00Z', 'status' => '2026-11-25T11:00:00Z', 'section' => '2026-11-25T12:00:00Z', 'approval' => '2026-11-25T13:00:00Z'], $activity);
     }
 
     #[TestDox('Each activity filter cuts at now minus its hours: activity at the cutoff is active, and an issue without activity counts from its creation')]

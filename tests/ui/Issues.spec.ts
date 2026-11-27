@@ -1,7 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
-import type { Question } from '../../assets/api/types/common';
+import type { IssueField, Question } from '../../assets/api/types/common';
 import type { UpdateProjectInput } from '../../assets/api/types/inputs';
-import { issueDetail, project, USER_PARTY } from './support/builders';
+import type { IssueEntry } from '../../assets/api/types/issue';
+import { issueDetail, newId, project, USER_PARTY } from './support/builders';
 import { FakeIssues } from './support/fakeIssues';
 import { FakeRepositories } from './support/fakeRepositories';
 import { apiError, type MockApi } from './support/mockApi';
@@ -193,6 +194,7 @@ test.describe('Issues', () => {
         await expect(page.getByTestId('issue-entry')).toHaveText([
             /claude-code laptop.*Problem changed the problem/,
             /claude-code laptop.*Acceptance criteria changed the acceptance criteria/,
+            /claude-code laptop.*changed the category from Change request to Bug report/,
             /claude-code laptop.*Plan changed the plan.*Replaced/,
             /claude-code laptop.*Plan changed the plan/,
             /claude-code laptop.*approved the plan, reviewed by plan-reviewer,.*The plan covers the rounding and its test\./,
@@ -275,7 +277,23 @@ test.describe('Issues', () => {
 
         await expect(page.getByTestId('issue-thread-empty')).toContainText('No comment has this label.');
         await page.getByRole('link', { name: 'Clear the filter' }).click();
-        await expect(entries).toHaveCount(9);
+        await expect(entries).toHaveCount(10);
+    });
+
+    test('A field change shows the field with its values before and after, by the names of the sidebar menus', async ({ page, api }) => {
+        const detail = issueDetail();
+        const categoryChange = detail.thread.find(({ kind }) => 'field_changed' === kind) as IssueEntry;
+        const change = (field: IssueField, oldValue: string, newValue: string): IssueEntry => ({ ...categoryChange, id: newId(), field, oldValue, newValue });
+        new FakeIssues(api).add({ ...detail, thread: [...detail.thread, change('approval', 'agent_review', 'self'), change('assignee', 'agent', 'user'), change('title', 'Round totals', 'Round invoice totals once per invoice')] });
+
+        await page.goto(`/issues/${ISSUE_KEY}`);
+
+        await expect(page.locator('[data-testid="issue-entry"][data-kind="field_changed"]')).toHaveText([
+            /changed the category from Change request to Bug report/,
+            /changed the approval from Agent review to No approval/,
+            /changed the assignee from the agent to the user/,
+            /changed the title from Round totals to Round invoice totals once per invoice/,
+        ]);
     });
 
     test('A comment posts its body with the label comment and shows in the thread as the comment of the user', async ({ page, api }) => {

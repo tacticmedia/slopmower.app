@@ -134,8 +134,9 @@ and on the work in `in_review`.
    `todo` with `waitingFor: requester`. Tell the user.
 4. Call `get_issue_updates` with your last `cursor`, and keep the new one.
    Go on when an entry of your issue allows it: a comment with the label
-   `answer`, `dismissal`, or `review`, a `plan_approved` entry, or a
-   `status_changed` entry. Then call `get_issue`.
+   `answer`, `dismissal`, or `review`, a `plan_approved` entry, a
+   `status_changed` entry, or a `field_changed` entry of the field
+   `approval`. Then call `get_issue`.
 
 The answers replace your comment, with the label `answer`. A `dismissal`
 means that the user does not answer: do not ask again. Decide, or leave the
@@ -193,7 +194,8 @@ tell you whether it is on.
   approval.
 - `yolo_release_claim`: when another session holds an issue that you must
   take, for example after that session ended.
-- A YOLO action writes no entry. Name it in `notes`.
+- `yolo_set_approval` writes a `field_changed` entry. `yolo_release_claim`
+  writes none. Name each YOLO action in `notes`.
 - With YOLO mode off, a YOLO tool fails with `forbidden`. Ask the user, and
   do not retry.
 

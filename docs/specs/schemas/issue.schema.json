@@ -148,7 +148,7 @@
           "type": "null"
         }
       ],
-      "description": "The time of the newest thread entry after the creation: a comment, a status change, a section version, or a plan approval. Null without one (D137)."
+      "description": "The time of the newest thread entry after the creation: a comment, a status change, a section version, a plan approval, or a field change. Null without one (D137)."
     }
   },
   "$defs": {
@@ -317,7 +317,7 @@
     },
     "IssueEntry": {
       "type": "object",
-      "required": ["id", "kind", "label", "actor", "createdAt", "body", "questions", "section", "from", "to", "waitingFor", "note", "reviewer", "reviewNote", "planRevision", "replaces", "replacedBy"],
+      "required": ["id", "kind", "label", "actor", "createdAt", "body", "questions", "section", "from", "to", "waitingFor", "note", "reviewer", "reviewNote", "planRevision", "field", "oldValue", "newValue", "replaces", "replacedBy"],
       "description": "One entry of the thread of an issue. The thread only grows: a new version replaces an entry, and the replaced entry stays.",
       "properties": {
         "id": {
@@ -425,6 +425,27 @@
             }
           ],
           "description": "plan_approved: the plan revision that the approval read. comment with the label review: the plan revision that the request asks to change (D136). Else null."
+        },
+        "field": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/IssueField"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "field_changed only (D149)."
+        },
+        "oldValue": {
+          "type": ["string", "null"],
+          "maxLength": 200,
+          "description": "field_changed only: the value before the change. The title, the value of the category or the approval, or the kind of a party."
+        },
+        "newValue": {
+          "type": ["string", "null"],
+          "maxLength": 200,
+          "description": "field_changed only: the value after the change, of the same form as oldValue."
         },
         "replaces": {
           "anyOf": [

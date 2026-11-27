@@ -103,6 +103,22 @@ final class IssueUpdatesTest extends WebTestCase
         self::assertSame([false, [['SM-1', 'Comment 2.']], 3], [$second['hasMore'], array_map($row, $second['entries']), $second['cursor']]);
     }
 
+    #[TestDox('A change of the approval by the user reaches the agent in get_issue_updates')]
+    public function testApprovalChangeOfTheUserReachesTheAgent(): void
+    {
+        self::storeProject($this->user->getTenantId(), 'SM', ApprovalMode::ByIssue);
+        $this->call('create_issue', ['project' => 'SM', 'title' => 'Round invoice totals once', 'category' => 'change', 'problem' => self::PROBLEM, 'status' => 'todo']);
+        $start = $this->call('get_issue_updates', ['project' => 'SM'])['cursor'];
+
+        $this->userWrites('PATCH', '', ['approval' => 'self']);
+        $updates = $this->call('get_issue_updates', ['project' => 'SM', 'cursor' => $start]);
+
+        self::assertSame(
+            [['SM-1', 'field_changed', 'user', 'approval', 'user', 'self']],
+            array_map(static fn (array $item): array => [$item['issue']['key'], $item['entry']['kind'], $item['entry']['actor']['kind'], $item['entry']['field'], $item['entry']['oldValue'], $item['entry']['newValue']], $updates['entries']),
+        );
+    }
+
     #[TestDox('Without a cursor, the issues in work come newest first with the newest cursor, also of a project without entries, and a cursor ahead of the server is refused')]
     public function testFirstCallAndACursorAhead(): void
     {

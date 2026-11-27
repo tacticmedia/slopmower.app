@@ -105,24 +105,6 @@ final class IssueToolsTest extends WebTestCase
         self::assertSame('bug', $this->call('list_comments', ['project' => 'SM'])['items'][0]['issue']['category']);
     }
 
-    #[TestDox('update_issue changes the category without a new updatedAt and without an entry, and an agent cannot change it on an ended issue')]
-    public function testCategoryChange(): void
-    {
-        self::storeProject($this->user->getTenantId(), 'SM');
-        self::mockTime('2026-11-25 09:00:00');
-        $created = $this->call('create_issue', ['project' => 'SM', 'title' => 'Round invoice totals once', 'category' => 'change', 'problem' => self::PROBLEM]);
-        self::mockTime('2026-11-25 10:00:00');
-
-        $changed = $this->call('update_issue', ['issue' => 'SM-1', 'category' => 'bug']);
-        $thread = $this->call('get_issue', ['issue' => 'SM-1', 'history' => true])['thread'];
-        $this->call('set_issue_status', ['issue' => 'SM-1', 'status' => 'wont_do', 'note' => 'SM-9 covers it.']);
-        $ended = $this->refusal('update_issue', ['issue' => 'SM-1', 'category' => 'change']);
-
-        self::assertSame(['bug', $created['updatedAt']], [$changed['category'], $changed['updatedAt']]);
-        self::assertSame([['section_changed', 'problem']], array_map(static fn (array $entry): array => [$entry['kind'], $entry['section']], $thread));
-        self::assertSame(['issue', 'bug'], [$ended['field'], $this->call('get_issue', ['issue' => 'SM-1'])['issue']['category']]);
-    }
-
     #[TestDox('list_issues filters by category, and refuses a cursor of another category')]
     public function testListByCategory(): void
     {

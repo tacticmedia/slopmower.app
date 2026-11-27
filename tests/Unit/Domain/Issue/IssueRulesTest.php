@@ -108,6 +108,29 @@ final class IssueRulesTest extends KernelTestCase
         yield 'self' => [ApprovalMode::Self, null, null, null];
     }
 
+    #[TestDox('A refusal for a missing reviewer, a missing review note, or an unapproved plan names the approval of the issue')]
+    #[DataProvider('approvalRefusals')]
+    public function testRefusalNamesTheApprovalOfTheIssue(ApprovalMode $mode, IssueState $before, IssueState $after, ?string $note, ?string $reviewer, string $message): void
+    {
+        $this->expectException(InvalidInput::class);
+        $this->expectExceptionMessageIsOrContains($message);
+
+        IssueRules::check($before, $after, $mode, ActorKind::Agent, true, $note, $reviewer);
+    }
+
+    /**
+     * @return iterable<string, array{ApprovalMode, IssueState, IssueState, string|null, string|null, string}>
+     */
+    public static function approvalRefusals(): iterable
+    {
+        $inReview = self::complete(IssueStatus::InReview, approvedBy: ActorKind::User);
+        $unapproved = self::complete(IssueStatus::Todo, approvedBy: null);
+
+        yield 'reviewer' => [ApprovalMode::AgentReview, $inReview, $inReview->withStatus(IssueStatus::Done), 'Reviewed.', null, 'done needs the name of the agent that reviewed it, because its approval is agent_review.'];
+        yield 'note' => [ApprovalMode::AgentReview, $inReview, $inReview->withStatus(IssueStatus::Done), null, 'result-reviewer', 'done needs a note with the review, because its approval is agent_review.'];
+        yield 'plan' => [ApprovalMode::User, $unapproved, $unapproved->withStatus(IssueStatus::InProgress), null, null, 'The plan needs the approval of the user before in_progress, because its approval is user.'];
+    }
+
     #[TestDox('wont_do needs a note from every actor')]
     public function testWontDoNeedsANote(): void
     {

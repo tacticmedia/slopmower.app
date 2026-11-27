@@ -209,7 +209,7 @@ All cacheable responses send `Vary: Authorization, Cookie`. A 304 has no body an
    - changing a type, format, or nullability. Making a non-null field nullable is breaking.
    - a new required input;
    - tighter validation;
-   - new values in **closed** sets: `RequestStatus`, `Awaiting`, `Resolution`, `AnchorKind`, `ActorKind`, `CommitLinkState`, `LocationStatus`, `OrphanReason`, `ProposalState`, `PullRequestState`, `SuggestionState`, `RepositorySource`, `RepositoryAccess`, `ReviewState`, `IndexState`, `CarryOverOutcome`, `IssueStatus`, `IssueCategory`, `WaitingFor`, `IssuePartyKind`, `ApprovalMode`, `IssueApproval`, `IssueSection`, `CommentLabel`, `sync.state`, token `scope` and `state`, commit file `status`, tree entry `type`;
+   - new values in **closed** sets: `RequestStatus`, `Awaiting`, `Resolution`, `AnchorKind`, `ActorKind`, `CommitLinkState`, `LocationStatus`, `OrphanReason`, `ProposalState`, `PullRequestState`, `SuggestionState`, `RepositorySource`, `RepositoryAccess`, `ReviewState`, `IndexState`, `CarryOverOutcome`, `IssueStatus`, `IssueCategory`, `WaitingFor`, `IssuePartyKind`, `ApprovalMode`, `IssueApproval`, `IssueSection`, `CommentLabel`, `IssueField`, `sync.state`, token `scope` and `state`, commit file `status`, tree entry `type`;
    - a different HTTP status or error code for an existing situation;
    - changed defaults, sort orders, or pagination style;
    - a changed meaning of an existing field.
@@ -291,6 +291,7 @@ All cacheable responses send `Vary: Authorization, Cookie`. A 304 has no body an
     - YOLO mode, decision D148: the property `yoloMode` of `Project`, the optional input `yoloMode` of P3, the tools `yolo_set_approval` and `yolo_release_claim`, the resource `yolo_mode`, and the error `forbidden` from these tools. Additive: new properties, an optional input, new tools, and `forbidden` for a new situation. A stored project has `yoloMode` false.
     - Plan approval after the result, SM-168: I4 hands an issue that waits for its requester to the assignee only in `draft`, `todo`, and `in_progress`. Not additive: in `in_review` and `approved`, I4 writes no `status_changed` entry, and the issue keeps its `waitingFor`.
     - No comment label `papercut`, decision D121: `CommentLabel` loses the value `papercut`. Not additive: it removes a value of a closed set. A migration gives each stored `papercut` comment the label `comment` and keeps its text.
+    - Field changes in the thread, decision D149: the `IssueEntryKind` value `field_changed`, the closed set `IssueField`, and the properties `field`, `oldValue`, and `newValue` of `IssueEntry`, null on the other kinds. Additive: a value of an open set and new properties. Not additive: a change of the title, `category`, `approval`, `requester`, or `assignee` through I7, `update_issue`, or `yolo_set_approval` now writes an entry, which counts as activity and reaches I10 and `get_issue_updates`. A stored issue has no such entry for earlier changes.
 
 ## 9. Contract tests
 

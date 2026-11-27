@@ -19,6 +19,7 @@ use App\Domain\Issue\CommentLabel;
 use App\Domain\Issue\IssueCategory;
 use App\Domain\Issue\IssueClaim;
 use App\Domain\Issue\IssueEntryKind;
+use App\Domain\Issue\IssueField;
 use App\Domain\Issue\IssueKey;
 use App\Domain\Issue\IssueLinkKind;
 use App\Domain\Issue\IssueParty;
@@ -103,8 +104,8 @@ final class IssueCommands
     }
 
     /**
-     * Null leaves a field as it is. A value that equals the stored one changes nothing. A category and a party write no
-     * entry (D133, D134).
+     * Null leaves a field as it is. A value that equals the stored one changes nothing. Each other value writes a
+     * field_changed entry (D149).
      *
      * @throws NotFound|InvalidInput
      */
@@ -117,26 +118,40 @@ final class IssueCommands
                 throw InvalidInput::field('', 'Give at least one field to change.');
             }
 
-            self::changeApproval($issue, $approval, $actor, $now, anyApproval: false);
+            $oldApproval = self::changeApproval($issue, $approval, $actor, $now, anyApproval: false);
+
+            if (null !== $oldApproval) {
+                $this->entityManager->persist(IssueEntry::fieldChanged($issue, $actor, IssueField::Approval, $oldApproval->value, $issue->getApprovalMode()->value, $now));
+            }
+
+            $oldRequester = $issue->getRequester();
             $newRequester = null === $requester ? null : IssueParty::forCaller($requester, $actor);
+            $oldAssignee = $issue->getAssignee();
             $newAssignee = null === $assignee ? null : IssueParty::forCaller($assignee, $actor);
 
-            if (null !== $newRequester && !$newRequester->equals($issue->getRequester())) {
+            if (null !== $newRequester && !$newRequester->equals($oldRequester)) {
                 $issue->setRequester($newRequester, $now);
+                $this->entityManager->persist(IssueEntry::fieldChanged($issue, $actor, IssueField::Requester, $oldRequester->kind->value, $newRequester->kind->value, $now));
             }
 
-            if (null !== $newAssignee && !$newAssignee->equals($issue->getAssignee())) {
+            if (null !== $newAssignee && !$newAssignee->equals($oldAssignee)) {
                 $issue->setAssignee($newAssignee, $now);
+                $this->entityManager->persist(IssueEntry::fieldChanged($issue, $actor, IssueField::Assignee, $oldAssignee->kind->value, $newAssignee->kind->value, $now));
             }
 
-            if (null !== $category) {
+            $oldCategory = $issue->getCategory();
+
+            if (null !== $category && $category !== $oldCategory) {
                 $issue->setCategory($category);
+                $this->entityManager->persist(IssueEntry::fieldChanged($issue, $actor, IssueField::Category, $oldCategory->value, $category->value, $now));
             }
 
+            $oldTitle = $issue->getTitle();
             $newTitle = null === $title ? null : self::title($title);
 
-            if (null !== $newTitle && $newTitle !== $issue->getTitle()) {
+            if (null !== $newTitle && $newTitle !== $oldTitle) {
                 $issue->rename($newTitle, $now);
+                $this->entityManager->persist(IssueEntry::fieldChanged($issue, $actor, IssueField::Title, $oldTitle, $newTitle, $now));
             }
 
             foreach ($texts as $section => $text) {
@@ -152,8 +167,12 @@ final class IssueCommands
      */
     public function setApprovalInYoloMode(IssueKey $key, ApprovalMode $approval, Actor $actor, string $session): Issue
     {
-        return $this->write($key, $actor, $session, static function (Issue $issue, \DateTimeImmutable $now) use ($approval, $actor): void {
-            self::changeApproval($issue, $approval, $actor, $now, anyApproval: true);
+        return $this->write($key, $actor, $session, function (Issue $issue, \DateTimeImmutable $now) use ($approval, $actor): void {
+            $oldApproval = self::changeApproval($issue, $approval, $actor, $now, anyApproval: true);
+
+            if (null !== $oldApproval) {
+                $this->entityManager->persist(IssueEntry::fieldChanged($issue, $actor, IssueField::Approval, $oldApproval->value, $approval->value, $now));
+            }
         }, requiresYoloMode: true);
     }
 
@@ -544,11 +563,13 @@ final class IssueCommands
 
     /**
      * D129: only in a by_issue project. An agent sets any approval on a new issue and in YOLO mode (D148), and else only
-     * user, so it never lowers the approval of a plan that it wrote. Writes no entry, as a new title writes none.
+     * user, so it never lowers the approval of a plan that it wrote.
+     *
+     * @return ApprovalMode|null The approval before the change, or null when it did not change
      *
      * @throws InvalidInput
      */
-    private static function changeApproval(Issue $issue, ?ApprovalMode $approval, Actor $actor, \DateTimeImmutable $now, bool $anyApproval): void
+    private static function changeApproval(Issue $issue, ?ApprovalMode $approval, Actor $actor, \DateTimeImmutable $now, bool $anyApproval): ?ApprovalMode
     {
         $mode = $issue->getProject()->getApprovalMode();
         $refusal = match (true) {
@@ -563,9 +584,15 @@ final class IssueCommands
             throw InvalidInput::field('approval', $refusal);
         }
 
-        if (null !== $approval && $approval !== $issue->getApprovalMode()) {
-            $issue->setApproval($approval, $now);
+        $oldApproval = $issue->getApprovalMode();
+
+        if (null === $approval || $approval === $oldApproval) {
+            return null;
         }
+
+        $issue->setApproval($approval, $now);
+
+        return $oldApproval;
     }
 
     /**

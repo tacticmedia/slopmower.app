@@ -5096,7 +5096,7 @@ final class BundledSchemas
                             ['$ref' => '#/$defs/DateTime'],
                             ['type' => 'null'],
                         ],
-                        'description' => 'The time of the newest thread entry after the creation: a comment, a status change, a section version, or a plan approval. Null without one (D137).',
+                        'description' => 'The time of the newest thread entry after the creation: a comment, a status change, a section version, a plan approval, or a field change. Null without one (D137).',
                     ],
                 ],
             ],
@@ -5131,7 +5131,7 @@ final class BundledSchemas
             ],
             'IssueEntry' => [
                 'type' => 'object',
-                'required' => ['id', 'kind', 'label', 'actor', 'createdAt', 'body', 'questions', 'section', 'from', 'to', 'waitingFor', 'note', 'reviewer', 'reviewNote', 'planRevision', 'replaces', 'replacedBy'],
+                'required' => ['id', 'kind', 'label', 'actor', 'createdAt', 'body', 'questions', 'section', 'from', 'to', 'waitingFor', 'note', 'reviewer', 'reviewNote', 'planRevision', 'field', 'oldValue', 'newValue', 'replaces', 'replacedBy'],
                 'description' => 'One entry of the thread of an issue. The thread only grows: a new version replaces an entry, and the replaced entry stays.',
                 'properties' => [
                     'id' => ['$ref' => '#/$defs/Ulid'],
@@ -5201,6 +5201,21 @@ final class BundledSchemas
                         ],
                         'description' => 'plan_approved: the plan revision that the approval read. comment with the label review: the plan revision that the request asks to change (D136). Else null.',
                     ],
+                    'field' => [
+                        'anyOf' => [
+                            ['$ref' => '#/$defs/IssueField'],
+                            ['type' => 'null'],
+                        ],
+                        'description' => 'field_changed only (D149).',
+                    ],
+                    'oldValue' => [
+                        'type' => ['string', 'null'],
+                        'description' => 'field_changed only: the value before the change. The title, the value of the category or the approval, or the kind of a party.',
+                    ],
+                    'newValue' => [
+                        'type' => ['string', 'null'],
+                        'description' => 'field_changed only: the value after the change, of the same form as oldValue.',
+                    ],
                     'replaces' => [
                         'anyOf' => [
                             ['$ref' => '#/$defs/Ulid'],
@@ -5220,11 +5235,20 @@ final class BundledSchemas
             'IssueEntryKind' => [
                 'anyOf' => [
                     [
-                        'enum' => ['comment', 'status_changed', 'section_changed', 'plan_approved'],
+                        'enum' => ['comment', 'status_changed', 'section_changed', 'plan_approved', 'field_changed'],
                     ],
                     ['type' => 'string'],
                 ],
                 'description' => 'Open set.',
+            ],
+            'IssueField' => [
+                'description' => 'The field that a field_changed entry names (D149).',
+                'anyOf' => [
+                    [
+                        'enum' => ['title', 'category', 'approval', 'requester', 'assignee'],
+                    ],
+                    ['type' => 'string'],
+                ],
             ],
             'IssueKey' => ['type' => 'string', 'description' => 'The name of an issue: the key of its project, a hyphen, and its number in the project, for example SM-12.'],
             'IssueLink' => [
@@ -5524,7 +5548,7 @@ final class BundledSchemas
             ],
             'IssueEntry' => [
                 'type' => 'object',
-                'required' => ['id', 'kind', 'label', 'actor', 'createdAt', 'body', 'questions', 'section', 'from', 'to', 'waitingFor', 'note', 'reviewer', 'reviewNote', 'planRevision', 'replaces', 'replacedBy'],
+                'required' => ['id', 'kind', 'label', 'actor', 'createdAt', 'body', 'questions', 'section', 'from', 'to', 'waitingFor', 'note', 'reviewer', 'reviewNote', 'planRevision', 'field', 'oldValue', 'newValue', 'replaces', 'replacedBy'],
                 'description' => 'One entry of the thread of an issue. The thread only grows: a new version replaces an entry, and the replaced entry stays.',
                 'properties' => [
                     'id' => ['$ref' => '#/$defs/Ulid'],
@@ -5594,6 +5618,21 @@ final class BundledSchemas
                         ],
                         'description' => 'plan_approved: the plan revision that the approval read. comment with the label review: the plan revision that the request asks to change (D136). Else null.',
                     ],
+                    'field' => [
+                        'anyOf' => [
+                            ['$ref' => '#/$defs/IssueField'],
+                            ['type' => 'null'],
+                        ],
+                        'description' => 'field_changed only (D149).',
+                    ],
+                    'oldValue' => [
+                        'type' => ['string', 'null'],
+                        'description' => 'field_changed only: the value before the change. The title, the value of the category or the approval, or the kind of a party.',
+                    ],
+                    'newValue' => [
+                        'type' => ['string', 'null'],
+                        'description' => 'field_changed only: the value after the change, of the same form as oldValue.',
+                    ],
                     'replaces' => [
                         'anyOf' => [
                             ['$ref' => '#/$defs/Ulid'],
@@ -5613,11 +5652,20 @@ final class BundledSchemas
             'IssueEntryKind' => [
                 'anyOf' => [
                     [
-                        'enum' => ['comment', 'status_changed', 'section_changed', 'plan_approved'],
+                        'enum' => ['comment', 'status_changed', 'section_changed', 'plan_approved', 'field_changed'],
                     ],
                     ['type' => 'string'],
                 ],
                 'description' => 'Open set.',
+            ],
+            'IssueField' => [
+                'description' => 'The field that a field_changed entry names (D149).',
+                'anyOf' => [
+                    [
+                        'enum' => ['title', 'category', 'approval', 'requester', 'assignee'],
+                    ],
+                    ['type' => 'string'],
+                ],
             ],
             'IssueKey' => ['type' => 'string', 'description' => 'The name of an issue: the key of its project, a hyphen, and its number in the project, for example SM-12.'],
             'IssueParty' => [
@@ -5827,7 +5875,7 @@ final class BundledSchemas
                     ['$ref' => '#/$defs/DateTime'],
                     ['type' => 'null'],
                 ],
-                'description' => 'The time of the newest thread entry after the creation: a comment, a status change, a section version, or a plan approval. Null without one (D137).',
+                'description' => 'The time of the newest thread entry after the creation: a comment, a status change, a section version, a plan approval, or a field change. Null without one (D137).',
             ],
         ],
         '$defs' => [

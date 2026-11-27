@@ -57,7 +57,7 @@ final class YoloModeTest extends WebTestCase
         self::assertSame(['user', self::HOLDER], [$issue['approval'], $issue['claim']['session']]);
     }
 
-    #[TestDox('In YOLO mode, yolo_set_approval lowers the approval that update_issue only raises, and takes the claim')]
+    #[TestDox('In YOLO mode, yolo_set_approval lowers the approval that update_issue only raises, writes a field_changed entry, and takes the claim')]
     public function testSetApproval(): void
     {
         $this->turnOnYoloMode();
@@ -65,10 +65,12 @@ final class YoloModeTest extends WebTestCase
         $refused = self::assertToolError($this->mcp->callTool('update_issue', ['issue' => 'SM-1', 'session' => self::HOLDER, 'approval' => 'self']), 'invalid_input');
         $lowered = $this->call('yolo_set_approval', ['issue' => 'SM-1', 'session' => self::HOLDER, 'approval' => 'self']);
         $byOther = self::assertToolError($this->mcp->callTool('yolo_set_approval', ['issue' => 'SM-1', 'session' => self::OTHER, 'approval' => 'agent_review']), 'invalid_input');
+        $entry = array_last($this->call('get_issue', ['issue' => 'SM-1'])['thread']);
 
         self::assertSame(['approval'], array_column($refused['details']['violations'] ?? [], 'field'));
         self::assertSame(['self', self::HOLDER], [$lowered['approval'], $lowered['claim']['session']]);
         self::assertSame(['session'], array_column($byOther['details']['violations'] ?? [], 'field'));
+        self::assertSame(['field_changed', 'agent', 'approval', 'user', 'self'], [$entry['kind'] ?? null, $entry['actor']['kind'] ?? null, $entry['field'] ?? null, $entry['oldValue'] ?? null, $entry['newValue'] ?? null]);
     }
 
     #[TestDox('In YOLO mode, yolo_release_claim removes the claim of another session, which the next write takes')]

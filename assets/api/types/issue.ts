@@ -7,6 +7,7 @@ import type {
     IssueApproval,
     IssueCategory,
     IssueEntryKind,
+    IssueField,
     IssueKey,
     IssueLinkKind,
     IssuePartyKind,
@@ -123,6 +124,10 @@ export type IssueEntry = {
     reviewNote: Markdown | null;
     /** `plan_approved`: the approved revision. A `review` comment: the revision that it asks to change (D136). */
     planRevision: Ulid | null;
+    field: IssueField | null;
+    /** `field_changed`: the title, the value of the category or the approval, or the kind of a party. */
+    oldValue: string | null;
+    newValue: string | null;
     /** The entry that this entry replaced. */
     replaces: Ulid | null;
     /** The entry that replaced this entry. Null for a current entry. */

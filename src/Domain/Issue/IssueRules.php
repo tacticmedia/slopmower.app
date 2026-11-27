@@ -120,8 +120,8 @@ final class IssueRules
             $needsApproval && ApprovalMode::User === $mode => ['status', IssueStatus::Done === $to
                 ? 'Only the user accepts the work in this project, because its approval mode is user. Set in_review. After the user sets approved, merge the work and set done.'
                 : "Only the user sets {$to->value} in this project, because its approval mode is user."],
-            $needsReview && self::isEmpty($reviewer) => ['reviewer', "{$to->value} needs the name of the agent that reviewed it, because the approval mode is agent_review."],
-            $needsReview && self::isEmpty($note) => ['note', "{$to->value} needs a note with the review, because the approval mode is agent_review."],
+            $needsReview && self::isEmpty($reviewer) => ['reviewer', "{$to->value} needs the name of the agent that reviewed it, because its approval is agent_review."],
+            $needsReview && self::isEmpty($note) => ['note', "{$to->value} needs a note with the review, because its approval is agent_review."],
             IssueStatus::WontDo === $to && self::isEmpty($note) => ['note', 'wont_do needs a note that says why.'],
             default => null,
         };
@@ -139,7 +139,7 @@ final class IssueRules
             in_array($status, self::NEED_PROBLEM, true) && self::isEmpty($issue->problem) => ['problem', "An issue in {$status->value} needs a problem."],
             $needsPlan && self::isEmpty($issue->plan) => ['plan', "An issue in {$status->value} needs a plan."],
             $needsPlan && $isAgent && !self::isPlanApproved($issue, $mode) => ['plan', ApprovalMode::User === $mode
-                ? "The plan needs the approval of the user before {$status->value}, because the approval mode is user. ".self::ASK_THE_USER
+                ? "The plan needs the approval of the user before {$status->value}, because its approval is user. ".self::ASK_THE_USER
                 : "The plan needs an approval before {$status->value}. Let another agent review it, then call approve_plan."],
             in_array($status, self::NEED_RESULT, true) && self::isEmpty($issue->result) => ['result', "An issue in {$status->value} needs a result."],
             null === WaitingFor::defaultFor($status) && null !== $issue->waitingFor => ['waitingFor', "An issue in {$status->value} waits for nobody. Send no waitingFor."],

@@ -610,6 +610,9 @@ final class IssueQuery
             'reviewer' => $entry->get('reviewer'),
             'reviewNote' => $entry->get('reviewNote'),
             'planRevision' => $entry->get('planRevision'),
+            'field' => $entry->get('field'),
+            'oldValue' => $entry->get('oldValue'),
+            'newValue' => $entry->get('newValue'),
             'replaces' => $replaces,
             'replacedBy' => $replacedBy,
         ];

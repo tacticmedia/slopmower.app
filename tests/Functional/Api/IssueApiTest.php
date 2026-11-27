@@ -383,7 +383,7 @@ final class IssueApiTest extends WebTestCase
         self::assertSame([['user', 'todo', 'todo', 'requester']], array_map(static fn (array $entry): array => [$entry['actor']['kind'], $entry['from'], $entry['to'], $entry['waitingFor']], $moves));
     }
 
-    #[TestDox('I6 and I7 take the requester and the assignee, with the signed-in user as user, and write no entry for them')]
+    #[TestDox('I6 and I7 take the requester and the assignee, with the signed-in user as user, and only I7 writes a field_changed entry for each')]
     public function testUserSetsTheParties(): void
     {
         self::storeProject($this->user->getTenantId(), 'SM');
@@ -394,7 +394,10 @@ final class IssueApiTest extends WebTestCase
 
         self::assertSame([$user, $user, 'requester'], [$created['requester'], $created['assignee'], $created['waitingFor']]);
         self::assertSame(['agent', 'agent', 'requester'], [$updated['requester']['kind'], $updated['assignee']['kind'], $updated['waitingFor']]);
-        self::assertSame([], $this->agent('get_issue', ['issue' => 'SM-1'])['thread']);
+        self::assertSame(
+            [['field_changed', 'user', 'requester', 'user', 'agent'], ['field_changed', 'user', 'assignee', 'user', 'agent']],
+            array_map(static fn (array $entry): array => [$entry['kind'], $entry['actor']['kind'], $entry['field'], $entry['oldValue'], $entry['newValue']], $this->agent('get_issue', ['issue' => 'SM-1'])['thread']),
+        );
     }
 
     #[TestDox('I4 refuses an old planRevision with 422 on planRevision, and stores no approval')]

@@ -127,6 +127,9 @@
       "reviewer": null,
       "reviewNote": null,
       "planRevision": null,
+      "field": null,
+      "oldValue": null,
+      "newValue": null,
       "replaces": null,
       "replacedBy": null
     },
@@ -152,6 +155,37 @@
       "reviewer": null,
       "reviewNote": null,
       "planRevision": null,
+      "field": null,
+      "oldValue": null,
+      "newValue": null,
+      "replaces": null,
+      "replacedBy": null
+    },
+    {
+      "id": "01K7F3BMD6E7F8G9H0J1K2M3N4",
+      "kind": "field_changed",
+      "label": null,
+      "actor": {
+        "kind": "agent",
+        "userId": "01K6AZZ9Y8X7W6V5T4S3R2Q1P0",
+        "agentName": "claude-code laptop",
+        "name": "claude-code laptop",
+        "avatarUrl": null
+      },
+      "createdAt": "2026-10-02T09:04:10Z",
+      "body": null,
+      "questions": [],
+      "section": null,
+      "from": null,
+      "to": null,
+      "waitingFor": null,
+      "note": null,
+      "reviewer": null,
+      "reviewNote": null,
+      "planRevision": null,
+      "field": "category",
+      "oldValue": "change",
+      "newValue": "bug",
       "replaces": null,
       "replacedBy": null
     },
@@ -177,6 +211,9 @@
       "reviewer": null,
       "reviewNote": null,
       "planRevision": null,
+      "field": null,
+      "oldValue": null,
+      "newValue": null,
       "replaces": null,
       "replacedBy": "01K7F3C5D6E7F8G9H0J1K2M3N4"
     },
@@ -202,6 +239,9 @@
       "reviewer": null,
       "reviewNote": null,
       "planRevision": null,
+      "field": null,
+      "oldValue": null,
+      "newValue": null,
       "replaces": "01K7F3BZD6E7F8G9H0J1K2M3N4",
       "replacedBy": null
     },
@@ -227,6 +267,9 @@
       "reviewer": "plan-reviewer",
       "reviewNote": "The plan covers the rounding and its test. It leaves the shipping totals alone, which is right: BILL-9 owns them.",
       "planRevision": "01K7F3C5D6E7F8G9H0J1K2M3N4",
+      "field": null,
+      "oldValue": null,
+      "newValue": null,
       "replaces": null,
       "replacedBy": null
     },
@@ -252,6 +295,9 @@
       "reviewer": null,
       "reviewNote": null,
       "planRevision": null,
+      "field": null,
+      "oldValue": null,
+      "newValue": null,
       "replaces": null,
       "replacedBy": null
     },
@@ -277,6 +323,9 @@
       "reviewer": null,
       "reviewNote": null,
       "planRevision": null,
+      "field": null,
+      "oldValue": null,
+      "newValue": null,
       "replaces": null,
       "replacedBy": "01K7F3EZG9H0J1K2M3N4P5Q6R7"
     },
@@ -302,6 +351,9 @@
       "reviewer": null,
       "reviewNote": null,
       "planRevision": null,
+      "field": null,
+      "oldValue": null,
+      "newValue": null,
       "replaces": "01K7F3EHG9H0J1K2M3N4P5Q6R7",
       "replacedBy": null
     },
@@ -327,6 +379,9 @@
       "reviewer": null,
       "reviewNote": null,
       "planRevision": null,
+      "field": null,
+      "oldValue": null,
+      "newValue": null,
       "replaces": null,
       "replacedBy": null
     }

@@ -52,7 +52,7 @@ final readonly class ListIssuesTool
         ?int $activeWithinHours = null,
         #[Schema(description: 'Only issues without activity for N hours, an issue without activity counted from its creation', minimum: 1, maximum: 8760)]
         ?int $idleForHours = null,
-        #[Schema(description: 'true: only issues without activity: no comment, status change, section version, or plan approval since the creation')]
+        #[Schema(description: 'true: only issues without activity: no comment, status change, section version, plan approval, or field change since the creation')]
         bool $noActivity = false,
         #[Schema(description: 'nextCursor of the previous page', minLength: 1, pattern: Input::NO_NUL)]
         ?string $cursor = null,

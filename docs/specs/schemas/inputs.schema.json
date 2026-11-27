@@ -1124,7 +1124,7 @@
               "type": "null"
             }
           ],
-          "description": "user: the user of the caller. Absent or null keeps it. The change writes no entry (D134)."
+          "description": "user: the user of the caller. Absent or null keeps it (D134)."
         },
         "assignee": {
           "anyOf": [
@@ -1135,7 +1135,7 @@
               "type": "null"
             }
           ],
-          "description": "user: the user of the caller. Absent or null keeps it. The change writes no entry."
+          "description": "user: the user of the caller. Absent or null keeps it."
         },
         "session": {
           "anyOf": [

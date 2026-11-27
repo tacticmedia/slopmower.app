@@ -17,7 +17,7 @@ The name of each YOLO feature starts with `yolo_`.
 ## Risks
 
 - An agent can lower the approval of an issue, then do the work and end the issue without you.
-- A YOLO action writes no entry in the thread of the issue, as the same change of a user writes none.
+- An approval change shows in the thread of the issue, as the same change of a user does. A claim release writes no entry.
 
 ## Rules
 

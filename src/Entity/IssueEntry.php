@@ -10,6 +10,7 @@ use App\Domain\Identity\IssueEntryId;
 use App\Domain\Identity\TenantId;
 use App\Domain\Issue\CommentLabel;
 use App\Domain\Issue\IssueEntryKind;
+use App\Domain\Issue\IssueField;
 use App\Domain\Issue\IssueSection;
 use App\Domain\Issue\IssueStatus;
 use App\Domain\Issue\WaitingFor;
@@ -120,6 +121,14 @@ class IssueEntry implements TenantOwned
         return new self($issue, $actor, IssueEntryKind::PlanApproved, null, ['reviewer' => $reviewer, 'reviewNote' => $reviewNote, 'planRevision' => $planRevision->toString()], $createdAt);
     }
 
+    /**
+     * A party is its kind, so a change between two users reads as user to user (D149).
+     */
+    public static function fieldChanged(Issue $issue, Actor $actor, IssueField $field, string $oldValue, string $newValue, \DateTimeImmutable $createdAt): self
+    {
+        return new self($issue, $actor, IssueEntryKind::FieldChanged, null, ['field' => $field->value, 'oldValue' => $oldValue, 'newValue' => $newValue], $createdAt);
+    }
+
     public function getId(): IssueEntryId
     {
         return $this->id;
@@ -170,7 +179,8 @@ class IssueEntry implements TenantOwned
     }
 
     /**
-     * `from`, `to`, `waitingFor`, `note`, `reviewer`, `section`, `reviewNote`, or `planRevision`. Null for a key of another kind.
+     * `from`, `to`, `waitingFor`, `note`, `reviewer`, `section`, `reviewNote`, `planRevision`, `field`, `oldValue`, or
+     * `newValue`. Null for a key of another kind.
      */
     public function get(string $key): ?string
     {
