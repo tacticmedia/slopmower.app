@@ -1,6 +1,6 @@
 import { ActionList, ActionMenu, Button, Heading, Link } from '@primer/react';
 import { Link as RouterLink, useLoaderData, useSearchParams } from 'react-router';
-import { ISSUE_CATEGORIES, ISSUE_STATUSES, type IssueCategory, type IssueStatus } from '../../api/types/common';
+import { ISSUE_CATEGORIES, ISSUE_PARTY_KINDS, ISSUE_STATUSES, type IssueCategory, type IssuePartyKind, type IssueStatus } from '../../api/types/common';
 import { useDocumentTitle } from '../../layout/useDocumentTitle';
 import headerStyles from '../../requests/RequestListHeader.module.css';
 import listStyles from '../requests/RequestList.module.css';
@@ -8,11 +8,13 @@ import { APPROVAL_MODE_NAMES } from './ApprovalModeField';
 import { IssueRankList } from './IssueRankList';
 import { ISSUE_STATUS_TEXT } from './IssueStatusLabel';
 import styles from './Issues.module.css';
-import { ACTIVITY_FILTERS, activityFilter, categoryFilter, type IssueSort, type ProjectData, sortFilter, statusFilter } from './issueData';
+import { ACTIVITY_FILTERS, activityFilter, categoryFilter, type IssueSort, type ProjectData, sortFilter, statusFilter, waitingForFilter } from './issueData';
 
 const STATUS_OPTIONS: readonly (IssueStatus | null)[] = [null, ...ISSUE_STATUSES];
 const CATEGORY_OPTIONS: readonly (IssueCategory | null)[] = [null, ...ISSUE_CATEGORIES];
 const CATEGORY_FILTER_TEXT: Record<IssueCategory, string> = { bug: 'Bug reports', change: 'Change requests' };
+const WAITING_FOR_OPTIONS: readonly (IssuePartyKind | null)[] = [null, ...ISSUE_PARTY_KINDS];
+const WAITING_FOR_TEXT: Record<IssuePartyKind, string> = { user: 'A user', agent: 'The agent' };
 const SORT_TEXT: Record<IssueSort, string> = { rank: 'Rank', updated: 'Last update' };
 const ACTIVITY_PARAMETERS = ['activeWithinHours', 'idleForHours', 'noActivity'] as const;
 
@@ -25,6 +27,7 @@ export function ProjectRoute() {
     const [searchParams, setSearchParams] = useSearchParams();
     const filter = statusFilter(searchParams);
     const category = categoryFilter(searchParams);
+    const waitingFor = waitingForFilter(searchParams);
     const sort = sortFilter(searchParams);
     const activity = activityFilter(searchParams);
     const setFilters = (changes: Record<string, string | null>): void =>
@@ -40,7 +43,7 @@ export function ProjectRoute() {
 
             return next;
         });
-    const setFilter = (name: 'status' | 'category', value: string | null): void => setFilters({ [name]: value });
+    const setFilter = (name: 'status' | 'category' | 'waitingForKind', value: string | null): void => setFilters({ [name]: value });
     // Without a status, the rank order holds the open issues only.
     const anyStatus = 'rank' === sort ? 'Open' : 'All';
     useDocumentTitle(project.name);
@@ -110,6 +113,18 @@ export function ProjectRoute() {
                             </ActionMenu.Overlay>
                         </ActionMenu>
                         <ActionMenu>
+                            <ActionMenu.Button size="small">Waiting for: {null === waitingFor ? 'Any' : WAITING_FOR_TEXT[waitingFor]}</ActionMenu.Button>
+                            <ActionMenu.Overlay>
+                                <ActionList selectionVariant="single">
+                                    {WAITING_FOR_OPTIONS.map((option) => (
+                                        <ActionList.Item key={option ?? 'any'} selected={option === waitingFor} onSelect={() => setFilter('waitingForKind', option)}>
+                                            {null === option ? 'Any' : WAITING_FOR_TEXT[option]}
+                                        </ActionList.Item>
+                                    ))}
+                                </ActionList>
+                            </ActionMenu.Overlay>
+                        </ActionMenu>
+                        <ActionMenu>
                             <ActionMenu.Button size="small">Activity: {activity.text}</ActionMenu.Button>
                             <ActionMenu.Overlay>
                                 <ActionList selectionVariant="single">
@@ -141,7 +156,7 @@ export function ProjectRoute() {
                 </div>
                 {0 === issues.length ? (
                     <p className={listStyles.empty} data-testid="issue-list-empty">
-                        {null === filter && null === category && null === activity.name ? (
+                        {null === filter && null === category && null === waitingFor && null === activity.name ? (
                             'rank' === sort ? (
                                 'No open issues.'
                             ) : (

@@ -203,7 +203,7 @@ export class FakeIssues {
             if (!this.projects.some(({ key }) => key === params.projectKey)) {
                 return notFound();
             }
-            const [status, category, byUpdate] = [query.get('status'), query.get('category'), 'updated' === query.get('sort')];
+            const [status, category, waitingForKind, byUpdate] = [query.get('status'), query.get('category'), query.get('waitingForKind'), 'updated' === query.get('sort')];
             const cutoff = (name: string): string => new Date(Date.now() - Number(query.get(name)) * 3_600_000).toISOString().replace(/\.\d{3}Z$/, 'Z');
             const active = (issue: Issue): boolean =>
                 query.has('activeWithinHours')
@@ -219,6 +219,7 @@ export class FakeIssues {
                         issue.project.key === params.projectKey &&
                         (null === status ? byUpdate || !ENDED.includes(issue.status) : issue.status === status) &&
                         (null === category || issue.category === category) &&
+                        (null === waitingForKind || waitingParty(issue)?.kind === waitingForKind) &&
                         active(issue),
                 )
                 .toSorted((first, second) => (byUpdate ? second.updatedAt.localeCompare(first.updatedAt) : rankOrder(first)[0] - rankOrder(second)[0] || rankOrder(first)[1] - rankOrder(second)[1]))

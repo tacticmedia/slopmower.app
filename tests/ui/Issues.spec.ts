@@ -84,6 +84,34 @@ test.describe('Issues', () => {
         await expect(rows).toHaveCount(2);
     });
 
+    test('The "Waiting for" filter shows only the issues that wait for a party of that kind, and an issue that waits for nobody only under "Any"', async ({ page, api }) => {
+        const issues = new FakeIssues(api);
+        issues.add(issueDetail());
+        issues.add(issueDetail({ key: 'BILL-14', title: 'Round the totals of credit notes', status: 'backlog', waitingFor: null, updatedAt: '2026-10-02T09:03:18Z' }));
+        const rows = page.getByTestId('issue-row');
+        await page.goto('/projects/BILL');
+        await expect(rows).toHaveCount(2);
+
+        await page.getByRole('button', { name: 'Waiting for: Any' }).click();
+        await page.getByRole('menuitemradio', { name: 'A user' }).click();
+
+        await expect(page).toHaveURL('/projects/BILL?waitingForKind=user');
+        await expect(page.getByTestId('issue-list-empty')).toHaveText('No issue matches the filters. Clear the filters');
+        expect(api.callsTo('GET', '/api/v1/projects/:projectKey/issues').at(-1)?.query.get('waitingForKind')).toBe('user');
+
+        issues.add(issueDetail({ key: 'BILL-13', title: 'Name the rounding mode in the README', status: 'in_review', waitingFor: 'requester', updatedAt: '2026-10-02T09:04:18Z' }));
+        await page.getByRole('button', { name: 'Waiting for: A user' }).click();
+        await page.getByRole('menuitemradio', { name: 'The agent' }).click();
+
+        await expect(page).toHaveURL('/projects/BILL?waitingForKind=agent');
+        await expect(rows).toHaveText([/Round invoice totals once per invoice.*BILL-12/]);
+
+        await page.getByRole('button', { name: 'Waiting for: The agent' }).click();
+        await page.getByRole('menuitemradio', { name: 'A user' }).click();
+
+        await expect(rows).toHaveText([/Name the rounding mode in the README.*BILL-13/]);
+    });
+
     test('The issue list shows "No approval" on an issue with the approval self', async ({ page, api }) => {
         const issues = new FakeIssues(api);
         issues.add(issueDetail());

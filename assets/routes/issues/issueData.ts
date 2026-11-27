@@ -1,7 +1,7 @@
 import { type ActionFunctionArgs, type LoaderFunctionArgs, type Params, redirect } from 'react-router';
 import { actionError, type ActionResult, type InputFailure, inputFailure, refusalReasons, writeResult } from '../../api/actionResult';
 import { ApiError, apiGet, apiGetAllPages, apiWrite } from '../../api/client';
-import { type ApprovalMode, COMMENT_LABELS, type CommentLabel, ISSUE_CATEGORIES, ISSUE_STATUSES, type IssueCategory, type IssueStatus } from '../../api/types/common';
+import { type ApprovalMode, COMMENT_LABELS, type CommentLabel, ISSUE_CATEGORIES, ISSUE_PARTY_KINDS, ISSUE_STATUSES, type IssueCategory, type IssuePartyKind, type IssueStatus } from '../../api/types/common';
 import type { ApprovePlanInput, CreateIssueInput, CreateProjectInput, IssueCommentInput, IssueStatusInput, RankIssueInput, UpdateIssueInput, UpdateProjectInput } from '../../api/types/inputs';
 import type { Issue, IssueComment, IssueCommits, IssueDetail, IssueGraph, IssueSummary } from '../../api/types/issue';
 import type { NextCursor, ProjectPage } from '../../api/types/lists';
@@ -147,6 +147,13 @@ export function categoryFilter(search: URLSearchParams): IssueCategory | null {
     return ISSUE_CATEGORIES.find((known) => known === category) ?? null;
 }
 
+/** The I1 `waitingForKind` of the URL. An unknown value is no filter. */
+export function waitingForFilter(search: URLSearchParams): IssuePartyKind | null {
+    const kind = search.get('waitingForKind');
+
+    return ISSUE_PARTY_KINDS.find((known) => known === kind) ?? null;
+}
+
 /** The I1 `sort` of the URL. An unknown value is `rank`. */
 export function sortFilter(search: URLSearchParams): IssueSort {
     return 'updated' === search.get('sort') ? 'updated' : 'rank';
@@ -181,7 +188,7 @@ async function projectList<Item>({ request, params }: LoaderFunctionArgs, list: 
 export async function projectLoader(args: LoaderFunctionArgs): Promise<ProjectData> {
     const search = new URL(args.request.url).searchParams;
     const activity = activityFilter(search);
-    const filters = { status: statusFilter(search), category: categoryFilter(search), sort: 'updated' === sortFilter(search) ? 'updated' : null };
+    const filters = { status: statusFilter(search), category: categoryFilter(search), waitingForKind: waitingForFilter(search), sort: 'updated' === sortFilter(search) ? 'updated' : null };
     const { project, items } = await projectList<IssueSummary>(args, 'issues', null === activity.name ? filters : { ...filters, [activity.name]: activity.value });
 
     return { project, issues: items };
