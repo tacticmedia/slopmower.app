@@ -16,7 +16,14 @@
 
 .icon {
     grid-area: icon;
+    display: flex;
+    gap: var(--base-size-8);
     padding-top: var(--base-size-2);
+}
+
+.select {
+    display: inline-flex;
+    width: var(--base-size-16);
 }
 
 .body {

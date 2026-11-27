@@ -3,6 +3,7 @@ import { fixture } from './support/builders';
 import { openFile, SAVED_THREAD } from './support/codeView';
 import { FakeReview } from './support/fakeReview';
 import { SMALL_FILE } from './support/files';
+import { apiError } from './support/mockApi';
 import { DETAIL, DETAIL_NEXT_STEP, DETAIL_THREAD, openRequest, REQUEST_ROWS, submitNoteDialog } from './support/requestScreens';
 import { expect, test } from './support/test';
 
@@ -26,6 +27,21 @@ function suggestion(review: FakeReview): string {
 
 function actions(page: Page, container: string) {
     return page.locator(`${container} [data-testid="suggestion-actions"]`);
+}
+
+const BULK = '[data-testid="suggestion-bulk-actions"]';
+
+const DISMISS = '/api/v1/requests/:requestId/dismiss-suggestion';
+
+/** General suggestions titled "Suggestion 1" to "Suggestion <count>". */
+function suggestions(review: FakeReview, count: number): void {
+    for (let number = 1; number <= count; number++) {
+        review.agentSuggests(null, `Suggestion ${number}`, BODY);
+    }
+}
+
+function selectAll(page: Page) {
+    return page.getByRole('checkbox', { name: 'Select all suggestions', exact: true });
 }
 
 test.describe('Suggestion', () => {
@@ -103,6 +119,108 @@ test.describe('Suggestion', () => {
         await expect(page.locator(DETAIL_THREAD)).toContainText('accepted the suggestion');
         await expect(notice).toHaveCount(0);
         expect(await page.evaluate(() => Object.keys(sessionStorage).filter((key) => key.startsWith('slopmower.draft:')))).toEqual([]);
+    });
+
+    test('Only the pending suggestions of an open review have a checkbox in the request list', async ({ page, api }) => {
+        const review = new FakeReview(api);
+        review.seedGeneral('Add a CSV export of the invoice totals.');
+        suggestions(review, 1);
+        await page.goto(`/reviews/${review.id}/requests`);
+        const rows = page.locator(REQUEST_ROWS);
+        await expect(rows).toHaveCount(2);
+
+        await expect(rows.getByRole('checkbox')).toHaveCount(1);
+        await expect(rows.getByRole('checkbox', { name: 'Select Suggestion 1', exact: true })).toBeVisible();
+
+        review.close();
+        await page.reload();
+        await expect(rows).toHaveCount(2);
+        await expect(page.getByRole('checkbox')).toHaveCount(0);
+    });
+
+    test('Accept on the selected suggestions sends Q21 for each, with and without Ask for a plan first', async ({ page, api }) => {
+        const review = new FakeReview(api);
+        suggestions(review, 3);
+        await page.goto(`/reviews/${review.id}/requests`);
+        const rows = page.locator(REQUEST_ROWS);
+        const bulk = page.locator(BULK);
+
+        await rows.getByRole('checkbox', { name: 'Select Suggestion 1', exact: true }).check();
+        await rows.getByRole('checkbox', { name: 'Select Suggestion 2', exact: true }).check();
+        await expect(bulk).toContainText('2 selected');
+        await expect(bulk.getByRole('checkbox', { name: 'Ask for a plan first', exact: true })).toBeChecked();
+        await bulk.getByRole('button', { name: 'Accept', exact: true }).click();
+
+        await expect(bulk).toHaveCount(0);
+        await expect(rows.getByRole('checkbox')).toHaveCount(1);
+        expect(api.bodies('POST', ACCEPT)).toEqual([{ requireApproval: true }, { requireApproval: true }]);
+
+        await rows.getByRole('checkbox', { name: 'Select Suggestion 3', exact: true }).check();
+        await bulk.getByRole('checkbox', { name: 'Ask for a plan first', exact: true }).uncheck();
+        await bulk.getByRole('button', { name: 'Accept', exact: true }).click();
+
+        await expect(rows.getByRole('checkbox')).toHaveCount(0);
+        expect(api.bodies('POST', ACCEPT).at(-1)).toEqual({ requireApproval: false });
+    });
+
+    test('The header checkbox selects every pending suggestion, and Dismiss sends Q22 with the one note for each', async ({ page, api }) => {
+        const review = new FakeReview(api);
+        suggestions(review, 3);
+        await page.goto(`/reviews/${review.id}/requests`);
+        const rows = page.locator(REQUEST_ROWS);
+        const bulk = page.locator(BULK);
+
+        await selectAll(page).check();
+        await expect(bulk).toContainText('3 selected');
+        await rows.getByRole('checkbox', { name: 'Select Suggestion 3', exact: true }).uncheck();
+        await expect(bulk).toContainText('2 selected');
+        await bulk.getByRole('button', { name: 'Dismiss', exact: true }).click();
+        await submitNoteDialog(page, NOTE, 'Dismiss');
+
+        await expect(rows.getByRole('checkbox')).toHaveCount(1);
+        expect(api.bodies('POST', DISMISS)).toEqual([{ note: NOTE }, { note: NOTE }]);
+
+        await selectAll(page).check();
+        await bulk.getByRole('button', { name: 'Dismiss', exact: true }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Dismiss', exact: true }).click();
+
+        await expect(rows.getByRole('checkbox')).toHaveCount(0);
+        expect(api.bodies('POST', DISMISS).at(-1)).toEqual({ note: null });
+    });
+
+    test('A refused accept stops the run, says how many changed, and keeps the rest selected', async ({ page, api }) => {
+        const review = new FakeReview(api);
+        suggestions(review, 3);
+        let accepts = 0;
+        api.on('POST', ACCEPT, () => {
+            accepts += 1;
+
+            return 2 === accepts ? apiError(409, 'review_closed', 'The review is closed.', { reviewId: review.id, closedAt: '2026-11-28T00:00:00Z' }) : undefined;
+        });
+        await page.goto(`/reviews/${review.id}/requests`);
+        const bulk = page.locator(BULK);
+
+        await selectAll(page).check();
+        await bulk.getByRole('button', { name: 'Accept', exact: true }).click();
+
+        await expect(bulk.getByTestId('action-error')).toHaveText('Accepted 1 of 3. The review is closed.');
+        await expect(bulk).toContainText('2 selected');
+        await expect(page.locator(REQUEST_ROWS).getByRole('checkbox', { checked: true })).toHaveCount(2);
+        expect(api.bodies('POST', ACCEPT)).toHaveLength(2);
+    });
+
+    test('A refused run keeps its error when no suggestion is left selected', async ({ page, api }) => {
+        const review = new FakeReview(api);
+        suggestions(review, 1);
+        await page.goto(`/reviews/${review.id}/requests`);
+        const bulk = page.locator(BULK);
+        await selectAll(page).check();
+        review.command(review.requests[0]?.id ?? '', 'accept-suggestion', { requireApproval: true });
+
+        await bulk.getByRole('button', { name: 'Accept', exact: true }).click();
+
+        await expect(page.locator(REQUEST_ROWS).getByRole('checkbox')).toHaveCount(0);
+        await expect(bulk.getByTestId('action-error')).toHaveText(/^Accepted 0 of 1\. /);
     });
 
     test('The Suggestions filter sends suggestion=pending', async ({ page, api }) => {

@@ -115,6 +115,8 @@ Each suggestion shows at once, marked **Suggestion**: in the list of requests, i
 - **Accept** makes the suggestion an ordinary request that waits for the agent. **Ask for a plan first** is checked by default, so the agent proposes a plan before it commits.
 - **Dismiss** closes the suggestion as won't do. You can type a note that says why. When the suggestion is accepted or dismissed in another tab before you send the note, the note shows in the notice **The suggestion was decided before you sent this note for "Dismiss".** Click **Discard** to remove it.
 
+To decide several suggestions at once, check them in the list of requests, or check the box in the list header to select every suggestion that waits for you. The header then shows how many are selected, **Accept** with **Ask for a plan first**, and **Dismiss** with one note for all of them. Slopmower decides the suggestions one after the other. When one is refused, it stops and says how many it decided, and the others stay selected.
+
 To let the agent work on the accepted suggestions, give it the agent prompt of **Agent prompts**, **Work on Slopmower review <id>**. The agent works on the accepted suggestions and on your own requests, never on a suggestion that waits for you. **Reopen** on a dismissed suggestion accepts it.
 
 ## Linked commits

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { UnsentDraft } from '../comments/Questions';
 import { sessionDraftKeys } from '../layout/useSessionDraft';
-import { closeNoteDraftKey, feedbackSummaryDraftKey, newRequestDraftKey, pendingCommentEditKeyPrefix } from '../routes/reviews/reviewData';
+import { closeNoteDraftKey, dismissSuggestionsDraftKey, feedbackSummaryDraftKey, newRequestDraftKey, pendingCommentEditKeyPrefix } from '../routes/reviews/reviewData';
 import styles from './UnsentReviewText.module.css';
 
 /**
@@ -19,6 +19,7 @@ export function UnsentReviewText({ reviewId }: { reviewId: string }) {
             ))}
             <UnsentDraft title="The review closed before you submitted this feedback summary." questions={null} draftKey={feedbackSummaryDraftKey(reviewId)} />
             <UnsentDraft title="The review closed before you closed it with this note." questions={null} draftKey={closeNoteDraftKey(reviewId)} />
+            <UnsentDraft title="The review closed before you dismissed the suggestions with this note." questions={null} draftKey={dismissSuggestionsDraftKey(reviewId)} />
         </div>
     );
 }

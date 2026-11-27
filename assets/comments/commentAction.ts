@@ -1,22 +1,11 @@
-import type { ActionFunctionArgs } from 'react-router';
-import { type ActionResult, writeResult } from '../api/actionResult';
 import { apiWrite } from '../api/client';
 import type { BatchSubmission } from '../api/types/batch-submission';
 import type { SubmitDraftsInput } from '../api/types/inputs';
 import type { RequestCommandResult } from '../api/types/request-command-result';
 import { eventPositions, rememberEvents } from '../live/eventPositions';
-import { encodedRouteParam } from '../routes/encodedRouteParam';
 import type { CommentIntent } from './commentIntent';
 
-/**
- * The action of a route below a review that shows comment boxes.
- */
-export async function commentAction({ request, params }: ActionFunctionArgs): Promise<ActionResult> {
-    const submitted = (await request.json()) as CommentIntent;
-
-    return writeResult(() => writeComment(encodedRouteParam(params, 'reviewId'), submitted, request.signal), submitted.draftKey);
-}
-
+/** The comment writes of a route below a review that shows comment boxes. */
 export async function writeComment(reviewId: string, submitted: CommentIntent, signal: AbortSignal): Promise<unknown> {
     const review = `/api/v1/reviews/${reviewId}`;
 

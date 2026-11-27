@@ -1,6 +1,6 @@
 import { CheckIcon, IssueOpenedIcon, XIcon } from '@primer/octicons-react';
 import { ActionList, ActionMenu, Button, CounterLabel, Link, TextInput } from '@primer/react';
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { Link as RouterLink, useSearchParams } from 'react-router';
 import { REQUEST_STATUSES, type RequestStatus } from '../api/types/common';
 import type { RequestCounts } from '../api/types/review';
@@ -38,10 +38,16 @@ type Props = {
     byAwaiting: RequestCounts['byAwaiting'];
     /** False when the review is closed. */
     commentable: boolean;
+    /** The checkbox that selects every row. */
+    selectAll?: ReactNode;
+    /** Rows are selected: the filter tools hide. */
+    selecting?: boolean;
+    /** The actions of the selected rows. It stays mounted, so it keeps the error of its last run. */
+    bulkActions?: ReactNode;
 };
 
 /** Every filter is a URL search parameter with its Q1 name. */
-export function RequestListHeader({ byAwaiting, commentable }: Props) {
+export function RequestListHeader({ byAwaiting, commentable, selectAll = null, selecting = false, bulkActions = null }: Props) {
     const [searchParams, setSearchParams] = useSearchParams();
     const filters = requestFilters(searchParams);
     const change = (changes: Changes): void => setSearchParams((current) => changedSearch(current, changes));
@@ -54,6 +60,7 @@ export function RequestListHeader({ byAwaiting, commentable }: Props) {
     return (
         <div className={styles.header} data-testid="request-filters">
             <div className={styles.states}>
+                {selectAll}
                 <Link as={RouterLink} to={{ search: changedSearch(searchParams, { awaiting: null }).toString() }} aria-current={filters.closed ? undefined : 'true'} className={styles.state}>
                     <IssueOpenedIcon /> Open <CounterLabel>{byAwaiting.user + byAwaiting.agent}</CounterLabel>
                 </Link>
@@ -67,54 +74,59 @@ export function RequestListHeader({ byAwaiting, commentable }: Props) {
                 )}
             </div>
             <div className={styles.tools}>
-                <ActionMenu>
-                    <ActionMenu.Button size="small">Status</ActionMenu.Button>
-                    <ActionMenu.Overlay>
-                        <ActionList selectionVariant="single">
-                            {STATUS_OPTIONS.map(({ status, label }) => (
-                                <ActionList.Item key={label} selected={status === filters.status} onSelect={() => change({ status })}>
-                                    {label}
-                                </ActionList.Item>
-                            ))}
-                        </ActionList>
-                    </ActionMenu.Overlay>
-                </ActionMenu>
-                <ActionMenu>
-                    <ActionMenu.Button size="small">Filters</ActionMenu.Button>
-                    <ActionMenu.Overlay>
-                        <ActionList selectionVariant="multiple">
-                            <ActionList.Item selected={filters.outdated} onSelect={() => change({ outdated: filters.outdated ? null : 'true' })}>
-                                Outdated
-                            </ActionList.Item>
-                            <ActionList.Item selected={filters.suggestions} onSelect={() => change({ suggestion: filters.suggestions ? null : 'pending' })}>
-                                Suggestions
-                            </ActionList.Item>
-                        </ActionList>
-                    </ActionMenu.Overlay>
-                </ActionMenu>
-                <ActionMenu>
-                    <ActionMenu.Button size="small">Sort</ActionMenu.Button>
-                    <ActionMenu.Overlay>
-                        <ActionList selectionVariant="single">
-                            {SORT_OPTIONS.map(({ sort, label }) => (
-                                <ActionList.Item key={sort} selected={sort === filters.sort} onSelect={() => change({ sort: 'updated' === sort ? null : sort })}>
-                                    {label}
-                                </ActionList.Item>
-                            ))}
-                        </ActionList>
-                    </ActionMenu.Overlay>
-                </ActionMenu>
-                {null !== filters.group && (
-                    <Button size="small" trailingVisual={XIcon} onClick={() => change({ group: null })} aria-label={`Group: ${filters.group}, remove filter`} data-testid="group-filter">
-                        Group: {filters.group}
-                    </Button>
+                {!selecting && (
+                    <>
+                        <ActionMenu>
+                            <ActionMenu.Button size="small">Status</ActionMenu.Button>
+                            <ActionMenu.Overlay>
+                                <ActionList selectionVariant="single">
+                                    {STATUS_OPTIONS.map(({ status, label }) => (
+                                        <ActionList.Item key={label} selected={status === filters.status} onSelect={() => change({ status })}>
+                                            {label}
+                                        </ActionList.Item>
+                                    ))}
+                                </ActionList>
+                            </ActionMenu.Overlay>
+                        </ActionMenu>
+                        <ActionMenu>
+                            <ActionMenu.Button size="small">Filters</ActionMenu.Button>
+                            <ActionMenu.Overlay>
+                                <ActionList selectionVariant="multiple">
+                                    <ActionList.Item selected={filters.outdated} onSelect={() => change({ outdated: filters.outdated ? null : 'true' })}>
+                                        Outdated
+                                    </ActionList.Item>
+                                    <ActionList.Item selected={filters.suggestions} onSelect={() => change({ suggestion: filters.suggestions ? null : 'pending' })}>
+                                        Suggestions
+                                    </ActionList.Item>
+                                </ActionList>
+                            </ActionMenu.Overlay>
+                        </ActionMenu>
+                        <ActionMenu>
+                            <ActionMenu.Button size="small">Sort</ActionMenu.Button>
+                            <ActionMenu.Overlay>
+                                <ActionList selectionVariant="single">
+                                    {SORT_OPTIONS.map(({ sort, label }) => (
+                                        <ActionList.Item key={sort} selected={sort === filters.sort} onSelect={() => change({ sort: 'updated' === sort ? null : sort })}>
+                                            {label}
+                                        </ActionList.Item>
+                                    ))}
+                                </ActionList>
+                            </ActionMenu.Overlay>
+                        </ActionMenu>
+                        {null !== filters.group && (
+                            <Button size="small" trailingVisual={XIcon} onClick={() => change({ group: null })} aria-label={`Group: ${filters.group}, remove filter`} data-testid="group-filter">
+                                Group: {filters.group}
+                            </Button>
+                        )}
+                        <form className={styles.pathFilter} onSubmit={filterByPath} role="search">
+                            <TextInput key={filters.path} name="path" defaultValue={filters.path} aria-label="Path prefix" placeholder="Path prefix" size="small" className={styles.pathInput} />
+                            <Button type="submit" size="small">
+                                Filter
+                            </Button>
+                        </form>
+                    </>
                 )}
-                <form className={styles.pathFilter} onSubmit={filterByPath} role="search">
-                    <TextInput key={filters.path} name="path" defaultValue={filters.path} aria-label="Path prefix" placeholder="Path prefix" size="small" className={styles.pathInput} />
-                    <Button type="submit" size="small">
-                        Filter
-                    </Button>
-                </form>
+                {bulkActions}
             </div>
             {commentable && <NewRequestBox />}
         </div>

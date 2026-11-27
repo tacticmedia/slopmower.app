@@ -1,3 +1,4 @@
+import type { Ulid } from '../api/types/common';
 import type {
     AcceptSuggestionInput,
     ApproveProposalInput,
@@ -25,6 +26,15 @@ export type RequestCommandIntent = (
     | { intent: 'accept_suggestion'; input: AcceptSuggestionInput; next?: boolean }
     | { intent: 'dismiss_suggestion'; input: DismissSuggestionInput }
     | { intent: 'set_title'; input: TitleInput }
+) & { draftKey?: string };
+
+/**
+ * The bulk decision of the request list: Q21 or Q22 per request, in order. The action removes the session draft
+ * `draftKey` only when every write succeeds.
+ */
+export type SuggestionsIntent = (
+    | { intent: 'accept_suggestions'; requestIds: Ulid[]; input: AcceptSuggestionInput }
+    | { intent: 'dismiss_suggestions'; requestIds: Ulid[]; input: DismissSuggestionInput }
 ) & { draftKey?: string };
 
 /** A `ThreadBox` reply submits the `reply` intent of {@link CommentIntent}. */

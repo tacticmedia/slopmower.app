@@ -1,14 +1,16 @@
 import { type ActionFunctionArgs, type LoaderFunctionArgs, redirect } from 'react-router';
-import { type ActionResult, actionError } from '../../api/actionResult';
+import { type ActionResult, actionError, writeResult } from '../../api/actionResult';
 import { apiGet, apiGetAllPages, apiWrite } from '../../api/client';
 import { REQUEST_STATUSES, type RequestStatus, type Ulid } from '../../api/types/common';
 import type { RequestPage } from '../../api/types/lists';
 import type { Request as ReviewRequest } from '../../api/types/request';
 import type { RequestCommandResult } from '../../api/types/request-command-result';
+import { writeComment } from '../../comments/commentAction';
+import type { CommentIntent } from '../../comments/commentIntent';
 import { rememberListFilters } from '../../layout/listFilters';
 import { removeSessionDraft } from '../../layout/useSessionDraft';
 import { rememberEvents } from '../../live/eventPositions';
-import type { RequestCommandIntent, RequestIntent } from '../../requests/requestIntent';
+import type { RequestCommandIntent, RequestIntent, SuggestionsIntent } from '../../requests/requestIntent';
 import { encodedRouteParam } from '../encodedRouteParam';
 
 export const REQUEST_PAGE_LIMIT = 200;
@@ -87,6 +89,36 @@ export async function requestListLoader({ request, params }: LoaderFunctionArgs)
     }
 
     return apiGetAllPages<RequestPage>(`/api/v1/reviews/${encodedRouteParam(params, 'reviewId')}/requests?${query.toString()}`, request.signal);
+}
+
+/** The action of the request list: the comment boxes, and the bulk decision of suggestions. */
+export async function requestListAction({ request, params }: ActionFunctionArgs): Promise<ActionResult> {
+    const submitted = (await request.json()) as CommentIntent | SuggestionsIntent;
+    if ('accept_suggestions' === submitted.intent || 'dismiss_suggestions' === submitted.intent) {
+        return decideSuggestions(submitted, request.signal);
+    }
+
+    return writeResult(() => writeComment(encodedRouteParam(params, 'reviewId'), submitted, request.signal), submitted.draftKey);
+}
+
+/** The first refusal stops the run, and the error says how many suggestions changed. */
+async function decideSuggestions(submitted: SuggestionsIntent, signal: AbortSignal): Promise<ActionResult> {
+    const [command, verb] = 'accept_suggestions' === submitted.intent ? [COMMAND_PATHS.accept_suggestion, 'Accepted'] : [COMMAND_PATHS.dismiss_suggestion, 'Dismissed'];
+    let decided = 0;
+    try {
+        for (const requestId of submitted.requestIds) {
+            const { events } = await apiWrite<RequestCommandResult>('POST', `/api/v1/requests/${encodeURIComponent(requestId)}/${command}`, submitted.input, signal);
+            rememberEvents(events);
+            decided += 1;
+        }
+    } catch (error) {
+        return { error: `${verb} ${decided} of ${submitted.requestIds.length}. ${actionError(error).error}` };
+    }
+    if (undefined !== submitted.draftKey) {
+        removeSessionDraft(submitted.draftKey);
+    }
+
+    return null;
 }
 
 /** The data of the request detail route. */

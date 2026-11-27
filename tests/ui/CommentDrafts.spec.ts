@@ -255,7 +255,12 @@ test.describe('CommentDrafts', () => {
     test('After the review closes, typed text of the review shows below the closed banner, and "Discard" removes it', async ({ page, api }) => {
         const review = new FakeReview(api);
         review.seedDraft({ kind: 'new_request', anchor: null, body: 'Wrap long lines.' });
+        review.agentSuggests(null, 'Round half cents up', 'Use `PHP_ROUND_HALF_UP`.');
         await page.goto(`/reviews/${review.id}/requests`);
+        await page.getByRole('checkbox', { name: 'Select all suggestions', exact: true }).check();
+        await page.locator('[data-testid="suggestion-bulk-actions"]').getByRole('button', { name: 'Dismiss', exact: true }).click();
+        await page.getByRole('dialog').locator('textarea').fill('Out of scope.');
+        await page.reload();
         await page.getByRole('button', { name: 'New request', exact: true }).click();
         await page.locator('form[aria-label="New request"] textarea').fill('Add a CSV export.');
         const draft = page.locator(PENDING_DRAFTS);
@@ -273,12 +278,14 @@ test.describe('CommentDrafts', () => {
         const edit = page.getByRole('region', { name: 'The review closed before you saved this edit of a pending comment.' });
         const summary = page.getByRole('region', { name: 'The review closed before you submitted this feedback summary.' });
         const closeNote = page.getByRole('region', { name: 'The review closed before you closed it with this note.' });
+        const dismissNote = page.getByRole('region', { name: 'The review closed before you dismissed the suggestions with this note.' });
 
         await expect(newRequest.locator('p')).toHaveText('Add a CSV export.');
         await expect(edit.locator('p')).toHaveText('Wrap lines at 120 characters.');
         await expect(summary.locator('p')).toHaveText(/^One general request\.\nNo rush\.$/, { useInnerText: true });
         await expect(closeNote.locator('p')).toHaveText('Shipped in 2.4');
-        for (const notice of [newRequest, edit, summary, closeNote]) {
+        await expect(dismissNote.locator('p')).toHaveText('Out of scope.');
+        for (const notice of [newRequest, edit, summary, closeNote, dismissNote]) {
             await notice.getByRole('button', { name: 'Discard' }).click();
             await expect(notice).toHaveCount(0);
         }

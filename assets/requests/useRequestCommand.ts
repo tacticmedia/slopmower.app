@@ -1,36 +1,39 @@
 import { type MouseEvent, type RefObject, useRef, useState, useTransition } from 'react';
-import { useFetcher } from 'react-router';
+import { type SubmitTarget, useFetcher } from 'react-router';
 import type { ActionResult } from '../api/actionResult';
 import type { RequestCommandIntent } from './requestIntent';
 
-export type RequestCommand<Dialog extends string> = {
+type Intent = SubmitTarget & { intent: string };
+
+export type RequestCommand<Dialog extends string, Sent extends Intent = RequestCommandIntent> = {
     busy: boolean;
     /** The intent of the write that runs. */
-    sent: RequestCommandIntent['intent'] | null;
+    sent: Sent['intent'] | null;
     /** The error of the last write, also while its dialog is open. */
     error: string | null;
     dialog: Dialog | null;
     /** The button that opened the dialog, which gets the focus back. */
     opener: RefObject<HTMLElement | null>;
-    send(intent: RequestCommandIntent): void;
+    send(intent: Sent): void;
     openDialog(dialog: Dialog, event: MouseEvent<HTMLElement>): void;
     closeDialog(): void;
 };
 
 /**
- * The user commands of the request detail. One write runs at a time, and a dialog closes when its write succeeds. The
- * fetcher state does not change while the transition runs, so `busy` comes from the transition.
+ * The user commands of the request detail, or `Sent` of another route. One write runs at a time, and a dialog closes
+ * when its write succeeds. The fetcher state does not change while the transition runs, so `busy` comes from the
+ * transition.
  *
- * @param action The route whose action runs the write, for a command outside the request detail
+ * @param action The route whose action runs the write, for a command outside the route of the component
  */
-export function useRequestCommand<Dialog extends string>(action?: string): RequestCommand<Dialog> {
+export function useRequestCommand<Dialog extends string, Sent extends Intent = RequestCommandIntent>(action?: string): RequestCommand<Dialog, Sent> {
     const fetcher = useFetcher<ActionResult>();
     const [busy, startCommand] = useTransition();
     // A quick second click runs before `busy` renders, as in useSubmitOnce.
     const sending = useRef(false);
     const opener = useRef<HTMLElement | null>(null);
     const [dialog, setDialog] = useState<Dialog | null>(null);
-    const [sent, setSent] = useState<RequestCommandIntent['intent'] | null>(null);
+    const [sent, setSent] = useState<Sent['intent'] | null>(null);
     const [error, setError] = useState<string | null>(null);
 
     if (null !== sent && !busy) {

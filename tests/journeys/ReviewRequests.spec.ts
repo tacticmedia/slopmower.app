@@ -101,4 +101,16 @@ test.describe('ReviewRequests', () => {
         await newRequest.getByRole('textbox', { name: 'Description', exact: true }).fill('List the keyboard shortcuts in a dialog that `?` opens.');
         await captureScreen('New request with a title', newRequest);
     });
+
+    test('The requests tab decides several suggestions at once', async ({ page, api, captureScreen }) => {
+        const review = new FakeReview(api);
+        reviewWithEveryStatus(review);
+        review.agentSuggests(null, 'Name the rounding mode in the README', 'Say in the README that invoices round a half cent up.');
+
+        await page.goto(`/reviews/${review.id}/requests`);
+        await page.getByRole('checkbox', { name: 'Select all suggestions', exact: true }).check();
+        const bulk = page.locator('[data-testid="suggestion-bulk-actions"]');
+        await expect(bulk).toContainText('2 selected');
+        await captureScreen('Selected suggestions', bulk);
+    });
 });

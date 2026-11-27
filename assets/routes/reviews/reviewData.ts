@@ -30,6 +30,10 @@ export function closeNoteDraftKey(reviewId: string): string {
     return `review:${reviewId}:close-note`;
 }
 
+export function dismissSuggestionsDraftKey(reviewId: string): string {
+    return `review:${reviewId}:dismiss-suggestions`;
+}
+
 export function pendingCommentEditKeyPrefix(reviewId: string): string {
     return `review:${reviewId}:draft:`;
 }

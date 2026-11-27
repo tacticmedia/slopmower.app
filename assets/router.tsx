@@ -1,7 +1,6 @@
 import { type DataRouter, type LoaderFunctionArgs, type RouteObject, redirect, redirectDocument } from 'react-router';
 import { apiGet, signOut } from './api/client';
 import type { Me } from './api/types/me';
-import { commentAction } from './comments/commentAction';
 import { forgetListFilters, setListFiltersRouter } from './layout/listFilters';
 import { LoadingPage } from './layout/LoadingPage';
 import { RootLayout } from './layout/RootLayout';
@@ -13,7 +12,7 @@ import { ProjectsRoute } from './routes/issues/ProjectsRoute';
 import { RepositoriesRoute, repositoriesAction, repositoriesLoader } from './routes/repositories/RepositoriesRoute';
 import { RepositoryRoute, repositoryAction, repositoryLoader } from './routes/repositories/RepositoryRoute';
 import { commitDiffLoader, diffSidesLoader, shouldRevalidateChanges } from './routes/requests/changesData';
-import { requestAction, requestListLoader, requestLoader } from './routes/requests/requestData';
+import { requestAction, requestListAction, requestListLoader, requestLoader } from './routes/requests/requestData';
 import { carryOverSourcesLoader } from './routes/reviews/carryOverData';
 import { CodeLayout, codeLayoutLoader, shouldRevalidateCodeLayout } from './routes/reviews/CodeLayout';
 import { declarationsLoader, shouldRevalidateDeclarations } from './routes/reviews/declarationsData';
@@ -91,7 +90,7 @@ const routes: RouteObject[] = [
                             {
                                 path: 'requests',
                                 loader: requestListLoader,
-                                action: commentAction,
+                                action: requestListAction,
                                 lazy: { Component: () => import('./routes/requests/RequestList').then(({ RequestList }) => RequestList) },
                                 errorElement: <RouteError embedded />,
                             },
