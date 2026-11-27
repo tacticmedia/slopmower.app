@@ -1,5 +1,6 @@
 # Per-checkout ports, for example `export HTTP_PORT=8101`, `export DATABASE_PUBLISHED_PORT=5501`, `export UI_PORT=4101`, and `export JOURNEY_PORT=4111` in a worktree.
 # `export ACT_HTTP_PORT=...`, `ACT_DATABASE_PUBLISHED_PORT`, and `ACT_UI_PORT` override the ports of make act in .github/act.env.
+# The local sign-in and the repositories mount of compose, for example `export APP_LOCAL_SIGN_IN=jan` and `export LOCAL_REPOSITORIES_HOST_DIR=$(HOME)/dev`.
 -include .env.make.local
 
 export JOURNEY_PORT ?= 4174

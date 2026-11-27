@@ -160,7 +160,7 @@ PHP, Composer, the console, and PHPUnit run in the `php` container. `make` wraps
 | `make console c="<arguments>"` | `bin/console <arguments>` |
 | `make composer c="<arguments>"` | `composer <arguments>` |
 | `make mate c="<arguments>"` | `vendor/bin/mate <arguments>`: Symfony AI Mate tools, for example `tools:list` or `tools:call monolog-tail --level=ERROR`. The project tools `review-list` and `review-events` in `mate/src` read the reviews and the event log of the dev database, as `mate/INSTRUCTIONS.md` describes. |
-| `make migration` | `bin/console make:migration --no-interaction` |
+| `make migration` | `bin/console make:migration --no-interaction`. It only writes the file. Then run `make console c="doctrine:migrations:migrate --no-interaction"` for `app` and `make db-test` for `app_test` and `app_e2e`. |
 | `make db-reset` | Dev database: drop, create, migrate. Ask Jan first. Run `make fixtures` after it. |
 | `make fixtures` | `bin/console foundry:load-fixtures dev --append --no-transaction`: the local user of `APP_LOCAL_SIGN_IN`, the agent token `APP_DEV_API_TOKEN` of `.env.dev`, the local repository `APP_DEV_REPOSITORY`, and the project `SM` of the issue tracker in the approval mode `user`, which owns that repository. A second load adds no row and keeps a changed mode. |
 | `make issues-dump` | `pg_dump --data-only --disable-triggers` of `project`, `issue`, `issue_entry`, and `issue_link` of the dev database into `var/backups/issues-<UTC time>.sql` (D119). A failed dump leaves a `.part` file and no `.sql` file. A dump loads into the schema of its time: on an empty dev database (`doctrine:database:drop --force`, `doctrine:database:create`), run `doctrine:migrations:migrate <version> --no-interaction` with the newest migration older than the dump, load the file with `docker compose exec -T database sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB"' < var/backups/issues-<UTC time>.sql`, then run `doctrine:migrations:migrate --no-interaction`, whose `up()` fills the columns that the dump lacks, for example `rank` and `last_activity_at` (D137). |
@@ -179,7 +179,7 @@ PHP, Composer, the console, and PHPUnit run in the `php` container. `make` wraps
 | `make pentest` | `bin/pentest` (F122): Shannon against a disposable stack. Clones HEAD into `var/pentest/repositories/`, starts the compose project `slopmower-pentest` (`compose.yaml` plus `compose.pentest.yaml`) with its own database and `var/`, loads the dev fixtures as `pentest`, builds `docker/shannon/Dockerfile` as `keygraph/shannon:3.5.0`, and runs `npx @keygraph/shannon@3.5.0 start` with `shannon.yaml` and `--follow`. The report goes to `var/pentest/reports/<run>/`. On exit, `bin/pentest` adds `target.log`, the logs of `php` and `worker`, and `deliverables/`, the recon, analysis, exploitation queues, and `error.log` of Shannon from `~/.shannon/workspaces/<run>/.shannon/deliverables/`. The queues hold the candidates that no exploit confirmed. Then it removes the stack. `c="<arguments>"` goes to `shannon start`, for example `c=--validate-auth`. Needs `npm run build`, not `npm run dev`, and once `npx @keygraph/shannon@3.5.0 setup` with an API key. Not a gate. |
 | `make check` | `cs`, `stan`, `lint`, `test`, `front`, `ui`, `e2e`, then `make act` when no green `make act` has seen the current content of `ACT_INPUTS`. A green `make act` records the hash of that content in `.git/act-verified/`, shared by every worktree. With `CI` or `ACT` set, `make check` never runs act. |
 
-For verbose PHPUnit output, use `--debug`. Never use `-v` or `--verbose`. Example: `docker compose exec php bin/phpunit --debug --filter StartReviewTest`.
+For verbose PHPUnit output, use `--debug`. Never use `-v` or `--verbose`. Example: `docker compose exec php bin/phpunit --debug --filter StartReviewTest`. In a new checkout, run `npm run build:e2e` first: the `test` environment reads `public/build-e2e`, and only `make test` builds it.
 
 ## URLs and environment variables
 
@@ -204,9 +204,9 @@ The host ports 8000 and 5432 are the defaults of `HTTP_PORT` and `DATABASE_PUBLI
 | `ACT_HTTP_PORT`, `ACT_DATABASE_PUBLISHED_PORT`, `ACT_UI_PORT` | `.env.make.local`, read by `bin/act-run` | Override `HTTP_PORT`, `DATABASE_PUBLISHED_PORT`, and `UI_PORT` of the `make act` job. Defaults 8290, 5490, and 4290 in `.github/act.env`, which act reads in place of `.env`. |
 | `COMPOSER_CACHE_DIR` | `.github/workflows/qa.yml`, passed through by the compose `php` service | `/app/var/composer-cache` in the workflow, so that its cache step saves what the entrypoint downloads. Unset elsewhere. |
 | `MIGRATE_DB`, `MIGRATE_DB_AND_CONTINUE` | `compose.yaml`, the `php` service: `latest` and `1`. The `worker` service sets neither. | The entrypoint migrates to the version `MIGRATE_DB`, in dev also `app_test` and `app_e2e`, then exits 0 unless `MIGRATE_DB_AND_CONTINUE` is set (D74). [Dockerised deployment](../deployment/dockerised.md#release) uses it as the release step. |
-| `LOCAL_REPOSITORIES_HOST_DIR` | Host shell | Host directory that compose mounts read-only at `/repositories`. Default `./var/local-repositories`. |
+| `LOCAL_REPOSITORIES_HOST_DIR` | Host shell, or `.env.make.local` with `export` | Host directory that compose mounts read-only at `/repositories`. Default `./var/local-repositories`. |
 | `APP_LOCAL_REPOSITORIES_DIR` | `.env` files | Empty in `.env`, which means that local repositories are off. `/repositories` in `.env.dev`, `var/test/local-repositories` in `.env.test` and `.env.e2e`. It is an instance feature: every tenant of the instance may connect the repositories under it. |
-| `APP_LOCAL_SIGN_IN` | Host shell, passed through compose | Login of the one local user. Honoured only when `APP_ENV=dev`. |
+| `APP_LOCAL_SIGN_IN` | Host shell, or `.env.make.local` with `export`, passed through compose | Login of the one local user. Honoured only when `APP_ENV=dev`. |
 | `APP_TENANT_DATA_DIR` | `.env` files | Root of the tenant files, for example the clones: the `<data>/tenants` directory of docs/specs. `/srv/tenants` in `.env.dev`, on the `tenant_data` volume. `var/test/tenants` in `.env.test` and `.env.e2e`. |
 | `DEFAULT_URI` | `.env` | Base of the Mercure topics, from M24 on. Not the base of the links in `/api/v1/me`, which come from the request. |
 | `APP_PUBLIC_HOST` | `.env` | Host that the MCP transport accepts, from M15 on |
@@ -230,6 +230,23 @@ A local run with local repositories and local sign-in needs no GitHub App:
 export LOCAL_REPOSITORIES_HOST_DIR="$HOME/dev" APP_LOCAL_SIGN_IN=jan
 make up
 ```
+
+A worktree stack has these lines in its `.env.make.local`. Make expands `$(HOME)`, not `$HOME`.
+
+```make
+export HTTP_PORT=8101
+export DATABASE_PUBLISHED_PORT=5501
+export UI_PORT=4101
+export JOURNEY_PORT=4111
+export APP_LOCAL_SIGN_IN=jan
+export LOCAL_REPOSITORIES_HOST_DIR=$(HOME)/dev
+```
+
+`LOCAL_REPOSITORIES_HOST_DIR` is the directory that holds the main checkout, because `APP_DEV_REPOSITORY` of `.env.dev` is the directory name of the main checkout. Then:
+
+1. `npm ci --no-audit --no-fund`, without `--ignore-scripts`: its `postinstall` also installs `symbols/`, which the front-end build needs.
+2. `make up`
+3. `make fixtures`
 
 ## Code conventions
 
