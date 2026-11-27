@@ -1,6 +1,6 @@
 ; Rust. A capture named after a SymbolKind value marks the declaration, @name its name. In an impl block, @parent is
 ; the implementing type and @as the trait. When several patterns capture one name, the first pattern wins, so an
-; implementing type without reference and type arguments wins over the type as written.
+; implementing type without reference, type arguments, and `self::` wins over the type as written.
 
 [
   (struct_item
@@ -43,13 +43,29 @@
   !trait
   type: [
     (type_identifier) @parent
+    (scoped_type_identifier
+      path: (self)
+      name: (type_identifier) @parent)
     (generic_type
-      type: (type_identifier) @parent)
+      type: [
+        (type_identifier) @parent
+        (scoped_type_identifier
+          path: (self)
+          name: (type_identifier) @parent)
+      ])
     (reference_type
       type: [
         (type_identifier) @parent
+        (scoped_type_identifier
+          path: (self)
+          name: (type_identifier) @parent)
         (generic_type
-          type: (type_identifier) @parent)
+          type: [
+            (type_identifier) @parent
+            (scoped_type_identifier
+              path: (self)
+              name: (type_identifier) @parent)
+          ])
       ])
   ]
   body: (declaration_list
@@ -66,13 +82,29 @@
   trait: (_) @as
   type: [
     (type_identifier) @parent
+    (scoped_type_identifier
+      path: (self)
+      name: (type_identifier) @parent)
     (generic_type
-      type: (type_identifier) @parent)
+      type: [
+        (type_identifier) @parent
+        (scoped_type_identifier
+          path: (self)
+          name: (type_identifier) @parent)
+      ])
     (reference_type
       type: [
         (type_identifier) @parent
+        (scoped_type_identifier
+          path: (self)
+          name: (type_identifier) @parent)
         (generic_type
-          type: (type_identifier) @parent)
+          type: [
+            (type_identifier) @parent
+            (scoped_type_identifier
+              path: (self)
+              name: (type_identifier) @parent)
+          ])
       ])
   ]
   body: (declaration_list

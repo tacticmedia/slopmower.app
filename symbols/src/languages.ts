@@ -17,8 +17,12 @@ export type LanguageRow = {
     attributes: readonly string[];
     /** Node types whose descendants are no symbols: function bodies and anonymous classes. */
     opaque: readonly string[];
+    /** Node types of children of an opaque node whose declarations are symbols, such as TypeScript constructor parameters. */
+    transparent: readonly string[];
     /** A preceding comment that matches starts the range. Null when the language has no doc comment before it. */
     docComment: RegExp | null;
+    /** A comment line that joins a `docComment` line above it, such as the `--` lines of a Lua LDoc block. */
+    docCommentContinuation: RegExp | null;
     /** A blank line before the declaration ends the doc comment. */
     docCommentAdjacent: boolean;
 };
@@ -57,18 +61,25 @@ const JAVASCRIPT: Omit<LanguageRow, 'grammar'> = {
     wrappers: ['export_statement'],
     attributes: [],
     opaque: JAVASCRIPT_OPAQUE,
+    transparent: [],
     docComment: JSDOC,
+    docCommentContinuation: null,
     docCommentAdjacent: false,
 };
 
-/** A top-level namespace is an expression statement. Method decorators are siblings of the method. */
+/**
+ * A top-level namespace is an expression statement. Method decorators are siblings of the method. A constructor parameter
+ * with a modifier is a property of the class.
+ */
 const TYPESCRIPT: Omit<LanguageRow, 'grammar'> = {
     query: 'typescript',
     separator: '.',
     wrappers: ['export_statement', 'ambient_declaration', 'expression_statement'],
     attributes: ['decorator'],
     opaque: JAVASCRIPT_OPAQUE,
+    transparent: ['formal_parameters'],
     docComment: JSDOC,
+    docCommentContinuation: null,
     docCommentAdjacent: false,
 };
 
@@ -80,7 +91,9 @@ const PYTHON: LanguageRow = {
     wrappers: ['decorated_definition'],
     attributes: [],
     opaque: ['function_definition'],
+    transparent: [],
     docComment: null,
+    docCommentContinuation: null,
     docCommentAdjacent: false,
 };
 
@@ -92,7 +105,9 @@ const GO: LanguageRow = {
     wrappers: [],
     attributes: [],
     opaque: ['function_declaration', 'method_declaration', 'func_literal', 'field_declaration'],
+    transparent: [],
     docComment: /^\/[/*]/,
+    docCommentContinuation: null,
     docCommentAdjacent: true,
 };
 
@@ -105,7 +120,9 @@ const RUST: LanguageRow = {
     wrappers: [],
     attributes: ['attribute_item'],
     opaque: ['block'],
+    transparent: [],
     docComment: /^(\/\/\/(?!\/)|\/\*\*(?![*/]))/,
+    docCommentContinuation: null,
     docCommentAdjacent: false,
 };
 
@@ -117,7 +134,9 @@ const JAVA: LanguageRow = {
     wrappers: [],
     attributes: [],
     opaque: ['block', 'constructor_body', 'object_creation_expression', 'enum_constant'],
+    transparent: [],
     docComment: JSDOC,
+    docCommentContinuation: null,
     docCommentAdjacent: false,
 };
 
@@ -129,7 +148,9 @@ const CSHARP: LanguageRow = {
     wrappers: [],
     attributes: [],
     opaque: [],
+    transparent: [],
     docComment: /^\/\/\/(?!\/)/,
+    docCommentContinuation: null,
     docCommentAdjacent: true,
 };
 
@@ -142,7 +163,9 @@ const RUBY: LanguageRow = {
     wrappers: ['argument_list', 'call'],
     attributes: [],
     opaque: ['method', 'singleton_method', 'block', 'do_block', 'lambda'],
+    transparent: [],
     docComment: /^#(?!!)/,
+    docCommentContinuation: null,
     docCommentAdjacent: true,
 };
 
@@ -153,7 +176,9 @@ const BASH: LanguageRow = {
     wrappers: [],
     attributes: [],
     opaque: ['function_definition'],
+    transparent: [],
     docComment: /^#(?!!)/,
+    docCommentContinuation: null,
     docCommentAdjacent: true,
 };
 
@@ -165,7 +190,9 @@ const SCALA: LanguageRow = {
     wrappers: [],
     attributes: [],
     opaque: ['function_definition', 'val_definition', 'var_definition', 'given_definition', 'block', 'lambda_expression', 'instance_expression'],
+    transparent: [],
     docComment: JSDOC,
+    docCommentContinuation: null,
     docCommentAdjacent: false,
 };
 
@@ -177,11 +204,13 @@ const ZIG: LanguageRow = {
     wrappers: [],
     attributes: [],
     opaque: ['block'],
+    transparent: [],
     docComment: /^\/\/\/(?!\/)/,
+    docCommentContinuation: null,
     docCommentAdjacent: true,
 };
 
-/** `----`, a separator line, is no doc comment. */
+/** An LDoc block is a `---` line and the `--` lines below it. `----`, a separator line, is no doc comment. */
 const LUA: LanguageRow = {
     grammar: '@tree-sitter-grammars/tree-sitter-lua/tree-sitter-lua.wasm',
     query: 'lua',
@@ -189,7 +218,9 @@ const LUA: LanguageRow = {
     wrappers: [],
     attributes: [],
     opaque: ['function_declaration', 'function_definition'],
+    transparent: [],
     docComment: /^---(?!-)/,
+    docCommentContinuation: /^--(?!-)/,
     docCommentAdjacent: true,
 };
 
@@ -204,7 +235,9 @@ const PHP: LanguageRow = {
     wrappers: [],
     attributes: [],
     opaque: ['compound_statement', 'anonymous_class'],
+    transparent: [],
     docComment: JSDOC,
+    docCommentContinuation: null,
     docCommentAdjacent: false,
 };
 

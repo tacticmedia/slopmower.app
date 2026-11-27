@@ -138,8 +138,8 @@ function outermost(row: LanguageRow, node: Node): Node {
  * @returns Null at the top level, undefined inside an opaque node
  */
 function enclosingContainer(row: LanguageRow, outer: Node, containers: ReadonlyMap<number, ExtractedSymbol>): ExtractedSymbol | null | undefined {
-    for (let node = outer.parent; null !== node; node = node.parent) {
-        if (row.opaque.includes(node.type)) {
+    for (let child = outer, node = outer.parent; null !== node; child = node, node = node.parent) {
+        if (row.opaque.includes(node.type) && !row.transparent.includes(child.type)) {
             return undefined;
         }
 
@@ -158,18 +158,30 @@ function joined(row: LanguageRow, parentFqn: string | null, name: string): strin
 }
 
 /**
- * D7: the range starts at the doc comment. A node that ends at column 0 ends on the line before. A member of a
- * trait impl is `<parent as trait>::name`.
+ * D7: the range starts at the doc comment, or at an attribute above it. The declaration starts at its first attribute.
+ * A node that ends at column 0 ends on the line before. A member of a trait impl is `<parent as trait>::name`.
  */
 function toSymbol(row: LanguageRow, { kind, name, outer, as }: Declaration, parentFqn: string | null): ExtractedSymbol {
     let first = outer;
+    let doc: Node | null = null;
+    let below = outer;
 
-    while (null !== first.previousNamedSibling && row.attributes.includes(first.previousNamedSibling.type)) {
-        first = first.previousNamedSibling;
+    for (let above = previousNamed(outer); null !== above; above = above.previousNamedSibling) {
+        if (row.attributes.includes(above.type)) {
+            first = above;
+        } else if (isDocCommentLine(row, above, below, null !== doc)) {
+            if (true === row.docComment?.test(above.text)) {
+                doc = above;
+            }
+        } else {
+            break;
+        }
+
+        below = above;
     }
 
     const declarationStartLine = first.startPosition.row + 1;
-    const docStartLine = docCommentStartLine(row, first);
+    const docStartLine = null === doc ? null : doc.startPosition.row + 1;
     const { row: endRow, column: endColumn } = outer.endPosition;
 
     return {
@@ -177,7 +189,7 @@ function toSymbol(row: LanguageRow, { kind, name, outer, as }: Declaration, pare
         fqn: joined(row, null === as || null === parentFqn ? parentFqn : `<${parentFqn} as ${as}>`, `${name}${SUFFIXES[kind] ?? ''}`),
         name,
         parentFqn,
-        startLine: docStartLine ?? declarationStartLine,
+        startLine: Math.min(docStartLine ?? declarationStartLine, declarationStartLine),
         endLine: 0 === endColumn && endRow > outer.startPosition.row ? endRow : endRow + 1,
         declarationStartLine,
         docStartLine,
@@ -185,26 +197,21 @@ function toSymbol(row: LanguageRow, { kind, name, outer, as }: Declaration, pare
 }
 
 /**
- * The comment right before the declaration, and the comments that precede it line by line.
+ * A comment of the doc comment run: it starts its line, and a blank line to the node below ends the run after the
+ * first doc comment line, or in a row with `docCommentAdjacent`.
  */
-function docCommentStartLine({ docComment, docCommentAdjacent }: LanguageRow, first: Node): number | null {
-    if (null === docComment) {
-        return null;
-    }
+function isDocCommentLine({ docComment, docCommentContinuation, docCommentAdjacent }: LanguageRow, comment: Node, below: Node, inDocComment: boolean): boolean {
+    const matches = true === docComment?.test(comment.text) || true === docCommentContinuation?.test(comment.text);
+    const blankLineBelow = comment.endPosition.row + 1 < below.startPosition.row;
 
-    let doc: Node | null = null;
+    return matches && startsItsLine(comment) && !((inDocComment || docCommentAdjacent) && blankLineBelow);
+}
 
-    for (let sibling = previousNamed(first); null !== sibling && docComment.test(sibling.text); sibling = sibling.previousNamedSibling) {
-        const below = doc ?? first;
+/** A comment after code on its line, as in `x = 1 // note`, is no doc comment. */
+function startsItsLine(comment: Node): boolean {
+    const before = comment.previousNamedSibling;
 
-        if ((null !== doc || docCommentAdjacent) && sibling.endPosition.row + 1 < below.startPosition.row) {
-            break;
-        }
-
-        doc = sibling;
-    }
-
-    return null === doc ? null : doc.startPosition.row + 1;
+    return null === before || before.endPosition.row < comment.startPosition.row || 0 === before.endPosition.column;
 }
 
 /**

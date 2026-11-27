@@ -35,6 +35,38 @@ final class TwigSymbolExtractorTest extends KernelTestCase
         ], $table->symbols), 'The range of body starts at the first {## of the comments before it.');
     }
 
+    #[TestDox('A component and the blocks inside it give no rows')]
+    public function testBlocksInsideAComponentAreSkipped(): void
+    {
+        $source = "{% block outer %}\n{% component 'Alert' %}\n{% block content %}x{% endblock %}\n{% endcomponent %}\n{% endblock %}\n";
+
+        self::assertSame([['outer', 1, 5, 1]], self::blocks($source));
+    }
+
+    #[TestDox('A {% line %} tag does not move the lines of the symbols after it')]
+    public function testLineTagKeepsTheLinesOfTheFile(): void
+    {
+        $source = "{% line 40 %}\n{## Doc. #}\n{% block body %}\nx\n{% endblock %}\n";
+
+        self::assertSame([['body', 2, 5, 3]], self::blocks($source));
+    }
+
+    #[TestDox('A CRLF, a CR, and an LF each end a line')]
+    public function testEachLineBreakEndsALine(): void
+    {
+        $source = "{% block a %}\r\n{% endblock %}\r{% block b %}\n\n{% endblock %}\n";
+
+        self::assertSame([['a', 1, 2, 1], ['b', 3, 5, 3]], self::blocks($source));
+    }
+
+    /**
+     * @return list<array{string, int, int, int}> The FQN, the range, and the declaration start line
+     */
+    private static function blocks(string $source): array
+    {
+        return array_map(static fn (ExtractedSymbol $symbol): array => [$symbol->fqn, $symbol->range->startLine, $symbol->range->endLine, $symbol->declarationStartLine], new TwigSymbolExtractor()->extract('twig', $source)->symbols);
+    }
+
     #[TestDox('An unclosed {%, an endblock without a block, and a mismatched endblock name give a parse error')]
     #[DataProvider('brokenTemplates')]
     public function testBrokenTemplateGivesAParseError(string $source): void

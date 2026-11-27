@@ -302,6 +302,78 @@ describe('ExtractTest', () => {
         expect(rows(extract(language('typescript'), decorated))[1]).toEqual(['method', 'Invoice.clear()', 'clear', 'Invoice', 2, 5, 3, 2]);
     });
 
+    it('An attribute above the doc comment starts the range and the declaration', () => {
+        expect(rows(extract(language('rust'), '#[inline]\n/// Doc.\nfn f() {}\n'))).toEqual([['function', 'f()', 'f', null, 1, 3, 1, 2]]);
+    });
+
+    it('A comment after code on its line is no doc comment', () => {
+        expect(rows(extract(language('go'), 'package p\n\nvar x = 1 // trailing\nfunc F() {}\n'))).toEqual([['function', 'F()', 'F', null, 4, 4, 4, null]]);
+        expect(rows(extract(language('rust'), 'const X: i32 = 1; /// trailing\nfn f() {}\n'))[1]).toEqual(['function', 'f()', 'f', null, 2, 2, 2, null]);
+    });
+
+    it('A Lua --- line and the -- lines below it are one doc comment, and -- lines alone are none', () => {
+        expect(rows(extract(language('lua'), '--- Sums.\n-- More text.\nfunction f(x) end\n\n-- plain\nfunction g() end\n'))).toEqual([
+            ['function', 'f()', 'f', null, 1, 3, 3, 1],
+            ['function', 'g()', 'g', null, 6, 6, 6, null],
+        ]);
+    });
+
+    it('A TypeScript constructor parameter with a modifier is a property of the class', () => {
+        const source = 'class A {\n    constructor(private x: number, readonly y: string, z: number) {\n        const local = 1;\n    }\n}\n';
+
+        expect(rows(extract(language('typescript'), source))).toEqual([
+            ['class', 'A', 'A', null, 1, 5, 1, null],
+            ['method', 'A.constructor()', 'constructor', 'A', 2, 4, 2, null],
+            ['property', 'A.x', 'x', 'A', 2, 2, 2, null],
+            ['property', 'A.y', 'y', 'A', 2, 2, 2, null],
+        ]);
+    });
+
+    it('A const in a block, a loop, or a switch is no symbol, and one in a namespace is', () => {
+        const blocks = 'if (x) { const L = 5; const f = () => 1; }\nfor (const i = 0; ;) {}\nswitch (x) { case 1: const S = 1; }\n{ const B = 1; }\nconst T = 1;\n';
+
+        expect(rows(extract(language('javascript'), blocks))).toEqual([['constant', 'T', 'T', null, 5, 5, 5, null]]);
+        expect(rows(extract(language('typescript'), 'if (x) { const L = 5; }\nnamespace N { const X = 1; }\n'))).toEqual([
+            ['module', 'N', 'N', null, 2, 2, 2, null],
+            ['constant', 'N.X', 'X', 'N', 2, 2, 2, null],
+        ]);
+    });
+
+    it('A Python def in an if or try of a class body is a method of the class', () => {
+        const source = 'class A:\n    if True:\n        def f(self): pass\n    else:\n        def h(self): pass\n    try:\n        def g(self): pass\n    except E:\n        def k(self): pass\n';
+
+        expect(rows(extract(language('python'), source))).toEqual([
+            ['class', 'A', 'A', null, 1, 9, 1, null],
+            ['method', 'A.f()', 'f', 'A', 3, 3, 3, null],
+            ['method', 'A.h()', 'h', 'A', 5, 5, 5, null],
+            ['method', 'A.g()', 'g', 'A', 7, 7, 7, null],
+            ['method', 'A.k()', 'k', 'A', 9, 9, 9, null],
+        ]);
+    });
+
+    it('A Rust impl self::S, also with type arguments or a reference, groups with the struct S, and impl crate::S keeps its path', () => {
+        const source = [
+            'struct S;',
+            'impl self::S { fn m() {} }',
+            'impl crate::S { fn n() {} }',
+            'mod a { struct T; impl self::T { fn p() {} } }',
+            'impl<T> self::S<T> { fn g() {} }',
+            'impl From<u8> for &self::S<u8> { fn from() {} }',
+            '',
+        ].join('\n');
+
+        expect(rows(extract(language('rust'), source))).toEqual([
+            ['struct', 'S', 'S', null, 1, 1, 1, null],
+            ['method', 'S::m()', 'm', 'S', 2, 2, 2, null],
+            ['method', 'crate::S::n()', 'n', 'crate::S', 3, 3, 3, null],
+            ['module', 'a', 'a', null, 4, 4, 4, null],
+            ['struct', 'a::T', 'T', 'a', 4, 4, 4, null],
+            ['method', 'a::T::p()', 'p', 'a::T', 4, 4, 4, null],
+            ['method', 'S::g()', 'g', 'S', 5, 5, 5, null],
+            ['method', '<S as From<u8>>::from()', 'from', 'S', 6, 6, 6, null],
+        ]);
+    });
+
     it('Overload signatures join the range of the implementation', () => {
         const source = [
             '/** Parses. */',

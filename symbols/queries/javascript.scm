@@ -19,13 +19,31 @@
     name: (identifier) @name)
 ] @function
 
-(lexical_declaration
-  kind: "const"
-  (variable_declarator
-    name: (identifier) @name
-    value: [(arrow_function) (function_expression) (generator_function)])) @function
+; A `const` in a block, a loop, or a `switch` is local.
+[
+  (program
+    (lexical_declaration
+      kind: "const"
+      (variable_declarator
+        name: (identifier) @name
+        value: [(arrow_function) (function_expression) (generator_function)])) @function)
+  (export_statement
+    (lexical_declaration
+      kind: "const"
+      (variable_declarator
+        name: (identifier) @name
+        value: [(arrow_function) (function_expression) (generator_function)])) @function)
+]
 
-(lexical_declaration
-  kind: "const"
-  (variable_declarator
-    name: (identifier) @name)) @constant
+[
+  (program
+    (lexical_declaration
+      kind: "const"
+      (variable_declarator
+        name: (identifier) @name)) @constant)
+  (export_statement
+    (lexical_declaration
+      kind: "const"
+      (variable_declarator
+        name: (identifier) @name)) @constant)
+]

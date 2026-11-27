@@ -17,6 +17,9 @@ use Twig\TokenStream;
  */
 final class TwigSymbolExtractor implements SymbolExtractor
 {
+    /** Tags whose blocks fill the blocks of another template */
+    private const array SCOPES = ['embed', 'component'];
+
     /** The comments and the whitespace at the end of the text */
     private const string COMMENT_RUN = '/(?:\{#(?:(?!#\}).)*+#\}\s*+)++$/sD';
 
@@ -37,18 +40,37 @@ final class TwigSymbolExtractor implements SymbolExtractor
     public function extract(string $language, string $source): SymbolTable
     {
         try {
-            return new SymbolTable($language, false, self::symbols($this->twig->tokenize(new Source($source, '')), $source));
+            return new SymbolTable($language, false, self::symbols($this->twig->tokenize(new Source($source, '')), $source, self::lineBreaks($source)));
         } catch (SyntaxError) {
             return new SymbolTable($language, true, []);
         }
     }
 
     /**
+     * @return list<int> The offset of each `\r\n`, `\r`, and `\n`
+     */
+    private static function lineBreaks(string $source): array
+    {
+        $lineBreaks = [];
+        $offset = strcspn($source, "\r\n");
+
+        while ($offset < \strlen($source)) {
+            $lineBreaks[] = $offset;
+            $offset += "\r\n" === substr($source, $offset, 2) ? 2 : 1;
+            $offset += strcspn($source, "\r\n", $offset);
+        }
+
+        return $lineBreaks;
+    }
+
+    /**
+     * @param list<int> $lineBreaks The offset of each line break in the source
+     *
      * @return list<ExtractedSymbol>
      *
      * @throws SyntaxError A tag without its pair, or a tag that the end of the file cuts off
      */
-    private static function symbols(TokenStream $stream, string $source): array
+    private static function symbols(TokenStream $stream, string $source, array $lineBreaks): array
     {
         /** @var list<array{string, string, Token}> $open The tag, the name, and the `{%` of each open tag */
         $open = [];
@@ -71,17 +93,17 @@ final class TwigSymbolExtractor implements SymbolExtractor
             $end = self::tagEnd($stream);
 
             if ($isShortBlock) {
-                $symbols[] = self::symbol('block', (string) $name, $start, $end, $open, $source);
-            } elseif ('block' === $tag || 'macro' === $tag || 'embed' === $tag) {
+                $symbols[] = self::symbol('block', (string) $name, $start, $end, $open, $source, $lineBreaks);
+            } elseif (\in_array($tag, ['block', 'macro', 'embed', 'component'], true)) {
                 $open[] = [$tag, (string) $name, $start];
-            } elseif ('endblock' === $tag || 'endmacro' === $tag || 'endembed' === $tag) {
+            } elseif (\in_array($tag, ['endblock', 'endmacro', 'endembed', 'endcomponent'], true)) {
                 [$openTag, $openName, $openStart] = array_pop($open) ?? throw new SyntaxError("No opening tag for {$tag}.");
 
                 if ("end{$openTag}" !== $tag || ($name ?? $openName) !== $openName) {
                     throw new SyntaxError("The {$tag} does not close the {$openTag} {$openName}.");
                 }
 
-                $symbols[] = self::symbol($openTag, $openName, $openStart, $end, $open, $source);
+                $symbols[] = self::symbol($openTag, $openName, $openStart, $end, $open, $source, $lineBreaks);
             }
         }
 
@@ -107,27 +129,55 @@ final class TwigSymbolExtractor implements SymbolExtractor
     }
 
     /**
-     * Null for an embed, a block inside an embed, and a row that {@see ExtractedSymbol::storable()} refuses.
+     * Null for an embed or a component, a block inside one, and a row that {@see ExtractedSymbol::storable()} refuses.
      *
      * @param list<array{string, string, Token}> $enclosing
+     * @param list<int>                          $lineBreaks
      */
-    private static function symbol(string $tag, string $name, Token $start, Token $end, array $enclosing, string $source): ?ExtractedSymbol
+    private static function symbol(string $tag, string $name, Token $start, Token $end, array $enclosing, string $source, array $lineBreaks): ?ExtractedSymbol
     {
-        if ('embed' === $tag || ('block' === $tag && \in_array('embed', array_column($enclosing, 0), true))) {
+        if (\in_array($tag, self::SCOPES, true) || ('block' === $tag && [] !== array_intersect(self::SCOPES, array_column($enclosing, 0)))) {
             return null;
         }
 
         [$kind, $fqn] = 'block' === $tag ? [SymbolKind::Block, $name] : [SymbolKind::Function, "{$name}()"];
-        $docStartLine = self::docStartLine($start, $source);
+        $declarationStartLine = self::line($lineBreaks, $start->getOffset() ?? 0);
+        $docStartLine = self::docStartLine($start, $source, $lineBreaks);
 
-        return ExtractedSymbol::storable($kind, $fqn, $name, null, $docStartLine ?? $start->getLine(), $end->getLine(), $start->getLine(), $docStartLine);
+        return ExtractedSymbol::storable($kind, $fqn, $name, null, $docStartLine ?? $declarationStartLine, self::line($lineBreaks, $end->getOffset() ?? 0), $declarationStartLine, $docStartLine);
+    }
+
+    /**
+     * A binary search for the number of line breaks before the offset. {@see Token::getLine()} counts from the last
+     * `{% line %}` tag.
+     *
+     * @param list<int> $lineBreaks
+     */
+    private static function line(array $lineBreaks, int $offset): int
+    {
+        $low = 0;
+        $high = \count($lineBreaks);
+
+        while ($low < $high) {
+            $middle = intdiv($low + $high, 2);
+
+            if ($lineBreaks[$middle] < $offset) {
+                $low = $middle + 1;
+            } else {
+                $high = $middle;
+            }
+        }
+
+        return $low + 1;
     }
 
     /**
      * The lexer gives `{%` the text of the `{## #}` comments since the token before. Plain comments and whitespace may
      * stand between them.
+     *
+     * @param list<int> $lineBreaks
      */
-    private static function docStartLine(Token $start, string $source): ?int
+    private static function docStartLine(Token $start, string $source, array $lineBreaks): ?int
     {
         if (null === $start->getDocumentation()) {
             return null;
@@ -143,9 +193,7 @@ final class TwigSymbolExtractor implements SymbolExtractor
 
         foreach ($comments[0] as [$comment, $offset]) {
             if (str_starts_with($comment, '{##') && !str_starts_with($comment, '{##}')) {
-                $linesBetween = substr_count(str_replace(["\r\n", "\r"], "\n", substr($before, $run[0][1] + $offset)), "\n");
-
-                return $start->getLine() - $linesBetween;
+                return self::line($lineBreaks, $run[0][1] + $offset);
             }
         }
 
