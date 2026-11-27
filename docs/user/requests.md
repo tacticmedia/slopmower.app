@@ -13,7 +13,7 @@ Open **Requests** to see the requests of the review. Each row shows the status i
 - Type a path prefix and click **Filter** to show only the requests on files below it.
 - Click the group of a request to show only the requests of that group. **Group:** with its label shows the filter; click it to remove the filter.
 
-The address of the page keeps the filters, so a reload or a bookmark shows the same list. When no request matches, **Clear the filters** shows the open requests again. A review without any request says **No requests yet.**
+The address of the page keeps the filters, so a reload or a bookmark shows the same list. This browser also remembers the filters of each review, so **Requests of this review** and the **Requests** tab show them again. When no request matches, **Clear the filters** shows the open requests again. A review without any request says **No requests yet.**
 
 ## Statuses
 

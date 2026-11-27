@@ -5,6 +5,7 @@ import { REQUEST_STATUSES, type RequestStatus, type Ulid } from '../../api/types
 import type { DraftList, RequestPage } from '../../api/types/lists';
 import type { Request as ReviewRequest } from '../../api/types/request';
 import type { RequestCommandResult } from '../../api/types/request-command-result';
+import { rememberListFilters } from '../../layout/listFilters';
 import { removeSessionDraft } from '../../layout/useSessionDraft';
 import { rememberEvents } from '../../live/eventPositions';
 import type { RequestCommandIntent, RequestIntent } from '../../requests/requestIntent';
@@ -71,6 +72,7 @@ export type RequestListData = RequestPage & {
 };
 
 export async function requestListLoader({ request, params }: LoaderFunctionArgs): Promise<RequestListData> {
+    rememberListFilters(request, `/reviews/${encodedRouteParam(params, 'reviewId')}/requests`);
     const { closed, status, waitingForYou, path, outdated, suggestions, group, sort } = requestFilters(new URL(request.url).searchParams);
     const awaiting = closed ? 'none' : waitingForYou ? 'user' : 'user,agent';
     const query = new URLSearchParams({ awaiting, sort, limit: String(REQUEST_PAGE_LIMIT) });

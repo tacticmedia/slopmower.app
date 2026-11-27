@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last change: 4 November 2026
+Last change: 27 November 2026
 
 This policy tells you which personal data the hosted Slopmower service keeps, why, and for how long. It also tells you your rights. "We" means Tactic Media Pty Ltd, the operator of Slopmower.
 
@@ -65,10 +65,11 @@ Slopmower sets only the cookies that the service needs. It has no analytics, no 
 | `slopmower.treeCollapsed` | Local storage | Remembers that you collapsed the file tree | Until you clear the site data in your browser |
 | `slopmower.wrap` | Local storage | Remembers that you wrap long lines | Until you clear the site data in your browser |
 | `slopmower.tree-width` | Local storage | Remembers the width of the file tree | Until you clear the site data in your browser |
+| `slopmower.filters:<page>` | Local storage | Remembers the filters of a list, and puts them into the page address when you open the list again | Until you clear the filters, sign out, or clear the site data in your browser |
 | `sentryReplaySession` | Session storage | Joins the parts of one session recording | Until you close the tab |
 | `slopmower.draft:<field>` | Session storage | Keeps the text of a comment that you did not save, so a reload does not lose it | Until you save or cancel the comment, sign out, or close the tab |
 
-Local storage stays in your browser. Slopmower does not send it to the server.
+Local storage stays in your browser. Slopmower does not send it to the server. The remembered filters go into the page address, as when you set them.
 
 GitHub sets its own cookies when you sign in on github.com, and your browser loads avatars from GitHub. The [GitHub General Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) applies to that data.
 

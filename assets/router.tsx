@@ -3,6 +3,7 @@ import { createBrowserRouter, type LoaderFunctionArgs, redirect, redirectDocumen
 import { apiGet, signOut } from './api/client';
 import type { Me } from './api/types/me';
 import { commentAction } from './comments/commentAction';
+import { forgetListFilters, setListFiltersRouter } from './layout/listFilters';
 import { LoadingPage } from './layout/LoadingPage';
 import { RootLayout } from './layout/RootLayout';
 import { RouteError } from './layout/RouteError';
@@ -148,8 +149,9 @@ export const router = wrapCreateBrowserRouter(createBrowserRouter)([
                 path: 'sign-out',
                 action: async (): Promise<Response> => {
                     await signOut();
-                    // The next person in this tab does not see the text (D109).
+                    // The next person in this tab does not see the text (D109) or the filters (D151).
                     removeSessionDrafts();
+                    forgetListFilters();
 
                     return redirectDocument('/login');
                 },
@@ -157,3 +159,4 @@ export const router = wrapCreateBrowserRouter(createBrowserRouter)([
         ],
     },
 ]);
+setListFiltersRouter(router);

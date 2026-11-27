@@ -60,7 +60,7 @@ To fetch at once, open the repository and click **Refresh**. After a failed firs
 
 The header of the repository page shows the name, the source, and the default branch. For a GitHub repository, it also shows the visibility, the owner, **View on GitHub**, the switch **Check every pull request**, which [Check every pull request](pull-requests.md#check-every-pull-request) describes, and **Code access** with **Change**, which [Change the mode](code-access.md#change-the-mode) describes.
 
-**Reviews** lists the open reviews of the repository. Select **Show closed** to list the closed reviews too.
+**Reviews** lists the open reviews of the repository. Select **Show closed** to list the closed reviews too. This browser remembers **Show closed** for each repository.
 
 While the repository has no open review, the steps of Getting started show next to **Start a review**, and the page has no list of reviews. Click **Show closed reviews** to see the closed reviews.
 

@@ -7,6 +7,7 @@ import type { Issue, IssueComment, IssueCommits, IssueDetail, IssueGraph, IssueS
 import type { NextCursor, ProjectPage } from '../../api/types/lists';
 import type { Project } from '../../api/types/project';
 import type { Repository } from '../../api/types/repository';
+import { rememberListFilters } from '../../layout/listFilters';
 import { removeSessionDraft } from '../../layout/useSessionDraft';
 import { encodedRouteParam } from '../encodedRouteParam';
 import { allRepositories } from '../repositories/RepositoriesRoute';
@@ -186,6 +187,7 @@ async function projectList<Item>({ request, params }: LoaderFunctionArgs, list: 
 }
 
 export async function projectLoader(args: LoaderFunctionArgs): Promise<ProjectData> {
+    rememberListFilters(args.request, `/projects/${encodedRouteParam(args.params, 'projectKey')}`);
     const search = new URL(args.request.url).searchParams;
     const activity = activityFilter(search);
     const filters = { status: statusFilter(search), category: categoryFilter(search), waitingForKind: waitingForFilter(search), sort: 'updated' === sortFilter(search) ? 'updated' : null };
@@ -210,6 +212,7 @@ export async function projectAction({ request }: ActionFunctionArgs): Promise<Ac
 
 /** Without a label it loads the body of every comment of the project. Page the list when a project outgrows that. */
 export async function projectCommentsLoader(args: LoaderFunctionArgs): Promise<ProjectCommentsData> {
+    rememberListFilters(args.request, `/projects/${encodedRouteParam(args.params, 'projectKey')}/comments`);
     const { project, items } = await projectList<IssueComment>(args, 'comments', { label: labelFilter(new URL(args.request.url).searchParams) });
 
     return { project, comments: items };
@@ -227,6 +230,7 @@ export type IssueData = IssueDetail & { commits: IssueCommits | ApiError };
 
 /** I2 with the replaced entries and the text of each section version, for the timeline, and I12. */
 export async function issueLoader({ request, params }: LoaderFunctionArgs): Promise<IssueData> {
+    rememberListFilters(request, `/issues/${encodedRouteParam(params, 'issueKey')}`);
     const issuePath = `/api/v1/issues/${encodedRouteParam(params, 'issueKey')}`;
     const [detail, commits] = await Promise.all([
         apiGet<IssueDetail>(`${issuePath}?history=true`, request.signal),

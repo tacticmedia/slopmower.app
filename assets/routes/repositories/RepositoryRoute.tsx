@@ -8,6 +8,7 @@ import type { CodeAccess } from '../../api/types/common';
 import type { CarryOverInput, CheckEveryPullRequestInput, CodeAccessInput, StartReviewInput } from '../../api/types/inputs';
 import type { CommitLog, ReviewPage, TokenList } from '../../api/types/lists';
 import type { Review } from '../../api/types/review';
+import { rememberListFilters } from '../../layout/listFilters';
 import { OnboardingSteps } from '../../onboarding/OnboardingSteps';
 import { encodedRouteParam } from '../encodedRouteParam';
 import { LatestCommits, type LatestCommitsData } from './LatestCommits';
@@ -29,6 +30,7 @@ export type RepositoryData = {
 
 /** R9 and T1 follow V2, which gives the default branch and the open reviews. */
 export async function repositoryLoader({ request, params }: LoaderFunctionArgs): Promise<RepositoryData> {
+    rememberListFilters(request, `/repositories/${encodedRouteParam(params, 'repositoryId')}`);
     const repositoryPath = `/api/v1/repositories/${encodedRouteParam(params, 'repositoryId')}`;
     const state = SHOW_CLOSED.state === new URL(request.url).searchParams.get('state') ? 'all' : 'open';
     const page = await apiGetAllPages<ReviewPage>(`${repositoryPath}/reviews?state=${state}&limit=100`, request.signal);
