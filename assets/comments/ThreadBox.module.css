@@ -112,7 +112,7 @@
     border-top: var(--borderWidth-thin) solid var(--borderColor-muted);
 }
 
-/* No notice has typed answers. */
+/* No notice has typed text. */
 .unsent:empty {
     display: none;
 }

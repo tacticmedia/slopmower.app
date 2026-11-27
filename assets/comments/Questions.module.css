@@ -58,14 +58,15 @@
     overflow-wrap: anywhere;
 }
 
-/* An answer, or the raw Markdown while the renderer loads. */
+/* An answer, an unsent reply, or the raw Markdown while the renderer loads. */
 .plain {
     margin: 0;
     font-size: var(--text-body-size-medium);
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
-/* The typed answers of a question comment whose form is gone, in the place of its form. */
+/* The typed text of a form that is gone, in the place of the form. */
 .unsent {
     display: flex;
     flex-direction: column;

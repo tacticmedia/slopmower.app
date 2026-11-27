@@ -139,26 +139,26 @@ export function QuestionForm({ questions, label, draftKey, intent, dismiss, hand
     );
 }
 
-type UnsentAnswersProps = {
+type UnsentDraftProps = {
     /** Why the form is gone. */
     title: string;
-    questions: Question[];
-    /** The {@link QuestionForm} draft key of the question comment. */
+    /** The questions of a {@link QuestionForm} draft, or null for the plain text of a comment box. */
+    questions: Question[] | null;
     draftKey: string;
     /** A link to the question comment that replaced it. */
     newer?: ReactNode;
 };
 
-/** The typed answers of a question comment whose form is gone, in the place of its form, until "Discard" (D124). */
-export function UnsentAnswers({ title, questions, draftKey, newer }: UnsentAnswersProps) {
+/** The typed text of a form that is gone, in the place of the form, until "Discard" (D109, D124). */
+export function UnsentDraft({ title, questions, draftKey, newer }: UnsentDraftProps) {
     const [draft, , revert] = useSessionDraft(draftKey);
-    const answered = withDraftAnswers(questions, draft);
+    const typed = typedContent(questions, draft);
     const discard = (): void => {
         removeSessionDraft(draftKey);
         revert();
     };
 
-    if (null === answered) {
+    if (null === typed) {
         return null;
     }
 
@@ -169,13 +169,23 @@ export function UnsentAnswers({ title, questions, draftKey, newer }: UnsentAnswe
             description={
                 <div className={styles.unsent}>
                     {newer}
-                    <QuestionList questions={answered} />
+                    {typed}
                 </div>
             }
             primaryAction={<Banner.PrimaryAction onClick={discard}>Discard</Banner.PrimaryAction>}
-            data-testid="unsent-answers"
+            data-testid="unsent-draft"
         />
     );
+}
+
+/** The questions with their draft answers, or the draft as typed, not rendered. Null without typed text. */
+function typedContent(questions: Question[] | null, draft: string): ReactNode {
+    if (null === questions) {
+        return '' === draft.trim() ? null : <p className={styles.plain}>{draft}</p>;
+    }
+    const answered = withDraftAnswers(questions, draft);
+
+    return null === answered ? null : <QuestionList questions={answered} />;
 }
 
 /** The questions with the answers of the {@link QuestionForm} draft `draft`, or null when it has no answer. */
