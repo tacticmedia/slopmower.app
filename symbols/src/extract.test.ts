@@ -210,15 +210,14 @@ describe('ExtractTest', () => {
         ]);
     });
 
-    it('The Scala fixture with an object, a case class, a trait, enum cases, and a top-level def gives its table', () => {
+    it('The Scala fixture with a companion object, a case class, a trait, enum cases, and a top-level def gives its table', () => {
         expect(fixture('scala', 'InvoiceTotals.scala')).toEqual([
             ['trait', 'Amount', 'Amount', null, 3, 7, 4, 3],
             ['method', 'Amount.cents()', 'cents', 'Amount', 5, 5, 5, null],
             ['property', 'Amount.currency', 'currency', 'Amount', 6, 6, 6, null],
-            ['class', 'InvoiceTotals', 'InvoiceTotals', null, 9, 19, 10, 9],
+            ['class', 'InvoiceTotals', 'InvoiceTotals', null, 9, 25, 10, 9],
             ['property', 'InvoiceTotals.scale', 'scale', 'InvoiceTotals', 12, 12, 12, null],
             ['method', 'InvoiceTotals.total()', 'total', 'InvoiceTotals', 14, 18, 15, 14],
-            ['module', 'InvoiceTotals', 'InvoiceTotals', null, 21, 25, 21, null],
             ['type', 'InvoiceTotals.Lines', 'Lines', 'InvoiceTotals', 22, 22, 22, null],
             ['method', 'InvoiceTotals.empty()', 'empty', 'InvoiceTotals', 24, 24, 24, null],
             ['enum', 'Currency', 'Currency', null, 27, 32, 27, null],
@@ -374,7 +373,7 @@ describe('ExtractTest', () => {
         ]);
     });
 
-    it('Overload signatures join the range of the implementation', () => {
+    it('Overload signatures and implementations next to each other join into one symbol', () => {
         const source = [
             '/** Parses. */',
             'export function parse(text: string): number;',
@@ -387,8 +386,42 @@ describe('ExtractTest', () => {
         ].join('\n');
 
         expect(rows(extract(language('typescript'), source))).toEqual([
-            ['function', 'parse()', 'parse', null, 1, 6, 2, 1],
-            ['function', 'parse()', 'parse', null, 7, 7, 7, null],
+            ['function', 'parse()', 'parse', null, 1, 7, 2, 1],
+        ]);
+    });
+
+    it('Declarations with one FQN next to each other join into one symbol over all of them', () => {
+        const joined: [id: string, source: string, rows: Row[]][] = [
+            ['javascript', 'class A {\n    get x() { return 1; }\n    set x(v) {}\n}\n', [['class', 'A', 'A', null, 1, 4, 1, null], ['method', 'A.x()', 'x', 'A', 2, 3, 2, null]]],
+            ['python', '@overload\ndef f(x: int) -> int: ...\n@overload\ndef f(x: str) -> str: ...\ndef f(x):\n    return x\n', [['function', 'f()', 'f', null, 1, 6, 1, null]]],
+            [
+                'python',
+                'class A:\n    @property\n    def x(self):\n        return 1\n    @x.setter\n    def x(self, v):\n        pass\n    @x.deleter\n    def x(self):\n        pass\n',
+                [['class', 'A', 'A', null, 1, 10, 1, null], ['method', 'A.x()', 'x', 'A', 2, 10, 2, null]],
+            ],
+            ['go', 'package p\n\nfunc init() {}\n\nfunc init() {}\n', [['function', 'init()', 'init', null, 3, 5, 3, null]]],
+            ['java', 'class A {\n    void m() {}\n    void m(int x) {}\n}\n', [['class', 'A', 'A', null, 1, 4, 1, null], ['method', 'A.m()', 'm', 'A', 2, 3, 2, null]]],
+        ];
+
+        for (const [id, source, expected] of joined) {
+            expect(rows(extract(language(id), source)), id).toEqual(expected);
+        }
+    });
+
+    it('A comment between the declarations, or a decorator of the later one, does not stop the join', () => {
+        const source = 'class A {\n    get x() { return 1; }\n    // Sets x.\n    @Input() set x(v) {}\n}\n';
+
+        expect(rows(extract(language('typescript'), source))).toEqual([
+            ['class', 'A', 'A', null, 1, 5, 1, null],
+            ['method', 'A.x()', 'x', 'A', 2, 4, 2, null],
+        ]);
+    });
+
+    it('Declarations with one FQN and other code between them stay apart', () => {
+        expect(rows(extract(language('go'), 'package p\n\nfunc init() {}\n\nfunc F() {}\n\nfunc init() {}\n'))).toEqual([
+            ['function', 'init()', 'init', null, 3, 3, 3, null],
+            ['function', 'F()', 'F', null, 5, 5, 5, null],
+            ['function', 'init()', 'init', null, 7, 7, 7, null],
         ]);
     });
 

@@ -96,7 +96,7 @@ The service has no authentication. With the default `SYMBOLS_HOST`, only process
 ### Deploy a new release
 
 1. Install and restart the service before the web server and the worker. `TreeSitterSymbolExtractor::LANGUAGES` must list only languages that the service knows. The service answers 422 to an unknown language, and the request that needs the symbols answers 500.
-2. A changed grammar or query file does not change the stored symbols. `app:index:rebuild <tenantId> <reviewId> --reparse` deletes the parsed blobs and symbols of the repository of the review, and queues the index job of the review. A review indexed before the release that added its language needs `app:index:rebuild <tenantId> <reviewId>`. See "Index version per language" in the [candidates](../plan/features.md#candidates).
+2. A changed grammar, query file, or extraction rule does not change the stored symbols. `app:index:rebuild <tenantId> <reviewId> --reparse` deletes the parsed blobs and symbols of the repository of the review, and queues the index job of the review. A review indexed before the release that added its language needs `app:index:rebuild <tenantId> <reviewId>`. See "Index version per language" in the [candidates](../plan/features.md#candidates).
 
 ## Mercure hub
 

@@ -33,7 +33,7 @@ final class SymbolController extends AbstractController
      * grammar or query of the symbols service. The ETag holds the `language` of the file, so a change of
      * {@see FileLanguage} needs no increase.
      */
-    private const string ETAG_VERSION = 'v5';
+    private const string ETAG_VERSION = 'v6';
 
     #[Route('/api/v1/reviews/{reviewId}/symbols', name: 'api_review_symbols', methods: ['GET'])]
     public function __invoke(

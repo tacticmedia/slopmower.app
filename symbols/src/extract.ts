@@ -21,8 +21,6 @@ const CONTAINERS: ReadonlySet<string> = new Set(['class', 'interface', 'trait', 
 
 const MEMBERS: ReadonlySet<string> = new Set(['method', 'property', 'class_constant', 'enum_case']);
 
-const CALLABLES: ReadonlySet<string> = new Set(['function', 'method']);
-
 const SUFFIXES: Readonly<Record<string, string>> = { function: '()', method: '()', macro: '!' };
 
 /** Captures that are no kind: the name, the parent inside the enclosing container, and the trait of a Rust trait impl. */
@@ -30,8 +28,6 @@ export const ROLES: ReadonlySet<string> = new Set(['name', 'parent', 'as']);
 
 /** `node` carries the kind capture, `outer` is its outermost wrapper. `parent` and `as` are capture texts. */
 type Declaration = { kind: string; name: string; node: Node; outer: Node; pattern: number; parent: string | null; as: string | null };
-
-type Found = { symbol: ExtractedSymbol; declaration: Declaration };
 
 /**
  * A tree with an error, or a parse over the budget, gives a parse error and no symbols. Symbols are in document order.
@@ -56,7 +52,8 @@ export function extract({ row, parser, query }: LoadedLanguage, source: string, 
 
 function symbols(row: LanguageRow, matches: QueryMatch[]): ExtractedSymbol[] {
     const containers = new Map<number, ExtractedSymbol>();
-    const found: Found[] = [];
+    const byOuterNode = new Map<number, ExtractedSymbol>();
+    const found: ExtractedSymbol[] = [];
 
     for (const declaration of declarations(row, matches)) {
         const container = enclosingContainer(row, declaration.outer, containers);
@@ -73,23 +70,23 @@ function symbols(row: LanguageRow, matches: QueryMatch[]): ExtractedSymbol[] {
         }
 
         const symbol = toSymbol(row, declaration, parentFqn);
-        const previous = found.at(-1);
+        const earlier = adjacentWithFqn(row, declaration.outer, symbol.fqn, byOuterNode);
 
-        if (undefined !== previous && isOverload(previous, symbol, declaration)) {
-            found.pop();
-            symbol.declarationStartLine = previous.symbol.declarationStartLine;
-            symbol.docStartLine = previous.symbol.docStartLine;
-            symbol.startLine = previous.symbol.startLine;
+        if (undefined === earlier) {
+            found.push(symbol);
+        } else {
+            earlier.endLine = symbol.endLine;
         }
 
-        found.push({ symbol, declaration });
+        const kept = earlier ?? symbol;
+        byOuterNode.set(declaration.outer.id, kept);
 
         if (CONTAINERS.has(declaration.kind)) {
-            containers.set(declaration.node.id, symbol);
+            containers.set(declaration.node.id, kept);
         }
     }
 
-    return found.map(({ symbol }) => symbol);
+    return found;
 }
 
 /**
@@ -229,14 +226,17 @@ function previousNamed(node: Node): Node | null {
 }
 
 /**
- * A TypeScript overload signature: a function or method without a body, right before a declaration with its FQN.
+ * The symbol of the declaration right before `outer`, past comments and the attributes of `outer`, if it has `fqn`. A
+ * joined symbol keeps the kind and the start of its first declaration.
  */
-function isOverload(previous: Found, symbol: ExtractedSymbol, declaration: Declaration): boolean {
-    return (
-        previous.symbol.fqn === symbol.fqn &&
-        previous.symbol.kind === symbol.kind &&
-        CALLABLES.has(symbol.kind) &&
-        null === previous.declaration.node.childForFieldName('body') &&
-        previous.declaration.outer.parent?.id === declaration.outer.parent?.id
-    );
+function adjacentWithFqn(row: LanguageRow, outer: Node, fqn: string, byOuterNode: ReadonlyMap<number, ExtractedSymbol>): ExtractedSymbol | undefined {
+    let before = outer.previousNamedSibling;
+
+    while (null !== before && (before.isExtra || row.attributes.includes(before.type))) {
+        before = before.previousNamedSibling;
+    }
+
+    const earlier = null === before ? undefined : byOuterNode.get(before.id);
+
+    return earlier?.fqn === fqn ? earlier : undefined;
 }

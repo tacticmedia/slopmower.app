@@ -84,6 +84,17 @@ final class SymbolAnchorTest extends WebTestCase
 
         TS;
 
+    private const string ACCESSORS_JS_PATH = 'assets/accessors.js';
+
+    /** The getter and the setter of `rate` have the lines 2 and 3. */
+    private const string ACCESSORS_JS = <<<'JS'
+        export class InvoiceTotals {
+            get rate() { return 0; }
+            set rate(percent) {}
+        }
+
+        JS;
+
     private KernelBrowser $client;
 
     private string $reviewId;
@@ -94,7 +105,7 @@ final class SymbolAnchorTest extends WebTestCase
     {
         $this->useTemporaryLocalSources();
         $this->source = $this->newSource();
-        $this->source->commit([self::INVOICE_TOTALS => self::TOTALS, 'src/platform.php' => self::PLATFORM, self::TOTALS_TS_PATH => self::TOTALS_TS]);
+        $this->source->commit([self::INVOICE_TOTALS => self::TOTALS, 'src/platform.php' => self::PLATFORM, self::TOTALS_TS_PATH => self::TOTALS_TS, self::ACCESSORS_JS_PATH => self::ACCESSORS_JS]);
         $this->client = static::createClient();
         self::signIn($this->client);
         $this->reviewId = self::startCodeReview($this->client);
@@ -121,6 +132,14 @@ final class SymbolAnchorTest extends WebTestCase
             ['symbol', ['startLine' => 2, 'endLine' => 7], ['language' => 'typescript', 'kind' => 'method', 'fqn' => self::TOTALS_TS_FQN]],
             [$opened['anchor']['kind'], $opened['anchor']['range'], $opened['anchor']['symbol']],
         );
+    }
+
+    #[TestDox('A getter and a setter next to each other become one symbol anchor over both')]
+    public function testGetterAndSetterBecomeOneSymbolAnchor(): void
+    {
+        $opened = self::openRequest($this->client, $this->reviewId, ['kind' => 'symbol', 'path' => self::ACCESSORS_JS_PATH, 'symbol' => ['fqn' => 'InvoiceTotals.rate()']]);
+
+        self::assertSame(['startLine' => 2, 'endLine' => 3], $opened['anchor']['range']);
     }
 
     #[TestDox('With the symbols service down, Q3 of a TypeScript symbol anchor at a changed blob gives 500 and caches no location')]
