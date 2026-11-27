@@ -53,6 +53,7 @@ final class IssueCommands
     private const int REVIEW_NOTE_MIN_CHARACTERS = 20;
     private const int AGENT_SECTION_MAX_CHARACTERS = 1500;
     private const array AGENT_LIMITED_SECTIONS = [IssueSection::Problem, IssueSection::AcceptanceCriteria, IssueSection::Plan, IssueSection::Result];
+    private const array HAND_OVER_ON_USER_APPROVAL = [IssueStatus::Draft, IssueStatus::Todo, IssueStatus::InProgress];
     private const string YOLO_MODE_OFF = 'YOLO mode must be enabled by the user. Please ask the user to go to Project Settings and tick the YOLO mode checkbox';
 
     public function __construct(
@@ -179,8 +180,8 @@ final class IssueCommands
 
     /**
      * An agent records the review of the plan by another agent, which the server cannot prove. A user approves without
-     * a reviewer and a review note, and hands an issue that waits for its requester to the assignee: from draft to todo,
-     * which needs a problem (D134).
+     * a reviewer and a review note, and hands an issue in draft, todo, or in_progress that waits for its requester to the
+     * assignee: from draft to todo, which needs a problem (D134). In another status, the issue keeps its waitingFor.
      *
      * @throws NotFound|InvalidInput
      */
@@ -201,7 +202,7 @@ final class IssueCommands
             $this->entityManager->persist($approval);
             $issue->approvePlan($approval);
 
-            if ($byUser && WaitingFor::Requester === $issue->getWaitingFor()) {
+            if ($byUser && WaitingFor::Requester === $issue->getWaitingFor() && \in_array($issue->getStatus(), self::HAND_OVER_ON_USER_APPROVAL, true)) {
                 $hasProblem = '' !== trim($issue->getSection(IssueSection::Problem) ?? '');
                 $this->move($issue, $actor, IssueStatus::Draft === $issue->getStatus() && $hasProblem ? IssueStatus::Todo : $issue->getStatus(), WaitingFor::Assignee, null, null, $now);
             }

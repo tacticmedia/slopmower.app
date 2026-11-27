@@ -289,6 +289,7 @@ All cacheable responses send `Vary: Authorization, Cookie`. A 304 has no body an
     - A client with an older `tools/list`, decision D146: the MCP output schemas of `tools/list` have no value limits, and a `tools/call` takes the string form of an integer or boolean input. It relaxes validation, so it is additive. The schema files and REST keep the limits.
     - Acceptance criteria, decision D147: the property `acceptanceCriteria` of `Issue`, and the optional input `acceptanceCriteria` of I6, I7, `create_issue`, and `update_issue`. Not additive: `IssueSection` gets the value `acceptanceCriteria`, which the MCP output schemas accept as an open set (D135). A stored issue has `acceptanceCriteria` null.
     - YOLO mode, decision D148: the property `yoloMode` of `Project`, the optional input `yoloMode` of P3, the tools `yolo_set_approval` and `yolo_release_claim`, the resource `yolo_mode`, and the error `forbidden` from these tools. Additive: new properties, an optional input, new tools, and `forbidden` for a new situation. A stored project has `yoloMode` false.
+    - Plan approval after the result, SM-168: I4 hands an issue that waits for its requester to the assignee only in `draft`, `todo`, and `in_progress`. Not additive: in `in_review` and `approved`, I4 writes no `status_changed` entry, and the issue keeps its `waitingFor`.
 
 ## 9. Contract tests
 

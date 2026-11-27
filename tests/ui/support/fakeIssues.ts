@@ -267,7 +267,7 @@ export class FakeIssues {
                     return refusal('planRevision', 'The plan changed after this revision. Read the plan again, and approve its newest revision.');
                 }
                 const approved = entry('plan_approved', { planRevision });
-                const handOver = 'requester' === issue.waitingFor;
+                const handOver = 'requester' === issue.waitingFor && ['draft', 'todo', 'in_progress'].includes(issue.status);
                 const status: IssueStatus = handOver && 'draft' === issue.status && '' !== (issue.problem ?? '').trim() ? 'todo' : issue.status;
                 const changes: Partial<Issue> = { planApproval: { approvedBy: USER, approvedAt: approved.createdAt, reviewer: null, reviewNote: null }, ...(handOver ? { status, waitingFor: 'assignee' } : {}) };
 

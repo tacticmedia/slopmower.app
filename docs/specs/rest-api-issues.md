@@ -138,7 +138,7 @@ A token call gives the same result as the MCP tool `comment_on_issue`.
   - on `plan`, when the issue has no plan;
   - on `planRevision`, when it is not the newest revision of the plan. The client reads the issue again and approves its `planRevision`.
 
-The approval of a user is valid in every approval mode. An approval of an issue that waits for its requester hands it to the assignee and writes a `status_changed` entry (D134). An issue in `draft` with a `problem` moves to `todo` with it. Another issue keeps its status, and an issue in `draft` without a `problem` stays in `draft`, because `todo` needs one. An issue in `done` or `wont_do` has no own error.
+The approval of a user is valid in every approval mode. An approval of an issue in `draft`, `todo`, or `in_progress` that waits for its requester hands it to the assignee and writes a `status_changed` entry (D134). An issue in `draft` with a `problem` moves to `todo` with it. Another issue keeps its status, and an issue in `draft` without a `problem` stays in `draft`, because `todo` needs one. In `in_review` and `approved`, the approval writes no `status_changed` entry, and the issue keeps its `waitingFor`. An issue in `done` or `wont_do` has no own error.
 
 An agent does not call I4. Its approval is the MCP tool `approve_plan`, which records the review of another agent.
 

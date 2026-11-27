@@ -334,6 +334,23 @@ final class IssueApiTest extends WebTestCase
         self::assertSame('user', $approved[2]['planApproval']['approvedBy']['kind'] ?? null);
     }
 
+    #[TestDox('I4 in in_review and in approved records the approval, keeps the issue with its requester, and writes no status change')]
+    public function testApprovalAfterTheResultKeepsTheWaitingParty(): void
+    {
+        self::storeProject($this->user->getTenantId(), 'SM');
+        $planRevision = $this->plannedIssue('in_progress');
+        $this->agent('update_issue', ['issue' => 'SM-1', 'result' => 'Branch sm-1 with a1b2c3d.']);
+        $this->agent('set_issue_status', ['issue' => 'SM-1', 'status' => 'in_review']);
+
+        $inReview = self::assertApiResponse($this->approve('SM-1', $planRevision), 200, self::ISSUE);
+        $this->agent('set_issue_status', ['issue' => 'SM-1', 'status' => 'approved', 'waitingFor' => 'requester']);
+        $approved = self::assertApiResponse($this->approve('SM-1', $planRevision), 200, self::ISSUE);
+
+        $movesOfTheUser = array_filter($this->agent('get_issue', ['issue' => 'SM-1'])['thread'], static fn (array $entry): bool => 'status_changed' === $entry['kind'] && 'user' === $entry['actor']['kind']);
+        self::assertSame([['in_review', 'requester', 'user'], ['approved', 'requester', 'user']], array_map(static fn (array $issue): array => [$issue['status'], $issue['waitingFor'], $issue['planApproval']['approvedBy']['kind'] ?? null], [$inReview, $approved]));
+        self::assertSame([], $movesOfTheUser);
+    }
+
     #[TestDox('I8 of a user sets approved, the issue waits for the assignee, and the agent then sets done in the mode user')]
     public function testUserApprovesTheWorkAndTheAgentEndsIt(): void
     {
