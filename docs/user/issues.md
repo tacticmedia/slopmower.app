@@ -130,6 +130,14 @@ The sidebar shows the project, the links of the issue, and its commits. The comm
 
 **Comments** lists the comments of all issues of the project, newest first. The **Label** menu shows only the comments of one label, for example all decisions.
 
+## The issue panel
+
+On the board, the graph, and the comments page, a click on an issue opens it in a panel over the page. The panel has all parts of the issue page, and a change in the panel shows on the page behind it. On the comments page, the **Label** menu of the page also sets the timeline in the panel.
+
+- To change the width, drag the left edge of the panel, or move the focus to the edge and press the arrow keys. Slopmower remembers the width in this browser. On a small screen the panel fills the window.
+- **Escape**, the close button, a click beside the panel, and the back button of the browser close it.
+- The key at the top of the panel opens the issue page. A Ctrl-click or a Cmd-click on an issue, or **Open in new tab**, also opens the issue page.
+
 ## Project settings
 
 **Project settings** changes the name, the approval mode, the guidelines for the agent, [YOLO mode](#yolo-mode), and the repositories of the project. A repository of another project is disabled and names that project. When a repository leaves the project, a token of that repository no longer sees the project.
