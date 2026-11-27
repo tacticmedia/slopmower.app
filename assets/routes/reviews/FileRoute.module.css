@@ -30,6 +30,10 @@
     overflow: clip;
 }
 
+.preview > :global(.markdown-body) {
+    padding: var(--base-size-32);
+}
+
 .loading {
     display: flex;
     justify-content: center;

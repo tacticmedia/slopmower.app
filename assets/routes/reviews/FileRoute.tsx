@@ -9,7 +9,7 @@ import type { Me } from '../../api/types/me';
 import type { Symbol as CodeSymbol } from '../../api/types/symbol';
 import { type CodeAnnotation, NO_ANNOTATIONS, stableAnnotations, threadsByLine } from '../../code/annotations';
 import type { LineGeometry, NamePosition, Overflow } from '../../code/CodeFile';
-import { type LineRange, lineRange } from '../../code/lineHash';
+import { type LineRange, lineRange, parseLineHash } from '../../code/lineHash';
 import { anchorInput, bottomLine, type GestureRange } from '../../code/rangeSelection';
 import { enclosingScopes, matchingSymbol, symbolKindLabel } from '../../code/symbolMatch';
 import { CommentBox, type CommentText } from '../../comments/CommentBox';
@@ -29,6 +29,7 @@ import { blameHref, fileHref } from '../../review/fileHref';
 import { FilePlaceholder } from '../../review/FilePlaceholder';
 import { GoToDeclaration } from '../../review/GoToDeclaration';
 import { LineOptions } from '../../review/LineOptions';
+import { RepositoryMarkdown } from '../../review/RepositoryMarkdown';
 import { formatSize } from '../../layout/byteSize';
 import { ScopeLines } from '../../review/ScopeLines';
 import { SymbolsMenu } from '../../review/SymbolsMenu';
@@ -45,12 +46,16 @@ const CodeFile = lazy(() => import('../../code/CodeFile').then(({ CodeFile }) =>
 
 type Comments = ReturnType<typeof useFileComments>;
 type LineSelection = ReturnType<typeof useLineSelection>;
+type View = 'Preview' | 'Code' | 'Blame';
+
+/** GitHub's address of the Code view of a Markdown file. */
+const PLAIN_SEARCH = '?plain=1';
 
 /**
  * Not keyed by path, so the worker pool in CodeFile stays up while files change.
  */
 export function FileRoute() {
-    const { content, text, threads, blame } = useLoaderData<FileView>();
+    const { content, text, threads, blame, directories } = useLoaderData<FileView>();
     const { caller } = loaded(useRouteLoaderData<Me>('root'), 'root');
     const { review, drafts, viewedPaths } = loaded(useRouteLoaderData<ReviewData>('review'), 'review');
     const fileDrafts = useMemo(() => fileDraftViews(drafts, content.path), [drafts, content.path]);
@@ -65,6 +70,14 @@ export function FileRoute() {
     // The blame view keeps one row height, so it has no threads and no line wrap.
     const blameMode = null !== blame;
     const writable = commentable && !blameMode;
+    const { search, hash } = useLocation();
+    const navigate = useNavigate();
+    const markdown = 'markdown' === content.language;
+    const plain = '1' === new URLSearchParams(search).get('plain');
+    const lineHash = null !== parseLineHash(hash);
+    const preview = markdown && !blameMode && !plain && !lineHash;
+    // A line hash opens Code, and `?plain=1` keeps Code when the selection clears.
+    const codeWithoutPlain = markdown && !blameMode && !plain && lineHash;
     const fileThreads = useMemo(() => comments.threads.filter((thread) => null === thread.range), [comments.threads]);
     const filePendingDrafts = useMemo(() => comments.drafts.filter((draft) => null === draft.range), [comments.drafts]);
     // A live close keeps the composer state; the notice of the closed review shows its text.
@@ -116,6 +129,12 @@ export function FileRoute() {
         }
     }, [writable, review.id, content.path, content.lineCount, open, commentOnLines]);
 
+    useEffect(() => {
+        if (codeWithoutPlain) {
+            void navigate({ search: PLAIN_SEARCH, hash }, { replace: true, defaultShouldRevalidate: false });
+        }
+    }, [codeWithoutPlain, hash, navigate]);
+
     const lines = useMemo(() => (null === text ? [] : text.split('\n')), [text]);
     const viewHref = blameMode ? blameHref(review.id, content.path) : fileHref(review.id, content.path);
     const lineOptions = useCallback((range: LineRange) => <LineOptions range={range} lines={lines} viewHref={viewHref} />, [lines, viewHref]);
@@ -146,21 +165,21 @@ export function FileRoute() {
                 suggestion={threads.some((thread) => 'pending' === thread.suggestion)}
                 summary={
                     <>
-                        <ViewSwitch reviewId={review.id} path={content.path} blame={blameMode} canBlame={null !== text} />
+                        <ViewSwitch reviewId={review.id} path={content.path} view={blameMode ? 'Blame' : preview ? 'Preview' : 'Code'} markdown={markdown} canBlame={null !== text} />
                         <FileSummary content={content} text={text} />
                     </>
                 }
                 toolbarBelow={null === blame ? undefined : <BlameLegend contributorCount={blame.contributors.length} />}
-                stuckBelow={<ScopeLines scopes={scopes.path === content.path ? scopes.symbols : []} lines={lines} onChoose={goToLine} />}
+                stuckBelow={preview ? undefined : <ScopeLines scopes={scopes.path === content.path ? scopes.symbols : []} lines={lines} onChoose={goToLine} />}
             >
                 {navigable && <GoToDeclaration key={content.path} outcome={goTo.outcome} onSubmit={(name) => goTo.named(name, selection.selection?.start ?? topLine.current)} onChoose={(target) => void goTo.go(target)} onDismiss={goTo.dismiss} />}
-                {null !== text && !blameMode && (
+                {null !== text && !blameMode && !preview && (
                     <Button size="small" aria-pressed={wrap} leadingVisual={wrap ? CheckIcon : undefined} onClick={() => setWrap(!wrap)}>
                         Wrap lines
                     </Button>
                 )}
-                {writable && null !== text && null !== content.lineCount && <CommentOnLinesForm lineCount={content.lineCount} onSubmit={commentOnLines} />}
-                {writable && null !== text && !browserOnly && <SymbolsMenu symbols={symbols} failed={symbolsFailed} onChoose={commentOnSymbol} />}
+                {writable && !preview && null !== text && null !== content.lineCount && <CommentOnLinesForm lineCount={content.lineCount} onSubmit={commentOnLines} />}
+                {writable && !preview && null !== text && !browserOnly && <SymbolsMenu symbols={symbols} failed={symbolsFailed} onChoose={commentOnSymbol} />}
                 {writable && (
                     <Button size="small" onClick={() => open(null)}>
                         Comment on file
@@ -186,6 +205,17 @@ export function FileRoute() {
             {null === text ? (
                 <div className={styles.code}>
                     <FilePlaceholder content={content} />
+                </div>
+            ) : preview && null !== directories ? (
+                <div className={`${styles.code} ${styles.preview}`} data-testid="markdown-preview">
+                    <RepositoryMarkdown
+                        markdown={text}
+                        reviewId={review.id}
+                        commitSha={content.commitSha}
+                        dir={content.path.slice(0, Math.max(content.path.lastIndexOf('/'), 0))}
+                        directories={directories}
+                        gitHubRepositoryId={browserOnly ? review.repositoryId : null}
+                    />
                 </div>
             ) : (
                 <DraftLinesContext value={draftLines}>
@@ -217,17 +247,25 @@ function FileSummary({ content, text }: { content: FileContent; text: string | n
     return <span className={styles.fileSummary}>{null === text || null === content.lineCount ? size : `${content.lineCount} lines (${linesOfCode} loc) · ${size}`}</span>;
 }
 
-/** GitHub's "Code | Blame": the two routes of the file, with the line hash kept. */
-function ViewSwitch({ reviewId, path, blame, canBlame }: { reviewId: string; path: string; blame: boolean; canBlame: boolean }) {
+/** GitHub's "Preview | Code | Blame" of a Markdown file, else "Code | Blame". Code and Blame keep the line hash. */
+function ViewSwitch({ reviewId, path, view, markdown, canBlame }: { reviewId: string; path: string; view: View; markdown: boolean; canBlame: boolean }) {
     const navigate = useNavigate();
     const { hash } = useLocation();
+    const views: View[] = markdown ? ['Preview', 'Code', 'Blame'] : ['Code', 'Blame'];
+    const hrefs: Record<View, string> = {
+        Preview: fileHref(reviewId, path),
+        Code: `${fileHref(reviewId, path)}${markdown ? PLAIN_SEARCH : ''}${hash}`,
+        Blame: `${blameHref(reviewId, path)}${hash}`,
+    };
 
+    // A change of the search part would run the root and review loaders again.
     return (
-        <SegmentedControl aria-label="File view" size="small" onChange={(index) => void navigate(`${0 === index ? fileHref(reviewId, path) : blameHref(reviewId, path)}${hash}`)}>
-            <SegmentedControl.Button selected={!blame}>Code</SegmentedControl.Button>
-            <SegmentedControl.Button selected={blame} disabled={!canBlame}>
-                Blame
-            </SegmentedControl.Button>
+        <SegmentedControl aria-label="File view" size="small" onChange={(index) => void navigate(hrefs[views[index] ?? view], { defaultShouldRevalidate: false })}>
+            {views.map((name) => (
+                <SegmentedControl.Button key={name} selected={name === view} disabled={'Blame' === name && !canBlame}>
+                    {name}
+                </SegmentedControl.Button>
+            ))}
         </SegmentedControl>
     );
 }

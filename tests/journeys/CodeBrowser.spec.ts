@@ -51,6 +51,8 @@ test.describe('CodeBrowser', () => {
 
         await page.goto(`/reviews/${review.id}`);
         await captureScreen('Directory with README', page.getByRole('region', { name: 'README.md' }).getByRole('table'));
+        await openFile(page, review, 'README.md');
+        await captureScreen('Markdown preview', page.getByTestId('markdown-preview').getByRole('table'));
 
         review.seedLines(SYMBOL_FILE, 9, 9, 'Name the scale after its unit, for example `BASIS_POINTS`.');
         review.seedLines(SYMBOL_FILE, 19, 22, 'Add a test for an amount of zero.', 'Test a zero amount');

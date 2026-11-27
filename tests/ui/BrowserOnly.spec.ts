@@ -86,6 +86,19 @@ test.describe('BrowserOnly', () => {
         expect(gitHub.calls).toContainEqual({ path: `/repos/acme/billing/contents/docs/img/logo.svg?ref=${review.review.commitSha}`, authorization: `Bearer ${FakeGitHub.TOKEN}` });
     });
 
+    test('A Markdown file renders its text from GitHub, with a relative image from GitHub', async ({ page, api }) => {
+        const review = new FakeReview(api, { browserOnly: true, files: { ...codeViewFiles(), 'docs/guide.md': '# Guide\n\n![Logo](img/logo.svg)\n', 'docs/img/logo.svg': null } });
+        const gitHub = new FakeGitHub(page, (blobSha) => review.blob(blobSha), { 'docs/img/logo.svg': '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8"/>' });
+        await gitHub.install();
+
+        await openFile(page, review, 'docs/guide.md');
+
+        const body = page.getByTestId('markdown-preview');
+        await expect(body.getByRole('heading', { name: 'Guide' })).toBeVisible();
+        await expect(body.getByRole('img', { name: 'Logo' })).toHaveAttribute('src', /^blob:/);
+        expect(api.callsTo('GET', '/api/v1/reviews/:reviewId/raw')).toEqual([]);
+    });
+
     test('A 401 of GitHub asks R11 for the token again and reads the blob with it', async ({ page, api }) => {
         const review = new FakeReview(api, { browserOnly: true });
         const gitHub = new FakeGitHub(page, (blobSha) => review.blob(blobSha));

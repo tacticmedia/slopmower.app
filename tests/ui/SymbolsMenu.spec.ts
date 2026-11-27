@@ -34,6 +34,7 @@ test.describe('SymbolsMenu', () => {
         const symbols = page.locator('[data-testid="file-header"]').getByRole('button', { name: 'Symbols' });
 
         await openFile(page, review, 'README.md');
+        await page.locator('[aria-label="File view"]').getByRole('button', { name: 'Code' }).click();
         await expect(symbols).toHaveAccessibleDescription('No symbols in this file');
 
         api.on('GET', '/api/v1/reviews/:reviewId/symbols', () => apiError(500, 'internal_error', 'The symbol index failed.'));

@@ -48,14 +48,15 @@ test.describe('CodeView', () => {
         const review = new FakeReview(api);
         await openFile(page, review, 'README.md');
         await expect(treeItem(page, 'src')).toBeVisible();
-        expect(listedDirectories(api)).toEqual(['']);
+        // The tree and the Preview of README.md each list the root.
+        expect(listedDirectories(api)).toEqual(['', '']);
 
         await chevron(page, 'src').click();
         await expect(treeItem(page, 'src/Billing')).toBeVisible();
         await chevron(page, 'src/Billing').click();
         await expect(treeItem(page, SMALL_FILE)).toBeVisible();
 
-        expect(listedDirectories(api)).toEqual(['', 'src', 'src/Billing']);
+        expect(listedDirectories(api)).toEqual(['', '', 'src', 'src/Billing']);
         expect(location(page)).toBe(review.fileUrl('README.md'));
         await treeItem(page, SMALL_FILE).click();
         await expect(page.locator('[data-testid="file-header"]')).toContainText(SMALL_FILE);

@@ -124,6 +124,7 @@ test.describe('ReviewTour', () => {
         await expectStep(page, 'Folders and files', '2 of 5');
 
         await page.getByRole('table', { name: 'Folders and files' }).getByRole('link', { name: 'README.md', exact: true }).click();
+        await page.locator('[aria-label="File view"]').getByRole('button', { name: 'Code' }).click();
 
         await expectStep(page, 'Comment on code', '1 of 3');
         await expect.poll(() => api.bodies('PATCH', PREFERENCES)).toEqual([{ completedTours: ['code_browser'] }]);

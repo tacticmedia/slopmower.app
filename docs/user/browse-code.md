@@ -29,6 +29,10 @@ When you scroll into the code, the toolbar stays at the top of the window, with 
 
 The horizontal scrollbar of the code stays at the bottom of the window until the end of the file comes into view. It shows only while a line in view is wider than the code.
 
+## Markdown preview
+
+A Markdown file (`.md` or `.markdown`) opens in **Preview**: the file renders as a `README.md` does, and its relative links and images open the files of the review. **Code** shows the source with the line numbers and the line comments, and adds `?plain=1` to the address, as on GitHub. A link to a line opens **Code**, and so does a comment on lines that you did not send yet. **Preview** has the file comments, **Comment on file**, **Viewed**, and the raw file buttons. To comment on lines, go to **Code**.
+
 ## Wrap long lines
 
 **Wrap lines** in the file header wraps long lines in the code and in the changes of linked commits, and your browser remembers the choice.

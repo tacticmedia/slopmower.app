@@ -1,4 +1,4 @@
-import type { ActionFunctionArgs, LoaderFunctionArgs } from 'react-router';
+import type { ActionFunctionArgs, LoaderFunctionArgs, ShouldRevalidateFunctionArgs } from 'react-router';
 import { type ActionResult, writeResult } from '../../api/actionResult';
 import { apiGet, apiGetAllPages, apiGetText, apiWrite } from '../../api/client';
 import type { Blame } from '../../api/types/blame';
@@ -11,6 +11,7 @@ import { type ThreadView, threadView } from '../../comments/threadView';
 import type { ViewedIntent } from '../../review/ViewedCheckbox';
 import { encodedRouteParam } from '../encodedRouteParam';
 import { REQUEST_PAGE_LIMIT } from '../requests/requestData';
+import { listDirectory } from './treeData';
 
 export type FileView = {
     content: FileContent;
@@ -19,14 +20,45 @@ export type FileView = {
     threads: ThreadView[];
     /** Set on the blame route. */
     blame: Blame | null;
+    /** The directories beside a Markdown file, which the links of its Preview open. Null for other files and on the blame route. */
+    directories: ReadonlySet<string> | null;
 };
 
-export async function fileLoader({ request, params }: LoaderFunctionArgs): Promise<FileView> {
+export function fileLoader(args: LoaderFunctionArgs): Promise<FileView> {
+    return fileView(args, true);
+}
+
+/** Preview and Code of a Markdown file differ only in `plain`, and show the same data. */
+export function shouldRevalidateFile({ currentUrl, nextUrl, defaultShouldRevalidate }: ShouldRevalidateFunctionArgs): boolean {
+    const viewChangeOnly = currentUrl.pathname === nextUrl.pathname && currentUrl.search !== nextUrl.search && withoutPlain(currentUrl) === withoutPlain(nextUrl);
+
+    return !viewChangeOnly && defaultShouldRevalidate;
+}
+
+function withoutPlain(url: URL): string {
+    const search = new URLSearchParams(url.search);
+    search.delete('plain');
+
+    return search.toString();
+}
+
+async function fileView({ request, params }: LoaderFunctionArgs, withPreview: boolean): Promise<FileView> {
     const reviewId = encodedRouteParam(params, 'reviewId');
     const metadata = await apiGet<FileContent>(`/api/v1/reviews/${reviewId}/file?path=${encodeURIComponent(params['*'] ?? '')}`, request.signal);
-    const [{ content, text }, threads] = await Promise.all([fileText(metadata, request.signal), fileThreads(reviewId, metadata.path, request.signal)]);
+    const [{ content, text }, threads, directories] = await Promise.all([
+        fileText(metadata, request.signal),
+        fileThreads(reviewId, metadata.path, request.signal),
+        withPreview && 'markdown' === metadata.language ? siblingDirectories(reviewId, metadata.path, request.signal) : null,
+    ]);
 
-    return { content, text, threads, blame: null };
+    return { content, text, threads, blame: null, directories };
+}
+
+/** V6 of the directory of `path`. */
+async function siblingDirectories(reviewId: string, path: string, signal: AbortSignal): Promise<ReadonlySet<string>> {
+    const { items } = await listDirectory(reviewId, path.slice(0, Math.max(path.lastIndexOf('/'), 0)), signal);
+
+    return new Set(items.filter(({ type }) => 'directory' === type).map((entry) => entry.path));
 }
 
 /**
@@ -52,10 +84,10 @@ async function fileText(content: FileContent, signal: AbortSignal): Promise<Pick
     };
 }
 
-/** The file route data plus V17. */
+/** The file route data plus V17. The blame view has no Preview. */
 export async function blameLoader(args: LoaderFunctionArgs): Promise<FileView> {
     const blame = apiGet<Blame>(`/api/v1/reviews/${encodedRouteParam(args.params, 'reviewId')}/blame?path=${encodeURIComponent(args.params['*'] ?? '')}`, args.request.signal);
-    const [view, loaded] = await Promise.all([fileLoader(args), blame]);
+    const [view, loaded] = await Promise.all([fileView(args, false), blame]);
 
     return { ...view, blame: loaded };
 }

@@ -17,7 +17,7 @@ import { carryOverSourcesLoader } from './routes/reviews/carryOverData';
 import { CodeLayout, codeLayoutLoader, shouldRevalidateCodeLayout } from './routes/reviews/CodeLayout';
 import { declarationsLoader, shouldRevalidateDeclarations } from './routes/reviews/declarationsData';
 import { DirectoryRoute } from './routes/reviews/DirectoryRoute';
-import { blameLoader, fileAction, fileLoader } from './routes/reviews/fileData';
+import { blameLoader, fileAction, fileLoader, shouldRevalidateFile } from './routes/reviews/fileData';
 import { ReviewLayout } from './routes/reviews/ReviewLayout';
 import { reviewAction, reviewLoader } from './routes/reviews/reviewData';
 import { searchLoader, shouldRevalidateSearch } from './routes/reviews/searchData';
@@ -86,6 +86,7 @@ const routes: RouteObject[] = [
                                         path: 'files/*',
                                         loader: fileLoader,
                                         action: fileAction,
+                                        shouldRevalidate: shouldRevalidateFile,
                                         // The loader stays in the shell bundle and runs while the component chunk loads.
                                         lazy: { Component: () => import('./routes/reviews/FileRoute').then(({ FileRoute }) => FileRoute) },
                                         errorElement: <RouteError embedded />,
