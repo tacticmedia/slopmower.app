@@ -13,7 +13,7 @@ import { StatusLabel } from '../requests/StatusLabel';
 import { SuggestionActions } from '../requests/SuggestionActions';
 import { SuggestionLabel } from '../requests/SuggestionLabel';
 import { CommentBox, type CommentBoxHandle, type CommentText } from './CommentBox';
-import { QuestionForm, QuestionList, WithdrawnQuestions } from './Questions';
+import { QuestionForm, QuestionList, UnsentAnswers } from './Questions';
 import type { CommentIntent } from './commentIntent';
 import styles from './ThreadBox.module.css';
 import { type CommentView, linesText, pendingComment, type ThreadView } from './threadView';
@@ -131,10 +131,18 @@ export function ThreadBox({ thread, caller, showHeader = true, detail = false, b
             )}
             {beforeReply}
             {null !== requestId && (
-                <div className={styles.withdrawn}>
+                <div className={styles.unsent}>
                     {thread.withdrawnQuestions.map(({ key, questions }) => (
-                        <WithdrawnQuestions key={key} questions={questions} draftKey={answersDraftKey(requestId, key)} />
+                        <UnsentAnswers key={key} title="The agent replaced these questions." questions={questions} draftKey={answersDraftKey(requestId, key)} />
                     ))}
+                    {!thread.replyable && null !== thread.openQuestions && (
+                        <UnsentAnswers
+                            key={thread.openQuestions.key}
+                            title="The review closed before you sent these answers."
+                            questions={thread.openQuestions.questions}
+                            draftKey={answersDraftKey(requestId, thread.openQuestions.key)}
+                        />
+                    )}
                 </div>
             )}
             {thread.replyable && null !== requestId && null !== thread.openQuestions && (

@@ -151,7 +151,14 @@ test.describe('RequestStages', () => {
 
         const closedReview = new FakeReview(api, { review: { title: 'Release 2.3' } });
         const closed = closedReview.seedLines(SMALL_FILE, 3, 3, 'Is strict_types needed here?');
+        const unanswered = closedReview.seedGeneral('Add a changelog entry for 2.3.');
+        closedReview.agentAsks(unanswered.id, 'One choice before the entry.', [{ question: 'Name the release date too?', detail: null, answer: null }]);
+        await openRequest(page, unanswered.id);
+        await page.locator(DETAIL_THREAD).getByRole('button', { name: 'Yes', exact: true }).click();
         closedReview.close('Shipped in 2.3.');
+        await page.reload();
+        await captureScreen('Request closed review answers', page.locator(DETAIL_THREAD).getByRole('region', { name: 'The review closed before you sent these answers.' }));
+
         await openRequest(page, closed.id);
         await captureScreen('Request of a closed review', page.locator(`${DETAIL} [data-testid="review-closed"]`));
     });

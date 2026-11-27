@@ -65,8 +65,8 @@
     white-space: pre-wrap;
 }
 
-/* The typed answers of a question comment that the agent replaced, in the place of its form. */
-.withdrawn {
+/* The typed answers of a question comment whose form is gone, in the place of its form. */
+.unsent {
     display: flex;
     flex-direction: column;
     align-items: flex-start;

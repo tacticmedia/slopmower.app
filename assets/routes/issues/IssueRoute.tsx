@@ -8,7 +8,7 @@ import type { IssueCommentInput } from '../../api/types/inputs';
 import type { Issue, IssueEntry, IssueLink } from '../../api/types/issue';
 import { CommentBox, type CommentText } from '../../comments/CommentBox';
 import { MarkdownBody } from '../../comments/MarkdownBody';
-import { QuestionForm, WithdrawnQuestions } from '../../comments/Questions';
+import { QuestionForm, UnsentAnswers } from '../../comments/Questions';
 import { useDocumentTitle } from '../../layout/useDocumentTitle';
 import sidebarStyles from '../../requests/RequestSidebar.module.css';
 import { dateTimeFormat } from '../../settings/TokenTable';
@@ -105,8 +105,9 @@ export function IssueRoute() {
                         ) : (
                             isWithdrawnQuestion(entry, thread) &&
                             null !== entry.replacedBy && (
-                                <WithdrawnQuestions
+                                <UnsentAnswers
                                     key={entry.id}
+                                    title="The agent replaced these questions."
                                     questions={entry.questions}
                                     draftKey={answersDraftKey(issue.key, entry)}
                                     newer={<EntryLink id={entry.replacedBy}>Newer version</EntryLink>}

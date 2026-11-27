@@ -139,16 +139,18 @@ export function QuestionForm({ questions, label, draftKey, intent, dismiss, hand
     );
 }
 
-type WithdrawnQuestionsProps = {
+type UnsentAnswersProps = {
+    /** Why the form is gone. */
+    title: string;
     questions: Question[];
-    /** The {@link QuestionForm} draft key of the replaced question comment. */
+    /** The {@link QuestionForm} draft key of the question comment. */
     draftKey: string;
     /** A link to the question comment that replaced it. */
     newer?: ReactNode;
 };
 
-/** The typed answers of a question comment that the agent replaced, in the place of its form, until "Discard" (D124). */
-export function WithdrawnQuestions({ questions, draftKey, newer }: WithdrawnQuestionsProps) {
+/** The typed answers of a question comment whose form is gone, in the place of its form, until "Discard" (D124). */
+export function UnsentAnswers({ title, questions, draftKey, newer }: UnsentAnswersProps) {
     const [draft, , revert] = useSessionDraft(draftKey);
     const answered = withDraftAnswers(questions, draft);
     const discard = (): void => {
@@ -163,15 +165,15 @@ export function WithdrawnQuestions({ questions, draftKey, newer }: WithdrawnQues
     return (
         <Banner
             variant="warning"
-            title="The agent replaced these questions."
+            title={title}
             description={
-                <div className={styles.withdrawn}>
+                <div className={styles.unsent}>
                     {newer}
                     <QuestionList questions={answered} />
                 </div>
             }
             primaryAction={<Banner.PrimaryAction onClick={discard}>Discard</Banner.PrimaryAction>}
-            data-testid="withdrawn-questions"
+            data-testid="unsent-answers"
         />
     );
 }

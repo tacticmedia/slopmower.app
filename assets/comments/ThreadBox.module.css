@@ -104,7 +104,7 @@
     border-top: var(--borderWidth-thin) solid var(--borderColor-muted);
 }
 
-.withdrawn {
+.unsent {
     display: flex;
     flex-direction: column;
     gap: var(--base-size-8);
@@ -112,8 +112,8 @@
     border-top: var(--borderWidth-thin) solid var(--borderColor-muted);
 }
 
-/* No replaced question comment has typed answers. */
-.withdrawn:empty {
+/* No notice has typed answers. */
+.unsent:empty {
     display: none;
 }
 
