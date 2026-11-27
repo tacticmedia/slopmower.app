@@ -55,7 +55,7 @@ The list shows **General** in place of a location. No file view shows a general 
 
 A request has a description and an optional title, like a GitHub issue. A comment box that opens a request has a one-line **Title** field above the **Description**. The empty fields show their names. Leave the title empty if the first line of the description says enough. In the **Title** field, Enter moves to the **Description**. A reply has no title.
 
-The heading of the request, its row in the list of requests, its thread in the code, and the browser tab show the title. A request without a title shows the first line of its description as plain text, without Markdown syntax, and its heading is dimmed. Your agent gives each untitled request a title from its description before it starts work, and it gives each of its suggestions a title.
+The heading of the request, its row in the list of requests, and the browser tab show the title. A request without a title shows the first line of its description as plain text, without Markdown syntax, and its heading is dimmed. In the code, the header of a thread shows the title as a link to the request. The link of a request without a title is **Open request**. Your agent gives each untitled request a title from its description before it starts work, and it gives each of its suggestions a title.
 
 To set or change the title, open the request and click **Edit**, or **Add a title** when it has none. Type the title, then press Enter or click **Save**. Escape or **Cancel** keeps the old title. A title is one line of at most 200 characters. You can change it in every status while the review is open, but you cannot remove it. The description does not change: reply in the conversation to add to it.
 

@@ -83,8 +83,14 @@ export function ThreadBox({ thread, caller, showHeader = true, detail = false, b
         <article className={styles.thread} data-testid="thread" data-request-id={requestId ?? undefined} aria-busy={null === requestId}>
             {showHeader && (
                 <header className={`${styles.header} ${styles.stacked}`}>
-                    <p className={styles.title} data-testid="thread-summary">
-                        {thread.summary}
+                    <p className={styles.title} data-testid="thread-title">
+                        {null === requestId ? (
+                            thread.summary
+                        ) : (
+                            <Link as={RouterLink} to={`/requests/${requestId}`} aria-label={null === thread.title ? `Open request: ${thread.summary}` : undefined}>
+                                {thread.title ?? 'Open request'}
+                            </Link>
+                        )}
                     </p>
                     <div className={styles.labels}>
                         <StatusLabel status={thread.status} />

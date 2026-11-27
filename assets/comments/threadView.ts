@@ -37,6 +37,7 @@ export type ThreadView = {
     key: string;
     /** Null until Q2 answers. */
     requestId: Ulid | null;
+    title: string | null;
     summary: string;
     status: RequestStatus;
     outdated: boolean | null;
@@ -95,6 +96,7 @@ export function threadView(request: RequestThread): ThreadView {
     return {
         key: request.id,
         requestId: request.id,
+        title: request.title,
         summary: request.summary,
         status: request.status,
         outdated: request.outdated,
