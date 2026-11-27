@@ -4,12 +4,24 @@ import { type ComponentProps, type ReactNode, useMemo } from 'react';
 import Markdown, { type Components, defaultUrlTransform, type UrlTransform } from 'react-markdown';
 import { Link as RouterLink, useRouteLoaderData } from 'react-router';
 import remarkGfm from 'remark-gfm';
+// The type of `micromarkExtensions` in the processor data.
+import type {} from 'remark-parse';
+import type { Processor } from 'unified';
 import { SKIP, visitParents } from 'unist-util-visit-parents';
 import type { Me } from '../api/types/me';
 import { splitIssueKeys } from './issueKeys';
 import styles from './MarkdownBody.module.css';
 
 const REMARK_PLUGINS = [remarkGfm];
+
+const INLINE_REMARK_PLUGINS = [remarkGfm, withoutBlocks];
+
+const INLINE_ELEMENTS = ['a', 'code', 'em', 'strong', 'del'];
+
+const INLINE_COMPONENTS: Components = { a: ShellLink };
+
+/** The micromark constructs of block syntax and of images. */
+const BLOCK_CONSTRUCTS = ['list', 'headingAtx', 'setextUnderline', 'blockQuote', 'thematicBreak', 'codeIndented', 'codeFenced', 'htmlFlow', 'definition', 'table', 'gfmFootnoteDefinition', 'labelStartImage'];
 
 const SHELL_PATH = /^\/(issues|reviews)\//;
 
@@ -50,6 +62,28 @@ export function MarkdownBody({ markdown, resolveUrl, readme = false, image }: Pr
             </Markdown>
         </div>
     );
+}
+
+/**
+ * The inline Markdown of a question line or an answer (D107), in a `span`. Block syntax stays as typed text, and an
+ * image is "!" and a link.
+ */
+export function InlineMarkdown({ markdown }: { markdown: string }) {
+    const projectKeys = useRouteLoaderData<Me>('root')?.projectKeys;
+    const rehypePlugins = useMemo(() => [issueKeyLinks(projectKeys ?? [])], [projectKeys]);
+
+    return (
+        <span className={styles.inline}>
+            <Markdown remarkPlugins={INLINE_REMARK_PLUGINS} rehypePlugins={rehypePlugins} components={INLINE_COMPONENTS} allowedElements={INLINE_ELEMENTS} unwrapDisallowed>
+                {markdown}
+            </Markdown>
+        </span>
+    );
+}
+
+/** A remark plugin: {@link BLOCK_CONSTRUCTS} are off, so `unwrapDisallowed` does not drop their markers. */
+function withoutBlocks(this: Processor): undefined {
+    (this.data().micromarkExtensions ??= []).push({ disable: { null: BLOCK_CONSTRUCTS } });
 }
 
 /**

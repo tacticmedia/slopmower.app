@@ -6,11 +6,12 @@ import type { ActionResult } from '../api/actionResult';
 import type { Question } from '../api/types/common';
 import type { QuestionInput } from '../api/types/inputs';
 import { removeSessionDraft, useSessionDraft } from '../layout/useSessionDraft';
-import { IssueKeyText } from './IssueKeyText';
 import styles from './Questions.module.css';
 import { useUnsavedComment } from './UnsavedCommentGuard';
 
 const MarkdownBody = lazy(() => import('./MarkdownBody').then(({ MarkdownBody }) => ({ default: MarkdownBody })));
+
+const InlineMarkdown = lazy(() => import('./MarkdownBody').then(({ InlineMarkdown }) => ({ default: InlineMarkdown })));
 
 const ANSWER_MAX_CHARACTERS = 4000;
 
@@ -85,7 +86,9 @@ export function QuestionForm({ questions, label, draftKey, intent, dismiss, hand
                 return (
                     <div key={index} role="group" aria-labelledby={`${id}-${index}`} className={styles.question}>
                         <p id={`${id}-${index}`} className={styles.title}>
-                            <IssueKeyText text={question} />
+                            <Suspense fallback={question}>
+                                <InlineMarkdown markdown={question} />
+                            </Suspense>
                         </p>
                         {null !== detail && '' !== detail && (
                             <Suspense fallback={<p className={styles.plain} data-markdown-pending="">{detail}</p>}>
@@ -205,11 +208,15 @@ export function QuestionList({ questions }: { questions: Question[] }) {
             {questions.map(({ question, detail, answer }, index) => (
                 <li key={index} className={styles.item}>
                     <strong>
-                        <IssueKeyText text={question} />
+                        <Suspense fallback={question}>
+                            <InlineMarkdown markdown={question} />
+                        </Suspense>
                     </strong>
                     {null !== answer ? (
                         <p className={styles.plain} data-testid="answer">
-                            {answer}
+                            <Suspense fallback={answer}>
+                                <InlineMarkdown markdown={answer} />
+                            </Suspense>
                         </p>
                     ) : (
                         null !== detail &&

@@ -63,4 +63,23 @@ test.describe('AgentQuestions', () => {
         await expect(page.locator(FORM)).toBeVisible();
         await expect(notice).toHaveCount(0);
     });
+
+    test('A question line shows inline Markdown in the form and in the answer comment, and a list marker stays as typed', async ({ page, api }) => {
+        const review = new FakeReview(api);
+        const request = review.seedGeneral('Use Money instead of float for totals.');
+        review.agentAsks(request.id, 'One question.', [{ question: '- Use `Money` for **totals**?', detail: null, answer: null }]);
+        await openRequest(page, request.id);
+        const form = page.locator(FORM);
+        const line = form.getByRole('group', { name: '- Use Money for totals?', exact: true });
+
+        await expect(line.locator('code')).toHaveText('Money');
+        await expect(line.locator('strong')).toHaveText('totals');
+        await line.getByRole('button', { name: 'Yes', exact: true }).click();
+        await form.getByRole('button', { name: 'Send answers', exact: true }).click();
+
+        const answered = page.locator(`${DETAIL_THREAD} [data-testid="thread-comment"]`).last().locator('[data-testid="comment-questions"] > li > strong');
+        await expect(answered).toHaveText('- Use Money for totals?');
+        await expect(answered.locator('code')).toHaveText('Money');
+        await expect(answered.locator('strong')).toHaveText('totals');
+    });
 });

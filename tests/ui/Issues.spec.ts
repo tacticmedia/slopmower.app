@@ -449,6 +449,19 @@ test.describe('Issues', () => {
         }
     });
 
+    test('An issue key in an answer is a link', async ({ page, api }) => {
+        const issues = new FakeIssues(api);
+        issues.add(issueDetail());
+        issues.agentAsks(ISSUE_KEY, 'One choice.', QUESTIONS.slice(1));
+        await page.goto(`/issues/${ISSUE_KEY}`);
+        const form = page.getByRole('form', { name: /^Questions of / });
+
+        await form.getByRole('textbox', { name: 'Other answer' }).fill('As BILL-9 does');
+        await form.getByRole('button', { name: 'Send answers', exact: true }).click();
+
+        await expect(page.getByTestId('issue-entry').last().getByTestId('answer').getByRole('link', { name: 'BILL-9' })).toHaveAttribute('href', '/issues/BILL-9');
+    });
+
     test('An issue key in the title of an issue is a link, and a key of an unknown project is text', async ({ page, api }) => {
         const issues = new FakeIssues(api);
         issues.add(issueDetail({ title: 'Round as BILL-9 does, in UTF-8' }));

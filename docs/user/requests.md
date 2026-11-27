@@ -66,7 +66,7 @@ When the work is finished, the section shows the decision on the plan, or **No p
 
 Each request has a conversation. The agent can ask a question before it changes code. Its question shows under **Waiting for you**. Type your answer in the reply box. Your reply hands the turn back to the agent.
 
-The agent can also attach up to 10 short questions to its comment. They show above the reply box, each with its context, **Yes**, **No**, and a field for another answer. **Send answers** is available when every question has an answer. It adds one comment with each question and your answer, and hands the turn back to the agent. When the agent asks new questions before you send your answers, your typed answers show above the new questions in the notice **The agent replaced these questions.** Click **Discard** to remove them.
+The agent can also attach up to 10 short questions to its comment. They show above the reply box, each with its context, **Yes**, **No**, and a field for another answer. **Send answers** is available when every question has an answer. It adds one comment with each question and your answer, and hands the turn back to the agent. A question and an answer show inline Markdown, such as code and bold text, and each issue key in them is a link to its issue. When the agent asks new questions before you send your answers, your typed answers show above the new questions in the notice **The agent replaced these questions.** Click **Discard** to remove them.
 
 New replies from the agent show in the open request without a reload.
 

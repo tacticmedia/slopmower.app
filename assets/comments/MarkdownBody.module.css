@@ -6,3 +6,17 @@
 .readme {
     font-size: var(--text-body-size-large);
 }
+
+/* The inline code of Primer `markdown.css`, which styles only `.markdown-body`. */
+.inline code {
+    padding: 0.2em 0.4em;
+    margin: 0;
+    font-size: 85%;
+    white-space: break-spaces;
+    background-color: var(--bgColor-neutral-muted);
+    border-radius: var(--borderRadius-medium);
+}
+
+.inline a {
+    text-decoration: underline;
+}
