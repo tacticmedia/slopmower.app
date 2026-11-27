@@ -101,7 +101,9 @@ final class RequestDecider
         }
 
         if ($command instanceof Suggest) {
-            return [new DecidedEvent(new RequestOpenedEvent($command->anchor, $command->body, null, title: self::trimmed($command->title)), RequestId::generate())];
+            $diff = null === $command->diff ? null : ProposedDiff::fromString($command->diff);
+
+            return [new DecidedEvent(new RequestOpenedEvent($command->anchor, $command->body, null, title: self::trimmed($command->title), diff: $diff), RequestId::generate())];
         }
 
         $action = self::action($command);
@@ -225,6 +227,7 @@ final class RequestDecider
             $command instanceof Suggest => [
                 ...self::textViolations('body', $command->body),
                 ...(null === $command->title ? [['field' => 'title', 'message' => 'Is required.']] : self::titleViolations($command->title)),
+                ...self::diffViolations($command->diff),
                 ...($pendingSuggestions >= self::MAX_PENDING_SUGGESTIONS
                     ? [['field' => '', 'message' => 'A review has at most 500 pending suggestions. Wait until the user accepts or dismisses some.']]
                     : []),

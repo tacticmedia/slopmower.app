@@ -41,6 +41,8 @@ export type SuggestRequestInput = {
     anchor?: AnchorInput | null;
     title: string;
     body: Markdown;
+    /** The suggested change, against the review commit. */
+    diff?: UnifiedDiff | null;
 };
 
 export type CommentInput = {

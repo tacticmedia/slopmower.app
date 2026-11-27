@@ -59,7 +59,7 @@ final class EventNormalizer implements NormalizerInterface, NormalizerAwareInter
             'actor' => $recorded->actor,
             'occurredAt' => $recorded->occurredAt,
             'body' => self::body($event),
-            'diff' => $event instanceof RequestProposedEvent ? $event->diff?->toString() : null,
+            'diff' => $event instanceof RequestProposedEvent || $event instanceof RequestOpenedEvent ? $event->diff?->toString() : null,
             'commentId' => $event instanceof RequestCommentedEvent ? $event->commentId : null,
             'question' => $event instanceof RequestCommentedEvent && $event->question,
             'questions' => $event instanceof RequestCommentedEvent ? array_map(static fn (CommentQuestion $question): array => $question->toPayload(), $event->questions) : [],

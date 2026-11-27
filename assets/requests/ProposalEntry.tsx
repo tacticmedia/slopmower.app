@@ -1,17 +1,12 @@
-import { DownloadIcon } from '@primer/octicons-react';
-import { Button, Label, Link, Spinner } from '@primer/react';
+import { Label, Link } from '@primer/react';
 import { InlineMessage } from '@primer/react/experimental';
-import { lazy, Suspense } from 'react';
 import { Link as RouterLink } from 'react-router';
 import type { Ulid } from '../api/types/common';
 import type { ProposalView } from '../comments/threadView';
-import { usePreference } from '../layout/usePreference';
+import { DiffSection } from './DiffSection';
 import styles from './Requests.module.css';
 import { SplitDecisionButton } from './SplitDecisionButton';
 import { useRequestCommand } from './useRequestCommand';
-
-// A separate chunk, so the diff library loads with the first diff.
-const ProposalDiff = lazy(() => import('../code/CommitDiff').then(({ ProposalDiff }) => ({ default: ProposalDiff })));
 
 const STATE_LABELS: Record<ProposalView['state'], { text: string; variant: 'attention' | 'success' | 'danger' | 'secondary' }> = {
     pending: { text: 'Waiting for approval', variant: 'attention' },
@@ -39,7 +34,7 @@ export function ProposalEntry({ proposal, requestId, detail }: Props) {
 
     return (
         <div className={styles.proposal} data-testid="proposal" data-event-id={proposal.eventId}>
-            {detail && null !== diff && <ProposalDiffSection diff={diff} cacheKey={proposal.eventId} fileName={`${requestId ?? 'request'}-${proposal.seq}.diff`} />}
+            {detail && null !== diff && <DiffSection label="Proposed diff" diff={diff} cacheKey={proposal.eventId} fileName={`${requestId ?? 'request'}-${proposal.seq}.diff`} />}
             <div className={styles.proposalFooter}>
                 <Label variant={label.variant} data-testid="proposal-state">
                     {label.text}
@@ -52,37 +47,6 @@ export function ProposalEntry({ proposal, requestId, detail }: Props) {
             </div>
         </div>
     );
-}
-
-function ProposalDiffSection({ diff, cacheKey, fileName }: { diff: string; cacheKey: string; fileName: string }) {
-    const [wrap] = usePreference('wrap');
-
-    return (
-        <section className={styles.proposalDiff} aria-label="Proposed diff">
-            <Button size="small" leadingVisual={DownloadIcon} onClick={() => download(diff, fileName)} className={styles.download}>
-                Download .diff
-            </Button>
-            <Suspense
-                fallback={
-                    <p className={styles.muted}>
-                        <Spinner size="small" srText={null} /> Loading the diff
-                    </p>
-                }
-            >
-                <ProposalDiff diff={diff} cacheKey={cacheKey} overflow={wrap ? 'wrap' : 'scroll'} />
-            </Suspense>
-        </section>
-    );
-}
-
-function download(diff: string, fileName: string): void {
-    const url = URL.createObjectURL(new Blob([diff], { type: 'text/x-diff' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = fileName;
-    link.click();
-    // After the click hands the URL to the download.
-    setTimeout(() => URL.revokeObjectURL(url));
 }
 
 /**

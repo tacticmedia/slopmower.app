@@ -11,6 +11,7 @@ use App\Domain\Identity\BatchId;
 use App\Domain\Identity\RequestId;
 use App\Domain\Identity\ReviewId;
 use App\Domain\Request\CarriedFrom;
+use App\Domain\Request\ProposedDiff;
 use App\Domain\Request\RequestType;
 
 final readonly class RequestOpenedEvent implements DomainEvent
@@ -24,6 +25,7 @@ final readonly class RequestOpenedEvent implements DomainEvent
         public ?string $title = null,
         public RequestType $type = RequestType::Change,
         public ?string $group = null,
+        public ?ProposedDiff $diff = null,
     ) {
     }
 
@@ -49,6 +51,7 @@ final readonly class RequestOpenedEvent implements DomainEvent
             'title' => $this->title,
             'type' => $this->type->value,
             'group' => $this->group,
+            'diff' => $this->diff?->toString(),
         ];
     }
 
@@ -57,6 +60,7 @@ final readonly class RequestOpenedEvent implements DomainEvent
         $reader = PayloadReader::of($payload);
         $anchor = $reader->nullableObject('anchor');
         $carriedFrom = $reader->nullableObject('carriedFrom');
+        $diff = $reader->nullableString('diff');
 
         return new self(
             null === $anchor ? null : AnchorCodec::decode($anchor),
@@ -67,6 +71,7 @@ final readonly class RequestOpenedEvent implements DomainEvent
             $reader->nullableString('title'),
             $reader->nullableEnum('type', RequestType::class) ?? RequestType::Change,
             $reader->nullableString('group'),
+            null === $diff ? null : $reader->build(static fn (): ProposedDiff => ProposedDiff::fromString($diff)),
         );
     }
 }

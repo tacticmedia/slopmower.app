@@ -60,6 +60,7 @@ Suggestions: a request that an agent opens with [Q20](#q20-suggest-a-request) or
 
 - `suggestion` is `pending`, `accepted`, or `dismissed` for a request of an agent, and null for a request of the user. `author` is the agent.
 - A suggestion opens with status `open`, `requireApproval` false, `batchId` null, and `carriedFrom` null. A pending suggestion waits for the user by `awaiting` rule 3.
+- A suggestion can carry a diff: the `diff` of its `request.opened` entry (D153). The diff is information for the user and the agent. It does not open the proposal gate, and V15 does not carry it.
 - While a suggestion is pending, both actors may reply. A user reply gives the turn to the agent by rule 2, and the agent's reply gives it back. `claim`, `mark_wont_do`, and `set_plan_requirement` get 409 `invalid_transition`, because accept and dismiss do their work.
 - [Q21](#q21-accept-a-suggestion) accepts it: `suggestion` becomes `accepted`, and `requireApproval` takes the value of the input when the input has one. The accept counts as a user message for rule 2, so the request waits for the agent as any `open` request.
 - [Q22](#q22-dismiss-a-suggestion) dismisses it: `suggestion` becomes `dismissed`, and the status becomes `wont_do` set by the user, so `closed` is true and `resolution` is `wont_do`.
@@ -488,10 +489,10 @@ The proposal gate uses the new value at once. On an `in_progress` request withou
 
 - **Request:** `POST /api/v1/reviews/{reviewId}/suggestions`
 - **Authentication:** B
-- **Body:** [`SuggestRequestInput`](schemas/inputs.schema.json), `{anchor?: AnchorInput|null, title, body}`. `title` is required. Example: [fixtures/inputs.suggest-request.json](fixtures/inputs.suggest-request.json).
-- **Success:** 201 `RequestCommandResult` with one `request.opened` event whose actor is the agent, and `Location: /api/v1/requests/{id}`. Example: [fixtures/request-command-result.suggested.json](fixtures/request-command-result.suggested.json).
+- **Body:** [`SuggestRequestInput`](schemas/inputs.schema.json), `{anchor?: AnchorInput|null, title, body, diff?: string|null}`. `title` is required. `diff` is the suggested change as `git diff` writes it against the review commit, 1 to 9 files, as in [Q14](#q14-propose-a-solution). Example: [fixtures/inputs.suggest-request.json](fixtures/inputs.suggest-request.json).
+- **Success:** 201 `RequestCommandResult` with one `request.opened` event whose actor is the agent, with the diff in `diff`, and `Location: /api/v1/requests/{id}`. Example: [fixtures/request-command-result.suggested.json](fixtures/request-command-result.suggested.json).
 - **Errors:**
-  - 422 `invalid_input`: the anchor errors of [Q2](#q2-open-a-request), a missing `title` or one that breaks the limits of [README.md section 2.2](README.md#22-text-limits), or the review already has 500 pending suggestions;
+  - 422 `invalid_input`: the anchor errors of [Q2](#q2-open-a-request), a missing `title` or one that breaks the limits of [README.md section 2.2](README.md#22-text-limits), a diff that is not in git format, has more than 9 files, or is too long, or the review already has 500 pending suggestions;
   - 409 `review_closed`;
   - 409 `repository_unavailable`: the clone is gone, for a suggestion with an anchor;
   - 409 `limit_exceeded` with `limit: requests_per_review`.
@@ -501,7 +502,7 @@ The agent opens a suggestion, which waits for the user. The anchor capture and t
 Example body, [fixtures/inputs.suggest-request.json](fixtures/inputs.suggest-request.json):
 
 ```json
-{"anchor":{"kind":"line","path":"src/Billing/InvoiceTotals.php","range":{"startLine":55,"endLine":55}},"title":"Round half cents up","body":"Round half cents up: use `PHP_ROUND_HALF_UP`.\n\n`PHP_ROUND_HALF_EVEN` rounds a tax of 12.5 cents to 12 cents. Invoices round a half cent up."}
+{"anchor":{"kind":"line","path":"src/Billing/InvoiceTotals.php","range":{"startLine":55,"endLine":55}},"title":"Round half cents up","body":"Round half cents up: use `PHP_ROUND_HALF_UP`.\n\n`PHP_ROUND_HALF_EVEN` rounds a tax of 12.5 cents to 12 cents. Invoices round a half cent up.","diff":"diff --git a/src/Billing/InvoiceTotals.php b/src/Billing/InvoiceTotals.php\nindex 3b18e51..9d2c4f7 100644\n--- a/src/Billing/InvoiceTotals.php\n+++ b/src/Billing/InvoiceTotals.php\n@@ -55 +55 @@\n-        $rounded = round($cents, 0, PHP_ROUND_HALF_EVEN);\n+        $rounded = round($cents, 0, PHP_ROUND_HALF_UP);\n"}
 ```
 
 ### Q21 Accept a suggestion

@@ -194,23 +194,24 @@ final class McpRestParityTest extends WebTestCase
         self::assertSame('agent', $mcp['startedBy']['kind']);
     }
 
-    #[TestDox('suggest_request with a title and flat anchor parameters equals the REST body of Q20')]
+    #[TestDox('suggest_request with a title, flat anchor parameters, and a diff equals the REST body of Q20')]
     public function testSuggestRequestEqualsQ20(): void
     {
         self::mockTime('2026-09-29 07:40:00');
         $title = 'Round half cents up';
         $body = 'Round half cents up.';
+        $diff = "diff --git a/src/Billing/InvoiceTotals.php b/src/Billing/InvoiceTotals.php\n--- a/src/Billing/InvoiceTotals.php\n+++ b/src/Billing/InvoiceTotals.php\n@@ -4 +4 @@\n-        return 1;\n+        return 2;\n";
 
-        $mcp = self::assertToolResult($this->mcp, $this->mcp->callTool('suggest_request', ['review' => $this->reviewId, 'title' => $title, 'body' => $body, 'anchorKind' => 'range', 'path' => self::INVOICE_TOTALS, 'startLine' => 3, 'endLine' => 5]), 'suggest_request');
+        $mcp = self::assertToolResult($this->mcp, $this->mcp->callTool('suggest_request', ['review' => $this->reviewId, 'title' => $title, 'body' => $body, 'anchorKind' => 'range', 'path' => self::INVOICE_TOTALS, 'startLine' => 3, 'endLine' => 5, 'diff' => $diff]), 'suggest_request');
         $rest = self::assertApiResponse(
-            self::bearerRequest($this->client, $this->secret, 'POST', "/api/v1/reviews/{$this->reviewId}/suggestions", ['anchor' => ['kind' => 'range', 'path' => self::INVOICE_TOTALS, 'range' => ['startLine' => 3, 'endLine' => 5]], 'title' => $title, 'body' => $body]),
+            self::bearerRequest($this->client, $this->secret, 'POST', "/api/v1/reviews/{$this->reviewId}/suggestions", ['anchor' => ['kind' => 'range', 'path' => self::INVOICE_TOTALS, 'range' => ['startLine' => 3, 'endLine' => 5]], 'title' => $title, 'body' => $body, 'diff' => $diff]),
             201,
             'request-command-result.schema.json',
         );
 
         $mcpRequestId = (string) $mcp['request']['id'];
         self::assertSame(self::canonical($mcp, $mcpRequestId, $mcpRequestId), self::canonical($rest, (string) $rest['request']['id'], $mcpRequestId));
-        self::assertSame(['range', 'pending', $title], [$mcp['request']['anchor']['kind'], $mcp['request']['suggestion'], $mcp['request']['title']]);
+        self::assertSame(['range', 'pending', $title, $diff], [$mcp['request']['anchor']['kind'], $mcp['request']['suggestion'], $mcp['request']['title'], $mcp['events'][0]['diff']]);
     }
 
     /**

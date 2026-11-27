@@ -13,6 +13,8 @@ const BODY = 'Use `PHP_ROUND_HALF_UP`.';
 
 const { note: NOTE } = fixture<{ note: string }>('inputs.dismiss-suggestion.json');
 
+const { diff: SUGGESTED_DIFF } = fixture<{ diff: string }>('inputs.suggest-request.json');
+
 const LABEL = '[data-testid="suggestion"]';
 
 const FILE_HEADER_LABEL = `[data-testid="file-header"] ${LABEL}`;
@@ -221,6 +223,28 @@ test.describe('Suggestion', () => {
 
         await expect(page.locator(REQUEST_ROWS).getByRole('checkbox')).toHaveCount(0);
         await expect(bulk.getByTestId('action-error')).toHaveText(/^Accepted 0 of 1\. /);
+    });
+
+    test('A suggested diff shows on the request detail with Download .diff, and the code view links to it', async ({ page, api }) => {
+        const review = new FakeReview(api);
+        const withDiff = review.agentSuggests({ kind: 'line', path: SMALL_FILE, range: { startLine: 11, endLine: 11 } }, TITLE, BODY, SUGGESTED_DIFF).id;
+        const withoutDiff = review.agentSuggests({ kind: 'line', path: SMALL_FILE, range: { startLine: 3, endLine: 3 } }, 'Drop strict types', BODY).id;
+        const suggestedDiff = page.locator(DETAIL_THREAD).getByRole('region', { name: 'Suggested diff', exact: true });
+
+        await openRequest(page, withDiff);
+        await expect(suggestedDiff.locator('[data-testid="proposal-diff-file"]')).toHaveAttribute('data-path', 'src/Billing/InvoiceTotals.php');
+        const downloading = page.waitForEvent('download');
+        await suggestedDiff.getByRole('button', { name: 'Download .diff', exact: true }).click();
+        expect((await downloading).suggestedFilename()).toBe(`${withDiff}-suggested.diff`);
+
+        await openRequest(page, withoutDiff);
+        await expect(page.locator(DETAIL_THREAD)).toContainText('suggested');
+        await expect(suggestedDiff).toHaveCount(0);
+
+        await openFile(page, review, SMALL_FILE);
+        const links = page.locator(`[data-testid="code-view"] ${SAVED_THREAD}`).getByRole('link', { name: 'Open the suggested diff', exact: true });
+        await expect(links).toHaveCount(1);
+        await expect(links).toHaveAttribute('href', `/requests/${withDiff}`);
     });
 
     test('The Suggestions filter sends suggestion=pending', async ({ page, api }) => {

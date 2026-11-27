@@ -46,6 +46,8 @@ final class SuggestionTest extends WebTestCase
 
     private const string BODY = 'Round half cents up: use `PHP_ROUND_HALF_UP`.';
 
+    private const string DIFF = "diff --git a/src/Billing/InvoiceTotals.php b/src/Billing/InvoiceTotals.php\n--- a/src/Billing/InvoiceTotals.php\n+++ b/src/Billing/InvoiceTotals.php\n@@ -4 +4 @@\n-        return round(\$cents);\n+        return round(\$cents, 0, PHP_ROUND_HALF_UP);\n";
+
     private KernelBrowser $client;
 
     private string $secret;
@@ -86,6 +88,26 @@ final class SuggestionTest extends WebTestCase
             );
             self::assertSame([['request.opened', 'agent', self::BODY]], array_map(static fn (array $event): array => [$event['type'], $event['actor']['kind'], $event['body']], $result['events']), $name);
         }
+    }
+
+    #[TestDox('A suggestion with a diff returns it on request.opened, and Q3 has it on the first thread entry')]
+    public function testSuggestionWithDiffShowsItOnTheFirstEntry(): void
+    {
+        $response = self::bearerRequest($this->client, $this->secret, 'POST', "/api/v1/reviews/{$this->reviewId}/suggestions", ['title' => self::TITLE, 'body' => self::BODY, 'diff' => self::DIFF]);
+        $result = self::assertApiResponse($response, 201, 'request-command-result.schema.json');
+
+        $request = self::assertApiResponse(self::apiRequest($this->client, 'GET', "/api/v1/requests/{$result['request']['id']}"), 200, 'request.schema.json');
+
+        self::assertSame([['request.opened', self::DIFF]], array_map(static fn (array $event): array => [$event['type'], $event['diff']], $result['events']));
+        self::assertSame(['request.opened', self::DIFF], [$request['thread'][0]['type'], $request['thread'][0]['diff']]);
+    }
+
+    #[TestDox('A diff of 10 files gets 422 invalid_input on diff')]
+    public function testDiffOfTenFilesGetsInvalidInput(): void
+    {
+        $response = self::bearerRequest($this->client, $this->secret, 'POST', "/api/v1/reviews/{$this->reviewId}/suggestions", ['title' => self::TITLE, 'body' => self::BODY, 'diff' => str_repeat(self::DIFF, 10)]);
+
+        self::assertSame(['diff'], array_column(self::assertApiError($response, 422, 'invalid_input')['details']['violations'] ?? [], 'field'));
     }
 
     #[TestDox('A session gets 403 forbidden')]

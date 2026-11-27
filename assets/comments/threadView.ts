@@ -31,6 +31,8 @@ export type CommentView = {
     /** Shown before the server confirms it. */
     pending: boolean;
     proposal: ProposalView | null;
+    /** The diff that an agent attached to its suggestion, on the `request.opened` entry. */
+    suggestedDiff: UnifiedDiff | null;
 };
 
 export type ThreadView = {
@@ -89,6 +91,7 @@ export function threadView(request: RequestThread): ThreadView {
                 questions: entry.questions,
                 pending: false,
                 proposal: 'request.proposed' === entry.type ? proposalView(entry, request.thread.slice(index + 1), request.proposal, reviewOpen) : null,
+                suggestedDiff: 'request.opened' === entry.type ? entry.diff : null,
             });
         }
     }
@@ -160,7 +163,7 @@ let pendingCount = 0;
 export function pendingComment(type: ThreadEntryType, body: string, author: Actor): CommentView {
     pendingCount += 1;
 
-    return { key: `pending-${pendingCount}`, type, author, occurredAt: new Date().toISOString(), body, pullRequestUrl: null, pullRequestState: 'unknown', question: false, questions: [], pending: true, proposal: null };
+    return { key: `pending-${pendingCount}`, type, author, occurredAt: new Date().toISOString(), body, pullRequestUrl: null, pullRequestState: 'unknown', question: false, questions: [], pending: true, proposal: null, suggestedDiff: null };
 }
 
 export function linesText(range: LineRange | null): string {

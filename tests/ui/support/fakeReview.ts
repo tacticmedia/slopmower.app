@@ -219,10 +219,10 @@ export class FakeReview {
     }
 
     /** Q20: a pending suggestion of the agent. */
-    agentSuggests(input: AnchorInput | null, title: string, body: string): Request {
+    agentSuggests(input: AnchorInput | null, title: string, body: string, diff: string | null = null): Request {
         const opened = this.#openRequest(input, body, null, false, title);
         this.#trackingOf(opened.id).lastAgentEventSeq = opened.lastEventSeq;
-        const suggested: Request = { ...opened, author: AGENT, suggestion: 'pending', awaiting: 'user', thread: opened.thread.map((entry) => ({ ...entry, actor: AGENT })) };
+        const suggested: Request = { ...opened, author: AGENT, suggestion: 'pending', awaiting: 'user', thread: opened.thread.map((entry) => ({ ...entry, actor: AGENT, diff })) };
         this.requests[this.requests.indexOf(opened)] = suggested;
 
         return suggested;

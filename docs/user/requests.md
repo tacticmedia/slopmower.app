@@ -108,7 +108,7 @@ The agent reads all requests of the group, makes one change in one commit, links
 
 ## Agent suggestions
 
-Your agent can review the code too. Click **Agent prompts** in the review header, copy the review prompt, **Review the code of Slopmower review <id> and suggest changes**, and give it to the agent, or ask the agent to review a part of a repository, for example "Review the src/Mcp directory with Slopmower and suggest changes". Without a review, the agent starts one. The agent changes no code. It opens one suggestion for each thing that it would change, on a line, a range of lines, a symbol, a file, or the whole review.
+Your agent can review the code too. Click **Agent prompts** in the review header, copy the review prompt, **Review the code of Slopmower review <id> and suggest changes**, and give it to the agent, or ask the agent to review a part of a repository, for example "Review the src/Mcp directory with Slopmower and suggest changes". Without a review, the agent starts one. The agent changes no code. It opens one suggestion for each thing that it would change, on a line, a range of lines, a symbol, a file, or the whole review. When the change is clear, the agent attaches a diff of it. The request page shows the diff below the text of the suggestion, with **Download .diff**, and the thread in the code links to it with **Open the suggested diff**.
 
 Each suggestion shows at once, marked **Suggestion**: in the list of requests, in the file header, and on its thread in the code. **Suggestions** on the **Requests** tab lists the suggestions that wait for you. You can discuss a suggestion in its thread before you decide.
 

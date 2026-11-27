@@ -73,6 +73,7 @@ final class EventRoundTripTest extends KernelTestCase
     private const string SOURCE_REVIEW = '01K6B3A1B2C3D4E5F6G7H8J9KM';
     private const string PROPOSAL = '01K6C2EVT00000000000001862';
     private const string TITLED_BODY = "Add a full-screen focus mode.\n\nIt hides the file tree and the request list, so the code uses the whole window.";
+    private const string SUGGESTED_DIFF = "diff --git a/src/Billing/InvoiceTotals.php b/src/Billing/InvoiceTotals.php\nindex 3b18e51..9d2c4f7 100644\n--- a/src/Billing/InvoiceTotals.php\n+++ b/src/Billing/InvoiceTotals.php\n@@ -55 +55 @@\n-        \$rounded = round(\$cents, 0, PHP_ROUND_HALF_EVEN);\n+        \$rounded = round(\$cents, 0, PHP_ROUND_HALF_UP);\n";
 
     #[TestDox('fromPayload(toPayload(event)) equals the event')]
     #[DataProvider('events')]
@@ -144,6 +145,18 @@ final class EventRoundTripTest extends KernelTestCase
         self::assertNull($event->group);
     }
 
+    #[TestDox('A request.opened payload without diff decodes with diff null')]
+    public function testDecodesRequestOpenedWithoutDiff(): void
+    {
+        $payload = self::eventFixturePayload('request.opened-suggested');
+        unset($payload['diff']);
+
+        $event = EventType::RequestOpened->decode($payload);
+
+        self::assertInstanceOf(RequestOpenedEvent::class, $event);
+        self::assertNull($event->diff);
+    }
+
     #[TestDox('A request.commented payload without questions decodes with no questions')]
     public function testDecodesRequestCommentedWithoutQuestions(): void
     {
@@ -208,6 +221,14 @@ final class EventRoundTripTest extends KernelTestCase
             null,
             new CarriedFrom(ReviewId::fromString(self::SOURCE_REVIEW), RequestId::fromString(self::REQUEST_B)),
             group: 'Tax rounding',
+        )];
+
+        yield 'request.opened of a suggestion with a diff' => ['request.opened-suggested', new RequestOpenedEvent(
+            null,
+            'Round half cents up: use `PHP_ROUND_HALF_UP`.',
+            null,
+            title: 'Round half cents up',
+            diff: ProposedDiff::fromString(self::SUGGESTED_DIFF),
         )];
     }
 

@@ -40,7 +40,7 @@ To track work as issues of the Slopmower issue tracker, use the skill
 | `mark_ready_for_review` | `id`, `note` | Finish a request that you hold |
 | `mark_wont_do` | `id`, `reason` | Decline a request, with evidence |
 | `propose_solution` | `id`, `plan`, `diff?` | Propose a plan, with a diff for a straightforward change, before you link commits |
-| `suggest_request` | `review`, `title`, `body`, `anchorKind?`, `path?`, `startLine?`, `endLine?`, `symbol?` | Suggest one change that the user accepts or dismisses |
+| `suggest_request` | `review`, `title`, `body`, `anchorKind?`, `path?`, `startLine?`, `endLine?`, `symbol?`, `diff?` | Suggest one change that the user accepts or dismisses, with a diff for a straightforward change |
 | `set_request_title` | `id`, `title` | Give a request without a title one, before you claim it |
 
 A `?` marks an optional parameter.
@@ -258,8 +258,12 @@ changes" or "Review the src/Mcp directory with Slopmower and suggest changes".
      does not find the symbol, use a range.
    - `anchorKind` `file`, with `path`, for a finding about the whole file.
    - No `anchorKind`, for a finding about the whole review.
-4. Do not edit code, claim, or commit for a suggestion. While a suggestion is
-   pending, only `reply_to_request` works on it.
+
+   When the change is clear, put it in `diff`: the output of `git diff`
+   against the `commitSha` of the review, 1 to 9 files.
+4. Do not edit code, claim, or commit for a suggestion, and do not change your
+   working tree for a diff. While a suggestion is pending, only
+   `reply_to_request` works on it.
 5. When you are finished, tell the user the review ID and how many changes you
    suggested.
 

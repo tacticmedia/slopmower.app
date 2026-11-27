@@ -9,7 +9,7 @@ export type ThreadEntry = {
     occurredAt: DateTime;
     /** Body, comment, plan, note, or reason, depending on the type. */
     body: string | null;
-    /** request.proposed only, when the agent attached one. */
+    /** request.proposed, or request.opened of a suggestion, when the agent attached one. */
     diff: UnifiedDiff | null;
     /** request.commented only. */
     commentId: Ulid | null;

@@ -59,7 +59,7 @@
       },
       "occurredAt": "2026-09-29T08:10:00Z",
       "body": "Round half cents up: use `PHP_ROUND_HALF_UP`.\n\n`PHP_ROUND_HALF_EVEN` rounds a tax of 12.5 cents to 12 cents. Invoices round a half cent up.",
-      "diff": null,
+      "diff": "diff --git a/src/Billing/InvoiceTotals.php b/src/Billing/InvoiceTotals.php\nindex 3b18e51..9d2c4f7 100644\n--- a/src/Billing/InvoiceTotals.php\n+++ b/src/Billing/InvoiceTotals.php\n@@ -55 +55 @@\n-        $rounded = round($cents, 0, PHP_ROUND_HALF_EVEN);\n+        $rounded = round($cents, 0, PHP_ROUND_HALF_UP);\n",
       "commentId": null,
       "question": false,
       "questions": [],

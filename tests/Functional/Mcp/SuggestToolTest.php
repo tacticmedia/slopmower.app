@@ -19,7 +19,7 @@ use PHPUnit\Framework\Attributes\TestDox;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * The flat anchor parameters of suggest_request, docs/specs/mcp.md section 4.17.
+ * The flat anchor parameters and the diff of suggest_request, docs/specs/mcp.md section 4.17.
  */
 final class SuggestToolTest extends WebTestCase
 {
@@ -51,5 +51,22 @@ final class SuggestToolTest extends WebTestCase
         self::assertSame(['path', 'startLine'], array_column($withoutKind['details']['violations'] ?? [], 'field'));
         self::assertSame(['path'], array_column($withoutPath['details']['violations'] ?? [], 'field'));
         self::assertSame(0, self::assertApiResponse(self::apiRequest($client, 'GET', "/api/v1/reviews/{$reviewId}/requests"), 200, 'lists.schema.json#/$defs/RequestPage')['total']);
+    }
+
+    #[TestDox('suggest_request stores the diff, and get_request returns it on the first thread entry')]
+    public function testSuggestRequestStoresTheDiff(): void
+    {
+        $this->useTemporaryLocalSources();
+        $this->newSource()->commit(self::codeFiles());
+        $client = static::createClient();
+        $user = self::signIn($client);
+        $reviewId = self::startCodeReview($client);
+        $mcp = new McpTestClient($client, self::storeToken($user)[1]);
+        $diff = "diff --git a/src/Billing/InvoiceTotals.php b/src/Billing/InvoiceTotals.php\n--- a/src/Billing/InvoiceTotals.php\n+++ b/src/Billing/InvoiceTotals.php\n@@ -4 +4 @@\n-        return 1;\n+        return 2;\n";
+
+        $suggested = self::assertToolResult($mcp, $mcp->callTool('suggest_request', ['review' => $reviewId, 'title' => 'Return 2', 'body' => 'Return 2.', 'diff' => $diff]), 'suggest_request');
+        $request = self::assertToolResult($mcp, $mcp->callTool('get_request', ['id' => $suggested['request']['id']]), 'get_request');
+
+        self::assertSame(['request.opened', $diff], [$request['thread'][0]['type'], $request['thread'][0]['diff']]);
     }
 }

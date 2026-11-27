@@ -1516,6 +1516,17 @@
                     "minLength": 1,
                     "maxLength": 1024,
                     "pattern": "^[^\\x00]*$"
+                },
+                "diff": {
+                    "type": [
+                        "null",
+                        "string"
+                    ],
+                    "default": null,
+                    "description": "Optional unified diff of the change from `git diff` against the review commit, at most 9 files",
+                    "minLength": 1,
+                    "maxLength": 65536,
+                    "pattern": "^[^\\x00]*$"
                 }
             },
             "required": [
@@ -1524,7 +1535,7 @@
                 "body"
             ]
         },
-        "description": "Suggest one change while you review code. The suggestion is a request that waits for the user, who accepts or dismisses it; do not edit code for it. Give it a title: one line of at most 80 characters that summarizes the body. Use the narrowest anchor: anchorKind line or range with path, startLine, and endLine; symbol with path and the fully qualified name in symbol, for example App\\Billing\\InvoiceTotals::total(); file with path. Without anchorKind the suggestion concerns the whole review. If the server does not find the symbol, use a range. An accepted suggestion comes back through get_updates as a request that waits for you.",
+        "description": "Suggest one change while you review code. The suggestion is a request that waits for the user, who accepts or dismisses it; do not edit code for it. Give it a title: one line of at most 80 characters that summarizes the body. Use the narrowest anchor: anchorKind line or range with path, startLine, and endLine; symbol with path and the fully qualified name in symbol, for example App\\Billing\\InvoiceTotals::total(); file with path. Without anchorKind the suggestion concerns the whole review. If the server does not find the symbol, use a range. When the change is clear, attach it in diff: a unified diff from `git diff` against the commitSha of the review, at most 9 files; do not change your working tree for it. An accepted suggestion comes back through get_updates as a request that waits for you.",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,

@@ -7,7 +7,7 @@ namespace App\Controller\Api\Input;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * inputs.schema.json#/$defs/SuggestRequestInput.
+ * inputs.schema.json#/$defs/SuggestRequestInput. The decider checks the diff format.
  */
 final readonly class SuggestRequestInput
 {
@@ -23,6 +23,8 @@ final readonly class SuggestRequestInput
         #[Assert\NotBlank(normalizer: 'trim')]
         #[Assert\Length(max: 65536)]
         public ?string $body = null,
+        #[Assert\Length(max: 65536)]
+        public ?string $diff = null,
     ) {
     }
 }

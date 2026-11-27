@@ -11,6 +11,7 @@ import { PlanToApproveLabel } from '../requests/PlanToApproveLabel';
 import { ProposalDecision, ProposalEntry } from '../requests/ProposalEntry';
 import { PullRequestStateLabel } from '../requests/PullRequestStateLabel';
 import { StatusLabel } from '../requests/StatusLabel';
+import { SuggestedDiff } from '../requests/SuggestedDiff';
 import { SuggestionActions } from '../requests/SuggestionActions';
 import { SuggestionLabel } from '../requests/SuggestionLabel';
 import { CommentBox, type CommentBoxHandle, type CommentText } from './CommentBox';
@@ -116,7 +117,7 @@ export function ThreadBox({ thread, caller, showHeader = true, detail = false, b
             )}
             <ol className={styles.comments}>
                 {comments.map((comment) => {
-                    const { body, proposal } = comment;
+                    const { body, proposal, suggestedDiff } = comment;
 
                     return (
                         <ThreadComment
@@ -127,6 +128,7 @@ export function ThreadBox({ thread, caller, showHeader = true, detail = false, b
                             onQuote={thread.replyable && null !== body ? () => replyBox.current?.quote(body) : null}
                         >
                             {null !== proposal && <ProposalEntry proposal={proposal} requestId={requestId} detail={detail} />}
+                            {null !== suggestedDiff && <SuggestedDiff diff={suggestedDiff} eventId={comment.key} requestId={requestId} detail={detail} />}
                         </ThreadComment>
                     );
                 })}

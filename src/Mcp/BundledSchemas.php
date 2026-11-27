@@ -2383,7 +2383,7 @@ final class BundledSchemas
                             ['$ref' => '#/$defs/UnifiedDiff'],
                             ['type' => 'null'],
                         ],
-                        'description' => 'request.proposed only: the proposed change, when the agent attached one.',
+                        'description' => 'request.proposed: the proposed change; request.opened of a suggestion: the suggested change; each when the agent attached one. Else null.',
                     ],
                     'commentId' => [
                         'anyOf' => [

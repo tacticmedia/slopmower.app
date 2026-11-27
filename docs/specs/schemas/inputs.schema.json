@@ -193,6 +193,17 @@
         },
         "body": {
           "$ref": "common.schema.json#/$defs/Markdown"
+        },
+        "diff": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/UnifiedDiff"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The suggested change, against the review commit. Absent or null: no diff."
         }
       }
     },
