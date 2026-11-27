@@ -1,4 +1,4 @@
-import { Button, FormControl, Heading, Link, Radio, RadioGroup, Select, TextInput } from '@primer/react';
+import { Button, FormControl, Heading, Link, Radio, RadioGroup, TextInput } from '@primer/react';
 import { useId, useRef, useState } from 'react';
 import { Link as RouterLink, useFetcher, useLoaderData } from 'react-router';
 import type { ActionResult } from '../../api/actionResult';
@@ -18,6 +18,15 @@ import type { NewIssueIntent } from './issueData';
 
 const PRIORITY_TEXT: Record<IssuePriority, string> = { top: 'Top', urgent: 'Urgent', high: 'High', normal: 'Normal', low: 'Low', none: 'None' };
 
+const PRIORITY_CAPTIONS: Record<IssuePriority, string> = {
+    top: 'First, before all open issues.',
+    urgent: 'After the first 10 percent of the open issues.',
+    high: 'After the first 25 percent of the open issues.',
+    normal: 'After the first 50 percent of the open issues.',
+    low: 'After the first 75 percent of the open issues.',
+    none: 'Last, after all open issues.',
+};
+
 const CATEGORY_CAPTIONS: Record<IssueCategory, string> = {
     bug: 'Something that exists is wrong.',
     change: 'A feature, an alteration, a refactoring, or an upgrade.',
@@ -25,8 +34,8 @@ const CATEGORY_CAPTIONS: Record<IssueCategory, string> = {
 
 /**
  * I6 with a title, a category, a priority, a problem, and acceptance criteria. No category is chosen at first (D133), and
- * the priority is "None", the last place (D137). The issue is a draft, and its page sets the status. The problem and the
- * acceptance criteria keep their text over a reload (D109).
+ * the priority is "Normal" (D137). The issue is a draft, and its page sets the status. The problem and the acceptance
+ * criteria keep their text over a reload (D109).
  */
 export function NewIssueRoute() {
     const project = useLoaderData<Project>();
@@ -34,7 +43,7 @@ export function NewIssueRoute() {
     const draftKey = `project:${project.key}:new-issue`;
     const [title, setTitle] = useState('');
     const [category, setCategory] = useState<IssueCategory | null>(null);
-    const [priority, setPriority] = useState<IssuePriority>('none');
+    const [priority, setPriority] = useState<IssuePriority>('normal');
     const criteriaDraftKey = `${draftKey}:acceptance-criteria`;
     const [problem, setProblem] = useSessionDraft(draftKey);
     const [acceptanceCriteria, setAcceptanceCriteria] = useSessionDraft(criteriaDraftKey);
@@ -81,17 +90,17 @@ export function NewIssueRoute() {
                         </FormControl>
                     ))}
                 </RadioGroup>
-                <FormControl disabled={busy}>
-                    <FormControl.Label>Priority</FormControl.Label>
-                    <Select value={priority} onChange={(event) => setPriority(ISSUE_PRIORITIES.find((known) => known === event.target.value) ?? 'none')}>
-                        {ISSUE_PRIORITIES.map((known) => (
-                            <Select.Option key={known} value={known}>
-                                {PRIORITY_TEXT[known]}
-                            </Select.Option>
-                        ))}
-                    </Select>
-                    <FormControl.Caption>The place among the open issues of the category: Top is first, None is last. Urgent, High, Normal, and Low come after the first 10, 25, 50, and 75 percent.</FormControl.Caption>
-                </FormControl>
+                <RadioGroup name="priority" disabled={busy}>
+                    <RadioGroup.Label>Priority</RadioGroup.Label>
+                    <RadioGroup.Caption>The place of the new issue among the open issues of its category. You can move the issue later.</RadioGroup.Caption>
+                    {ISSUE_PRIORITIES.map((known) => (
+                        <FormControl key={known}>
+                            <Radio value={known} checked={known === priority} onChange={() => setPriority(known)} />
+                            <FormControl.Label>{PRIORITY_TEXT[known]}</FormControl.Label>
+                            <FormControl.Caption>{PRIORITY_CAPTIONS[known]}</FormControl.Caption>
+                        </FormControl>
+                    ))}
+                </RadioGroup>
                 <FormControl id={editorId}>
                     <FormControl.Label>{sectionTitle('problem', category)}</FormControl.Label>
                     <MarkdownEditor

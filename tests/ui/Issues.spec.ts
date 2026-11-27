@@ -630,8 +630,9 @@ test.describe('Issues', () => {
         await expect(task).toHaveAttribute('placeholder', 'What is wanted. Not how to build it.');
         await task.fill('The PDF does not say how the total rounds.');
         await criteria.fill('The footer of the PDF names the rounding mode.');
-        await expect(page.getByRole('combobox', { name: 'Priority' })).toHaveValue('none');
-        await page.getByRole('combobox', { name: 'Priority' }).selectOption('Urgent');
+        await expect(page.getByRole('radio', { name: 'Normal' })).toBeChecked();
+        await expect(page.getByTestId('new-issue').getByText('After the first 10 percent of the open issues.')).toBeVisible();
+        await page.getByRole('radio', { name: 'Urgent' }).check();
         await page.getByRole('button', { name: 'Create issue' }).click();
 
         await expect(page).toHaveURL('/issues/BILL-13');
