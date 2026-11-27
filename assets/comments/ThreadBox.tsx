@@ -4,6 +4,7 @@ import { lazy, type ReactNode, Suspense, useOptimistic, useRef, useTransition } 
 import { Link as RouterLink, useFetcher } from 'react-router';
 import type { ActionResult } from '../api/actionResult';
 import type { Actor } from '../api/types/actor';
+import type { Ulid } from '../api/types/common';
 import { OutdatedLabel } from '../requests/OutdatedLabel';
 import { PlanToApproveLabel } from '../requests/PlanToApproveLabel';
 import { ProposalDecision, ProposalEntry } from '../requests/ProposalEntry';
@@ -12,7 +13,7 @@ import { StatusLabel } from '../requests/StatusLabel';
 import { SuggestionActions } from '../requests/SuggestionActions';
 import { SuggestionLabel } from '../requests/SuggestionLabel';
 import { CommentBox, type CommentBoxHandle, type CommentText } from './CommentBox';
-import { QuestionForm, QuestionList } from './Questions';
+import { QuestionForm, QuestionList, WithdrawnQuestions } from './Questions';
 import type { CommentIntent } from './commentIntent';
 import styles from './ThreadBox.module.css';
 import { type CommentView, linesText, pendingComment, type ThreadView } from './threadView';
@@ -129,12 +130,19 @@ export function ThreadBox({ thread, caller, showHeader = true, detail = false, b
                 </div>
             )}
             {beforeReply}
+            {null !== requestId && (
+                <div className={styles.withdrawn}>
+                    {thread.withdrawnQuestions.map(({ key, questions }) => (
+                        <WithdrawnQuestions key={key} questions={questions} draftKey={answersDraftKey(requestId, key)} />
+                    ))}
+                </div>
+            )}
             {thread.replyable && null !== requestId && null !== thread.openQuestions && (
                 <QuestionForm
                     key={thread.openQuestions.key}
                     label="Questions of the agent"
                     questions={thread.openQuestions.questions}
-                    draftKey={`request:${requestId}:answers:${thread.openQuestions.key}`}
+                    draftKey={answersDraftKey(requestId, thread.openQuestions.key)}
                     intent={(questions, answersKey): CommentIntent => ({ intent: 'reply', requestId, input: { body: '', questions }, draftKey: answersKey })}
                 />
             )}
@@ -154,6 +162,10 @@ export function ThreadBox({ thread, caller, showHeader = true, detail = false, b
             )}
         </article>
     );
+}
+
+function answersDraftKey(requestId: Ulid, questionsKey: string): string {
+    return `request:${requestId}:answers:${questionsKey}`;
 }
 
 type ThreadCommentProps = {

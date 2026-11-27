@@ -44,4 +44,23 @@ test.describe('AgentQuestions', () => {
         await expect(answers).toHaveText(['Yes', 'Money']);
         await expect(page.locator(`${DETAIL_THREAD} [data-testid="comment-questions"]`)).toHaveCount(2);
     });
+
+    test('Questions that the agent asked again show the typed answers without a link, and "Discard" removes them', async ({ page, api }) => {
+        const review = new FakeReview(api);
+        const request = review.seedGeneral('Use Money instead of float for totals.');
+        review.agentAsks(request.id, 'Two questions before I start.', QUESTIONS);
+        await openRequest(page, request.id);
+        await page.locator(FORM).getByRole('group', { name: QUESTIONS[0]?.question }).getByRole('button', { name: 'Yes', exact: true }).click();
+        review.agentAsks(request.id, 'One question is left.', QUESTIONS.slice(1));
+        await page.reload();
+        const notice = page.locator(DETAIL_THREAD).getByRole('region', { name: 'The agent replaced these questions.' });
+
+        await expect(notice.locator('[data-testid="comment-questions"] > li')).toHaveText(['Cover the shipping totals too?Yes', 'Which type holds the amounts?']);
+        await expect(notice.getByRole('link')).toHaveCount(0);
+        await notice.getByRole('button', { name: 'Discard' }).click();
+        await expect(notice).toHaveCount(0);
+        await page.reload();
+        await expect(page.locator(FORM)).toBeVisible();
+        await expect(notice).toHaveCount(0);
+    });
 });

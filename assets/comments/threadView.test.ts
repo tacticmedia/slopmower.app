@@ -70,6 +70,13 @@ describe('ThreadViewTest', () => {
         );
     });
 
+    it('An agent question comment is withdrawn when the next comment with questions is from the agent too', () => {
+        const withdrawn = (subject: ReviewRequest): string[] => threadView(subject).withdrawnQuestions.map(({ key }) => key);
+
+        expect(withdrawn(withComments({ kind: 'agent', answer: null }, { kind: 'agent', answer: null }))).toEqual(['01K6C2EVT00000000000001900']);
+        expect(withdrawn(withComments({ kind: 'agent', answer: null }, { kind: 'user', answer: 'Yes' }, { kind: 'agent', answer: null }))).toEqual([]);
+    });
+
     it('An answer comment without text has no body', () => {
         const answered = threadView(withComments({ kind: 'user', answer: 'Yes' }));
 

@@ -1,4 +1,4 @@
-import { ActionList, ActionMenu, Banner, Button, Link, RelativeTime } from '@primer/react';
+import { ActionList, ActionMenu, Button, Link, RelativeTime } from '@primer/react';
 import { InlineMessage } from '@primer/react/experimental';
 import { type ReactNode, useEffect, useId, useRef, useState, useTransition } from 'react';
 import { Link as RouterLink, useFetcher, useLoaderData, useNavigate } from 'react-router';
@@ -8,9 +8,8 @@ import type { IssueCommentInput } from '../../api/types/inputs';
 import type { Issue, IssueEntry, IssueLink } from '../../api/types/issue';
 import { CommentBox, type CommentText } from '../../comments/CommentBox';
 import { MarkdownBody } from '../../comments/MarkdownBody';
-import { QuestionForm, QuestionList, withDraftAnswers } from '../../comments/Questions';
+import { QuestionForm, WithdrawnQuestions } from '../../comments/Questions';
 import { useDocumentTitle } from '../../layout/useDocumentTitle';
-import { removeSessionDraft, useSessionDraft } from '../../layout/useSessionDraft';
 import sidebarStyles from '../../requests/RequestSidebar.module.css';
 import { dateTimeFormat } from '../../settings/TokenTable';
 import { ActorName, COMMENT_LABEL_MEANINGS, COMMENT_LABEL_TEXT } from './CommentParts';
@@ -104,7 +103,15 @@ export function IssueRoute() {
                                 onSend={sentFrom}
                             />
                         ) : (
-                            isWithdrawnQuestion(entry, thread) && <WithdrawnQuestions key={entry.id} entry={entry} draftKey={answersDraftKey(issue.key, entry)} />
+                            isWithdrawnQuestion(entry, thread) &&
+                            null !== entry.replacedBy && (
+                                <WithdrawnQuestions
+                                    key={entry.id}
+                                    questions={entry.questions}
+                                    draftKey={answersDraftKey(issue.key, entry)}
+                                    newer={<EntryLink id={entry.replacedBy}>Newer version</EntryLink>}
+                                />
+                            )
                         ),
                     )}
                     <CommentForm issueKey={issue.key} />
@@ -268,35 +275,6 @@ function OpenQuestions({
                 handOver={null === next ? undefined : (questions, answersKey) => send({ body: '', replaces: entry.id, questions, waitingFor: next }, answersKey)}
             />
         </section>
-    );
-}
-
-/** The typed answers of a withdrawn question comment, in the place of its form, until "Discard". */
-function WithdrawnQuestions({ entry, draftKey }: { entry: IssueEntry; draftKey: string }) {
-    const [draft, , revert] = useSessionDraft(draftKey);
-    const questions = withDraftAnswers(entry.questions, draft);
-    const discard = (): void => {
-        removeSessionDraft(draftKey);
-        revert();
-    };
-
-    if (null === questions || null === entry.replacedBy) {
-        return null;
-    }
-
-    return (
-        <Banner
-            variant="warning"
-            title="The agent replaced these questions."
-            description={
-                <div className={styles.withdrawn}>
-                    <EntryLink id={entry.replacedBy}>Newer version</EntryLink>
-                    <QuestionList questions={questions} />
-                </div>
-            }
-            primaryAction={<Banner.PrimaryAction onClick={discard}>Discard</Banner.PrimaryAction>}
-            data-testid="withdrawn-questions"
-        />
     );
 }
 

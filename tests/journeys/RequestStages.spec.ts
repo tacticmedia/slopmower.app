@@ -65,6 +65,14 @@ test.describe('RequestStages', () => {
         await openRequest(page, asked.id);
         await captureScreen('Agent question', page.locator(DETAIL_THREAD).getByText('Should the test cover a negative amount too?'));
 
+        const question = { question: 'Cover a negative amount too?', detail: null, answer: null };
+        review.agentAsks(asked.id, 'One choice before the test.', [question]);
+        await page.reload();
+        await page.locator(DETAIL_THREAD).getByRole('button', { name: 'Yes', exact: true }).click();
+        review.agentAsks(asked.id, 'One choice before the test, with the zero case named.', [{ ...question, question: 'Cover a negative amount next to the zero case too?' }]);
+        await page.reload();
+        await captureScreen('Request replaced questions', page.locator(DETAIL_THREAD).getByRole('region', { name: 'The agent replaced these questions.' }));
+
         review.agentClaims(planned.id);
         const { eventId } = review.agentProposes(planned.id, PLAN, DIFF);
         await openRequest(page, planned.id);

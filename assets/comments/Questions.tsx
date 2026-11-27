@@ -1,11 +1,11 @@
-import { Button, TextInput } from '@primer/react';
+import { Banner, Button, TextInput } from '@primer/react';
 import { InlineMessage } from '@primer/react/experimental';
-import { lazy, type SubmitEvent, Suspense, useId, useRef } from 'react';
+import { lazy, type ReactNode, type SubmitEvent, Suspense, useId, useRef } from 'react';
 import { type SubmitTarget, useFetcher } from 'react-router';
 import type { ActionResult } from '../api/actionResult';
 import type { Question } from '../api/types/common';
 import type { QuestionInput } from '../api/types/inputs';
-import { useSessionDraft } from '../layout/useSessionDraft';
+import { removeSessionDraft, useSessionDraft } from '../layout/useSessionDraft';
 import { IssueKeyText } from './IssueKeyText';
 import styles from './Questions.module.css';
 import { useUnsavedComment } from './UnsavedCommentGuard';
@@ -132,8 +132,45 @@ export function QuestionForm({ questions, label, draftKey, intent, dismiss, hand
     );
 }
 
+type WithdrawnQuestionsProps = {
+    questions: Question[];
+    /** The {@link QuestionForm} draft key of the replaced question comment. */
+    draftKey: string;
+    /** A link to the question comment that replaced it. */
+    newer?: ReactNode;
+};
+
+/** The typed answers of a question comment that the agent replaced, in the place of its form, until "Discard" (D124). */
+export function WithdrawnQuestions({ questions, draftKey, newer }: WithdrawnQuestionsProps) {
+    const [draft, , revert] = useSessionDraft(draftKey);
+    const answered = withDraftAnswers(questions, draft);
+    const discard = (): void => {
+        removeSessionDraft(draftKey);
+        revert();
+    };
+
+    if (null === answered) {
+        return null;
+    }
+
+    return (
+        <Banner
+            variant="warning"
+            title="The agent replaced these questions."
+            description={
+                <div className={styles.withdrawn}>
+                    {newer}
+                    <QuestionList questions={answered} />
+                </div>
+            }
+            primaryAction={<Banner.PrimaryAction onClick={discard}>Discard</Banner.PrimaryAction>}
+            data-testid="withdrawn-questions"
+        />
+    );
+}
+
 /** The questions with the answers of the {@link QuestionForm} draft `draft`, or null when it has no answer. */
-export function withDraftAnswers(questions: Question[], draft: string): Question[] | null {
+function withDraftAnswers(questions: Question[], draft: string): Question[] | null {
     const given = draftAnswers(draft, questions.length).map(givenAnswer);
 
     return given.some((answer) => '' !== answer) ? questions.map((question, index) => ({ ...question, answer: given[index] || null })) : null;

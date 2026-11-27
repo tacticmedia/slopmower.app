@@ -104,6 +104,19 @@
     border-top: var(--borderWidth-thin) solid var(--borderColor-muted);
 }
 
+.withdrawn {
+    display: flex;
+    flex-direction: column;
+    gap: var(--base-size-8);
+    padding: var(--base-size-12);
+    border-top: var(--borderWidth-thin) solid var(--borderColor-muted);
+}
+
+/* No replaced question comment has typed answers. */
+.withdrawn:empty {
+    display: none;
+}
+
 .carriedFrom {
     margin: 0;
     padding: var(--base-size-8) var(--base-size-12);

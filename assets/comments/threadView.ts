@@ -57,6 +57,8 @@ export type ThreadView = {
     carriedFrom: CarriedFrom | null;
     /** The questions of the latest agent comment with questions, until a later user comment answers them (D107). */
     openQuestions: { key: string; questions: Question[] } | null;
+    /** The agent comments with questions that a later agent comment with questions replaced (D124). */
+    withdrawnQuestions: { key: string; questions: Question[] }[];
 };
 
 /** Entries that show without a body, a diff, or a pull request: their caption says what happened. */
@@ -104,13 +106,25 @@ export function threadView(request: ReviewRequest): ThreadView {
         suggestionButtons: suggestionButtons(request.allowedActions),
         carriedFrom: request.carriedFrom,
         openQuestions: openQuestions(request.thread),
+        withdrawnQuestions: withdrawnQuestions(request.thread),
     };
 }
 
+/** The agent comments that ask questions and the user comments that answer them. */
+function withQuestions(thread: readonly ThreadEntry[]): ThreadEntry[] {
+    return thread.filter(({ type, questions }) => 'request.commented' === type && questions.length > 0);
+}
+
 function openQuestions(thread: readonly ThreadEntry[]): ThreadView['openQuestions'] {
-    const asked = thread.findLast(({ type, questions }) => 'request.commented' === type && questions.length > 0);
+    const asked = withQuestions(thread).at(-1);
 
     return undefined !== asked && 'agent' === asked.actor.kind ? { key: asked.eventId, questions: asked.questions } : null;
+}
+
+function withdrawnQuestions(thread: readonly ThreadEntry[]): ThreadView['withdrawnQuestions'] {
+    const asked = withQuestions(thread);
+
+    return asked.filter(({ actor }, index) => 'agent' === actor.kind && 'agent' === asked[index + 1]?.actor.kind).map(({ eventId, questions }) => ({ key: eventId, questions }));
 }
 
 function proposalView(entry: ThreadEntry, laterEntries: readonly ThreadEntry[], current: Proposal | null): ProposalView {
