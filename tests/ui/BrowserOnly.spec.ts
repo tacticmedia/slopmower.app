@@ -2,7 +2,7 @@ import { commitDiff, commitLink, modifiedFile, sha1 } from './support/builders';
 import { CODE_HOST, openFile } from './support/codeView';
 import { FakeGitHub } from './support/fakeGitHub';
 import { FakeReview } from './support/fakeReview';
-import { LARGE_FILE, SMALL_FILE, SMALL_FILE_TEXT, SYMBOL_FILE } from './support/files';
+import { codeViewFiles, LARGE_FILE, SMALL_FILE, SMALL_FILE_TEXT, SYMBOL_FILE } from './support/files';
 import { json } from './support/mockApi';
 import { expect, test } from './support/test';
 
@@ -70,6 +70,20 @@ test.describe('BrowserOnly', () => {
 
         await expect(page.getByRole('region', { name: 'README.md' }).getByRole('heading', { name: 'Code view' })).toBeVisible();
         expect(gitHub.calls).toHaveLength(1);
+    });
+
+    test('A README image with a relative path loads from GitHub with the token at the review commit, and renders', async ({ page, api }) => {
+        const review = new FakeReview(api, { browserOnly: true, files: { ...codeViewFiles(), 'docs/README.md': '# Docs\n\n![Logo](img/logo.svg)\n', 'docs/img/logo.svg': null } });
+        // An SVG renders from a `blob:` URL only with its image type.
+        const gitHub = new FakeGitHub(page, (blobSha) => review.blob(blobSha), { 'docs/img/logo.svg': '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8"/>' });
+        await gitHub.install();
+
+        await page.goto(`/reviews/${review.id}/tree/docs`);
+
+        const logo = page.getByRole('region', { name: 'README.md' }).getByRole('img', { name: 'Logo' });
+        await expect(logo).toHaveAttribute('src', /^blob:/);
+        await expect(logo).toHaveJSProperty('naturalWidth', 12);
+        expect(gitHub.calls).toContainEqual({ path: `/repos/acme/billing/contents/docs/img/logo.svg?ref=${review.review.commitSha}`, authorization: `Bearer ${FakeGitHub.TOKEN}` });
     });
 
     test('A 401 of GitHub asks R11 for the token again and reads the blob with it', async ({ page, api }) => {
