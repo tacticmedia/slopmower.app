@@ -1,7 +1,8 @@
 when@dev: &dev
     # See full configuration: https://symfony.com/bundles/ZenstruckFoundryBundle/current/index.html#full-default-bundle-configuration
     zenstruck_foundry:
-        enable_auto_refresh_with_lazy_objects: true
+        # A refresh reads through the tenant SQL filter, which has no tenant after a request of a test.
+        enable_auto_refresh_with_lazy_objects: false
         persistence:
             # Flush only once per call of `PersistentObjectFactory::create()`
             flush_once: true

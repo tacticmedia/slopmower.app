@@ -23,6 +23,8 @@ use App\Entity\Project;
 use App\Entity\Repository;
 use App\Entity\Review;
 use App\Entity\User;
+use App\Factory\ApiTokenFactory;
+use App\Factory\RepositoryFactory;
 use App\Tenancy\TenantFilter;
 use App\Tests\Support\Domain\RequestScenario;
 use App\Tests\Support\Fixtures\TenantFixtures;
@@ -49,11 +51,8 @@ trait ApiFixtures
      */
     private static function storeRepository(TenantId $tenantId, string $directory): Repository
     {
-        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
-        $repository = Repository::local($tenantId, RepositoryName::local($directory), $directory, Clock::get()->now());
-        $entityManager->persist($repository);
-        $entityManager->flush();
-        $entityManager->clear();
+        $repository = RepositoryFactory::createOne(['tenantId' => $tenantId, 'localDirectory' => $directory]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
 
         return $repository;
     }
@@ -101,14 +100,13 @@ trait ApiFixtures
         \assert($owner instanceof User);
         $now = Clock::get()->now();
         $secret = ApiTokenSecret::generate();
-        $token = new ApiToken($owner, $name, $scope, $secret, $now, $expiresAt);
+        $tokens = ApiTokenFactory::new();
 
         if ($revoked) {
-            $token->revoke($now);
+            $tokens = $tokens->afterInstantiate(static fn (ApiToken $token) => $token->revoke($now));
         }
 
-        $entityManager->persist($token);
-        $entityManager->flush();
+        $token = $tokens->create(['user' => $owner, 'name' => $name, 'repository' => $scope, 'secret' => $secret, 'createdAt' => $now, 'expiresAt' => $expiresAt]);
         $entityManager->clear();
 
         return [$token, $secret->value];

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Support\Fixtures;
 
-use App\Domain\Identity\TenantId;
-use App\Entity\Tenant;
 use App\Entity\User;
+use App\Factory\TenantFactory;
+use App\Factory\UserFactory;
 use Doctrine\Persistence\ObjectManager;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -50,14 +50,10 @@ final class TenantFixtures
     public function create(): User
     {
         $now = Clock::get()->now();
-        $tenant = new Tenant(TenantId::generate(), $now);
-        $user = null === $this->githubUserId
-            ? User::local($tenant->getId(), $this->login, $now)
-            : User::gitHub($tenant->getId(), $this->githubUserId, $this->login, null, null, $now);
+        $tenant = TenantFactory::createOne(['createdAt' => $now]);
+        $users = null === $this->githubUserId ? UserFactory::new() : UserFactory::new()->gitHub($this->githubUserId);
+        $user = $users->create(['tenantId' => $tenant->getId(), 'login' => $this->login, 'signedInAt' => $now]);
 
-        $this->objectManager->persist($tenant);
-        $this->objectManager->persist($user);
-        $this->objectManager->flush();
         $this->objectManager->clear();
 
         return $user;
