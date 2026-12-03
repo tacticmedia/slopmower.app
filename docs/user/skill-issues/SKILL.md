@@ -239,8 +239,32 @@ Write each text of an issue in ASD-STE100 Simplified Technical English.
 
 ## Rules
 
-- One issue per user request. Work on a tracked issue goes into its `notes`
-  and its thread, not into a new issue.
+- One issue per deliverable that the user can accept or reject alone. A
+  request that one review can accept is one issue.
+- Split a request into a parent issue and child issues when one of these is
+  true:
+  - the request names phases, milestones, or parts that end with their own
+    check, report, or stop;
+  - the work needs more than one plan approval or more than one review;
+  - more than one agent works on it, or its parts land on different branches
+    or worktrees;
+  - the result does not fit into the 1,500 characters of `result`;
+  - the requested body of work includes several components that can be planned for,
+    worked on and approved separately.
+- The parent holds the goal and the order of the children. Each child has
+  its own problem, acceptance criteria, plan, and result, and a `blocked_by`
+  link to the child that must come first. The parent has a `blocked_by` link
+  to each child. Create the children before the work starts. Don't track progress of
+  child issues in the parent. The parent becomes workflow anchor, not knowledge base.
+- Work on a tracked deliverable goes into its `notes` and its thread, not
+  into a new issue.
+- Slopmower holds the development memory: briefs, decisions, plans,
+  research, reviews, and deviations, each in the issue where the work
+  happened. Do not write them into Markdown files in the repository. The
+  repository keeps one short architecture document of the current state,
+  and the operating rules that a developer needs today. Read the
+  architecture document first, then find the detail with `list_issues`,
+  `get_issue`, and `list_comments`.
 - Your first write holds an issue for your session for 2 hours while it
   waits for an agent, and each write renews it. When `claim` names another
   session, or the server refuses a write on `session`, take another issue. To
