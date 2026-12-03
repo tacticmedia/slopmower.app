@@ -51,7 +51,7 @@ final class YoloModeTest extends WebTestCase
             self::assertToolError($this->mcp->callTool('yolo_set_approval', ['issue' => 'SM-1', 'session' => self::OTHER, 'approval' => 'self']), 'forbidden'),
             self::assertToolError($this->mcp->callTool('yolo_release_claim', ['issue' => 'SM-1']), 'forbidden'),
         ];
-        $issue = $this->call('get_issue', ['issue' => 'SM-1'])['issue'];
+        $issue = $this->call('get_issue', ['issue' => 'SM-1'] + self::WHOLE_ISSUE)['issue'];
 
         self::assertSame([self::YOLO_MODE_OFF, self::YOLO_MODE_OFF], array_column($errors, 'message'));
         self::assertSame(['user', self::HOLDER], [$issue['approval'], $issue['claim']['session']]);
@@ -65,7 +65,7 @@ final class YoloModeTest extends WebTestCase
         $refused = self::assertToolError($this->mcp->callTool('update_issue', ['issue' => 'SM-1', 'session' => self::HOLDER, 'approval' => 'self']), 'invalid_input');
         $lowered = $this->call('yolo_set_approval', ['issue' => 'SM-1', 'session' => self::HOLDER, 'approval' => 'self']);
         $byOther = self::assertToolError($this->mcp->callTool('yolo_set_approval', ['issue' => 'SM-1', 'session' => self::OTHER, 'approval' => 'agent_review']), 'invalid_input');
-        $entry = array_last($this->call('get_issue', ['issue' => 'SM-1', 'history' => true])['thread']);
+        $entry = array_last($this->call('get_issue', ['issue' => 'SM-1', 'history' => true] + self::WHOLE_ISSUE)['thread']);
 
         self::assertSame(['approval'], array_column($refused['details']['violations'] ?? [], 'field'));
         self::assertSame(['self', self::HOLDER], [$lowered['approval'], $lowered['claim']['session']]);

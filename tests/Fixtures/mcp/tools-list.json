@@ -45,14 +45,14 @@
                 "reviewNote"
             ]
         },
-        "description": "Record that another agent or subagent reviewed the plan of an issue. Use it in a project with approvalMode agent_review, before you set in_progress. The reviewer reads plan of planRevision and notes, and checks that plan solves problem and that notes does nothing that plan does not say; reviewer is its name and reviewNote its findings. The author of a plan does not review it. Fails with invalid_input in approvalMode user, for an issue without a plan, and for a planRevision that is not the newest: then call get_issue and review the newest plan. A plan with new text clears the approval. The call holds the issue for your session for 2 hours, and is refused on session while another session holds it. A call after which the issue waits for a user or for nobody ends the claim.",
+        "description": "Record that another agent or subagent reviewed the plan of an issue. Use it in a project with approvalMode agent_review, before you set in_progress. The reviewer reads plan of planRevision and notes, and checks that plan solves problem and that notes does nothing that plan does not say; reviewer is its name and reviewNote its findings. The author of a plan does not review it. Fails with invalid_input in approvalMode user, for an issue without a plan, and for a planRevision that is not the newest: then call get_issue with fields plan and review the newest plan. A plan with new text clears the approval. The call holds the issue for your session for 2 hours, and is refused on session while another session holds it. A call after which the issue waits for a user or for nobody ends the claim.",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,
             "idempotentHint": false,
             "openWorldHint": false
         },
-        "outputSchema": "ISSUE"
+        "outputSchema": "ISSUE_WRITE_RESULT"
     },
     {
         "name": "claim_request",
@@ -181,14 +181,14 @@
                 "body"
             ]
         },
-        "description": "Add a Markdown comment to the thread of an issue, in any status. Work on a tracked issue goes into its thread and its notes, not into a new issue. label says what the comment is, and list_comments finds the comments of a project by it. When the user must decide something, put each decision in questions, and send waitingFor requester in the same call: the user answers each question with Yes, No, or text, and the answers replace your comment, so get_issue has each question with its answer. When the user does not answer, a comment with the label dismissal replaces your comment: do not ask again; decide, or leave the issue as the user left it. Do not ask for the approval of a plan: the user approves it with a button. When a comment of an agent no longer holds, write the new one with replaces, the id of the old one, and do not write a second comment about it: the old one stays in the history, and get_issue and list_comments leave it out. Replace a question comment in this way to withdraw its questions. You cannot replace a comment of a user. A claim of another session never refuses a comment without waitingFor, and a comment renews the claim of your session. waitingFor hands the issue to that party in the status that it has, and holds the issue for your session as set_issue_status does: the comment is refused on session while another session holds the issue, and the claim ends when the issue then waits for a user. Write technical English, as short as possible, and only what a later reader needs.",
+        "description": "Add a Markdown comment to the thread of an issue, in any status. Work on a tracked issue goes into its thread and its notes, not into a new issue. label says what the comment is, and list_comments finds the comments of a project by it. When the user must decide something, put each decision in questions, and send waitingFor requester in the same call: the user answers each question with Yes, No, or text, and the answers replace your comment, so thread of get_issue has each question with its answer. When the user does not answer, a comment with the label dismissal replaces your comment: do not ask again; decide, or leave the issue as the user left it. Do not ask for the approval of a plan: the user approves it with a button. When a comment of an agent no longer holds, write the new one with replaces, the id of the old one, and do not write a second comment about it: the old one stays in the history, and get_issue and list_comments leave it out. Replace a question comment in this way to withdraw its questions. You cannot replace a comment of a user. A claim of another session never refuses a comment without waitingFor, and a comment renews the claim of your session. waitingFor hands the issue to that party in the status that it has, and holds the issue for your session as set_issue_status does: the comment is refused on session while another session holds the issue, and the claim ends when the issue then waits for a user. Write technical English, as short as possible, and only what a later reader needs.",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,
             "idempotentHint": false,
             "openWorldHint": false
         },
-        "outputSchema": "ISSUE"
+        "outputSchema": "ISSUE_WRITE_RESULT"
     },
     {
         "name": "create_issue",
@@ -319,7 +319,7 @@
             "idempotentHint": false,
             "openWorldHint": false
         },
-        "outputSchema": "ISSUE"
+        "outputSchema": "ISSUE_WRITE_RESULT"
     },
     {
         "name": "get_issue",
@@ -332,24 +332,117 @@
                     "description": "Issue key, for example SM-12",
                     "pattern": "^[A-Z]{2,10}-[1-9][0-9]{0,8}$"
                 },
+                "fields": {
+                    "type": "array",
+                    "default": [],
+                    "description": "The parts to add to the state. planApproval has the review note of the approval.",
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "problem",
+                            "acceptanceCriteria",
+                            "plan",
+                            "result",
+                            "followUps",
+                            "notes",
+                            "notesOutline",
+                            "planApproval",
+                            "links",
+                            "thread"
+                        ]
+                    },
+                    "uniqueItems": true
+                },
+                "notesSections": {
+                    "type": "array",
+                    "default": [],
+                    "description": "Headings of notes, as notesOutline has them: notes is then only the parts under these headings, each to the next heading of the same or a higher level. The empty heading is the text before the first heading. Needs no notes in fields.",
+                    "items": {
+                        "type": "string",
+                        "maxLength": 1000,
+                        "pattern": "^[^\\x00]*$"
+                    },
+                    "maxItems": 50,
+                    "uniqueItems": true
+                },
                 "history": {
                     "type": "boolean",
                     "default": false,
-                    "description": "true: also the replaced entries, the entries without text, and the text of each section version"
+                    "description": "thread: true: also the replaced entries, the entries without text, and the text of each section version"
+                },
+                "label": {
+                    "type": "array",
+                    "default": [],
+                    "description": "thread: only the comments with one of these labels",
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "comment",
+                            "decision",
+                            "question",
+                            "answer",
+                            "dismissal",
+                            "finding",
+                            "deviation",
+                            "scope_creep",
+                            "review"
+                        ]
+                    },
+                    "uniqueItems": true
+                },
+                "kind": {
+                    "type": "array",
+                    "default": [],
+                    "description": "thread: only the entries of one of these kinds",
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "comment",
+                            "status_changed",
+                            "section_changed",
+                            "plan_approved",
+                            "field_changed"
+                        ]
+                    },
+                    "uniqueItems": true
+                },
+                "since": {
+                    "type": [
+                        "null",
+                        "string"
+                    ],
+                    "default": null,
+                    "description": "thread: only the entries after the entry with this id",
+                    "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$"
+                },
+                "limit": {
+                    "type": [
+                        "null",
+                        "integer"
+                    ],
+                    "default": null,
+                    "description": "thread: only this number of the newest entries",
+                    "minimum": 1,
+                    "maximum": 200
+                },
+                "bodies": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "thread: false: each entry without body, questions, note, and reviewNote, and with chars, the size of its text"
                 }
             },
             "required": [
                 "issue"
             ]
         },
-        "description": "Read one issue: the six sections problem, acceptanceCriteria, plan, result, followUps, and notes, planRevision, the plan approval, allowedStatuses, its links, and its thread. By default the thread is the current content: no replaced entry, and only the entries with text: comments, status changes with a note, and plan approvals with a review note. The issue has the result of the other entries. history: true returns the full log: every entry, also each version of a section with its text in body, each status change, plan approval, and field change, and each replaced comment. replacedBy of an entry is the id of the entry that replaced it, or null.",
+        "description": "Read one issue. Without fields: its state, and sectionChars with the size of each section, no text. fields adds the parts that you name, so ask only for what you need. Read long notes in two steps: notesOutline lists the headings, notesSections returns the parts under the headings that you name. thread is the current content, oldest first: no replaced entry, and only comments, status changes with a note, and plan approvals with a review note. history: true returns every entry, also each section version with its text in body. label, kind, since, limit, and bodies select entries of thread.",
         "annotations": {
             "readOnlyHint": true,
             "destructiveHint": false,
             "idempotentHint": true,
             "openWorldHint": false
         },
-        "outputSchema": "ISSUE_DETAIL"
+        "outputSchema": "ISSUE_SELECTION"
     },
     {
         "name": "get_issue_updates",
@@ -574,14 +667,14 @@
                 "note"
             ]
         },
-        "description": "Link two issues, with the reason in note. Both issues show the link. When issue needs target first, set kind to blocked_by: get_issue then shows blocked_by on issue and blocks on target, and the dependency graph of the project shows the order to the user. Without kind the link is relates: link a follow-up issue to its origin in this way. A second call for the same two issues, in either order, replaces their link, so it changes the kind or the note. A link of an issue to itself fails with invalid_input.",
+        "description": "Link two issues, with the reason in note. Both issues show the link. When issue needs target first, set kind to blocked_by: get_issue with fields links then shows blocked_by on issue and blocks on target, and the dependency graph of the project shows the order to the user. Without kind the link is relates: link a follow-up issue to its origin in this way. A second call for the same two issues, in either order, replaces their link, so it changes the kind or the note. A link of an issue to itself fails with invalid_input.",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,
             "idempotentHint": false,
             "openWorldHint": false
         },
-        "outputSchema": "ISSUE"
+        "outputSchema": "ISSUE_WRITE_RESULT"
     },
     {
         "name": "link_pull_request",
@@ -652,24 +745,24 @@
                     "pattern": "^[A-Z]{2,10}-[1-9][0-9]{0,8}$"
                 },
                 "label": {
-                    "type": [
-                        "string",
-                        "null"
-                    ],
-                    "default": null,
-                    "enum": [
-                        "comment",
-                        "decision",
-                        "question",
-                        "answer",
-                        "dismissal",
-                        "finding",
-                        "deviation",
-                        "scope_creep",
-                        "review",
-                        null
-                    ],
-                    "description": "Only comments with this label"
+                    "type": "array",
+                    "default": [],
+                    "description": "Only the comments with one of these labels",
+                    "items": {
+                        "type": "string",
+                        "enum": [
+                            "comment",
+                            "decision",
+                            "question",
+                            "answer",
+                            "dismissal",
+                            "finding",
+                            "deviation",
+                            "scope_creep",
+                            "review"
+                        ]
+                    },
+                    "uniqueItems": true
                 },
                 "cursor": {
                     "type": [
@@ -687,13 +780,27 @@
                     "description": "Page size",
                     "minimum": 1,
                     "maximum": 200
+                },
+                "since": {
+                    "type": [
+                        "null",
+                        "string"
+                    ],
+                    "default": null,
+                    "description": "Only the comments after the entry with this id",
+                    "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$"
+                },
+                "bodies": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "false: each comment without body and questions, and with chars, the size of its body"
                 }
             },
             "required": [
                 "project"
             ]
         },
-        "description": "List the comments of every issue of one project, newest first, each with its issue, its label, its body, and its questions. A replaced comment is left out. issue returns only the comments of that issue. label returns only the comments with that label: every decision of the project or of one issue is one call. question returns the questions that wait for the user, because the answers and a dismissal replace their question comment.",
+        "description": "List the comments of every issue of one project, newest first, each with its issue, its label, its body, and its questions. A replaced comment is left out. issue returns only the comments of that issue. label returns only the comments with one of these labels: every decision of the project or of one issue is one call. question returns the questions that wait for the user, because the answers and a dismissal replace their question comment.",
         "annotations": {
             "readOnlyHint": true,
             "destructiveHint": false,
@@ -814,7 +921,7 @@
                 "project"
             ]
         },
-        "description": "List the issues of one project as summaries. By default in the order of the user: the bugs first, then by rank, and without status only the open issues. Work from the top: the next issue is status todo, waitingForKind agent, limit 1. claim names the agent session that holds an issue: skip an issue of another session. waitingFor names the party with the next step: work on an issue that waits for an agent, and leave an issue that waits for a user. Call get_issue for the sections, the links, and the thread.",
+        "description": "List the issues of one project as summaries. By default in the order of the user: the bugs first, then by rank, and without status only the open issues. Work from the top: the next issue is status todo, waitingForKind agent, limit 1. claim names the agent session that holds an issue: skip an issue of another session. waitingFor names the party with the next step: work on an issue that waits for an agent, and leave an issue that waits for a user. Call get_issue with fields for the sections, the links, and the thread.",
         "annotations": {
             "readOnlyHint": true,
             "destructiveHint": false,
@@ -1353,7 +1460,7 @@
             "idempotentHint": false,
             "openWorldHint": false
         },
-        "outputSchema": "ISSUE"
+        "outputSchema": "ISSUE_WRITE_RESULT"
     },
     {
         "name": "set_request_title",
@@ -1768,7 +1875,7 @@
             "idempotentHint": true,
             "openWorldHint": false
         },
-        "outputSchema": "ISSUE"
+        "outputSchema": "ISSUE_WRITE_RESULT"
     },
     {
         "name": "yolo_release_claim",
@@ -1793,7 +1900,7 @@
             "idempotentHint": true,
             "openWorldHint": false
         },
-        "outputSchema": "ISSUE"
+        "outputSchema": "ISSUE_WRITE_RESULT"
     },
     {
         "name": "yolo_set_approval",
@@ -1836,6 +1943,6 @@
             "idempotentHint": true,
             "openWorldHint": false
         },
-        "outputSchema": "ISSUE"
+        "outputSchema": "ISSUE_WRITE_RESULT"
     }
 ]

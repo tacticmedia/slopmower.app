@@ -285,7 +285,8 @@ final class McpRestParityTest extends WebTestCase
             ['list_projects', [], '/api/v1/projects'],
             ['list_issues', ['project' => 'SM', 'status' => 'draft'], '/api/v1/projects/SM/issues?status=draft'],
             ['list_issues', ['project' => 'SM', 'category' => 'change'], '/api/v1/projects/SM/issues?category=change'],
-            ['get_issue', ['issue' => 'SM-1'], '/api/v1/issues/SM-1'],
+            ['get_issue', ['issue' => 'SM-1'], '/api/v1/issues/SM-1?fields='],
+            ['get_issue', ['issue' => 'SM-1', 'fields' => ['problem', 'notesOutline', 'planApproval', 'links', 'thread'], 'history' => true, 'kind' => ['section_changed'], 'limit' => 1, 'bodies' => false], '/api/v1/issues/SM-1?fields=problem,notesOutline,planApproval,links,thread&history=true&kind=section_changed&limit=1&bodies=false'],
         ];
 
         foreach ($reads as [$tool, $arguments, $uri]) {
@@ -300,10 +301,11 @@ final class McpRestParityTest extends WebTestCase
         $moved = $this->assertIssueWriteParity('set_issue_status', ['issue' => 'SM-1'], 'POST', '/api/v1/issues/SM-2/status', ['session' => 'parity', 'status' => 'wont_do', 'note' => 'BILL-9 covers it.'], 200);
         $commented = $this->assertIssueWriteParity('comment_on_issue', ['issue' => 'SM-1'], 'POST', '/api/v1/issues/SM-2/comments', ['session' => 'parity', 'body' => '`TaxRounding::perInvoice()` is in.', 'label' => 'finding'], 201);
 
-        self::assertSame(['wont_do', 'Round invoice totals per invoice', 'agent'], [$moved['status'], $commented['title'], $commented['createdBy']['kind']]);
+        self::assertSame(['wont_do', 'wont_do'], [$moved['status'], $commented['status']]);
+        self::assertNotNull($commented['entryId']);
 
         $restComments = self::assertApiResponse(self::bearerRequest($this->client, $this->secret, 'GET', '/api/v1/projects/SM/comments?label=finding'), 200, self::TOOL_SCHEMAS['list_comments']);
-        $mcpComments = self::assertToolResult($this->mcp, $this->mcp->callTool('list_comments', ['project' => 'SM', 'label' => 'finding']), 'list_comments');
+        $mcpComments = self::assertToolResult($this->mcp, $this->mcp->callTool('list_comments', ['project' => 'SM', 'label' => ['finding']]), 'list_comments');
 
         self::assertSame($restComments, $mcpComments);
         self::assertSame([['SM-2', 'finding'], ['SM-1', 'finding']], array_map(static fn (array $item): array => [$item['issue']['key'], $item['label']], $mcpComments['items']), 'The label of I3 and of the tool.');
@@ -351,7 +353,7 @@ final class McpRestParityTest extends WebTestCase
         $mcp = self::assertToolResult($this->mcp, $this->mcp->callTool($tool, [...$target, ...$input]), $tool);
         $rest = self::assertApiResponse(self::bearerRequest($this->client, $this->secret, $method, $uri, $input), $status, self::TOOL_SCHEMAS[$tool]);
 
-        self::assertSame($mcp, self::canonical($rest, 'SM-2', 'SM-1'), $tool);
+        self::assertSame(self::canonical($mcp, 'SM-1', 'SM-1'), self::canonical($rest, 'SM-2', 'SM-1'), $tool);
 
         return $mcp;
     }
@@ -359,14 +361,14 @@ final class McpRestParityTest extends WebTestCase
     /**
      * @param array<string, mixed> $body
      *
-     * @return array<string, mixed> The body with $id as $asId, and the event numbers and IDs masked
+     * @return array<string, mixed> The body with $id as $asId, and the event numbers, the event IDs, and the ID of a new issue comment masked
      */
     private static function canonical(array $body, string $id, string $asId): array
     {
         /** @var array<string, mixed> $canonical */
         $canonical = json_decode(str_replace($id, $asId, json_encode($body, \JSON_THROW_ON_ERROR)), true, flags: \JSON_THROW_ON_ERROR);
         array_walk_recursive($canonical, static function (mixed &$value, int|string $key): void {
-            $value = \in_array($key, ['seq', 'eventId', 'commentId', 'lastEventSeq'], true) ? "<{$key}>" : $value;
+            $value = \in_array($key, ['seq', 'eventId', 'commentId', 'lastEventSeq', 'entryId'], true) ? "<{$key}>" : $value;
         });
 
         return $canonical;

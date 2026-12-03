@@ -39,6 +39,7 @@
         "session": null,
         "createdAt": "2026-10-02T09:30:12Z",
         "body": "",
+        "chars": null,
         "questions": [
           {
             "question": "Round a credit note as one invoice?",
@@ -97,6 +98,7 @@
         "session": null,
         "createdAt": "2026-10-02T09:31:07Z",
         "body": null,
+        "chars": null,
         "questions": [],
         "section": null,
         "from": null,
@@ -149,6 +151,7 @@
         "session": null,
         "createdAt": "2026-10-02T09:31:07Z",
         "body": null,
+        "chars": null,
         "questions": [],
         "section": null,
         "from": "todo",

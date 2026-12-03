@@ -61,7 +61,7 @@ export function ProjectCommentsRoute() {
                                             <ActorName actor={comment.actor} />
                                         </span>
                                     </div>
-                                    {'' !== comment.body && <MarkdownBody markdown={comment.body} />}
+                                    {null !== comment.body && '' !== comment.body && <MarkdownBody markdown={comment.body} />}
                                     {comment.questions.length > 0 && <QuestionList questions={comment.questions} />}
                                 </div>
                                 <div className={`${rowStyles.aside} ${styles.commentTime}`}>

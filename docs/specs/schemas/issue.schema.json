@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://slopmower.invalid/schemas/v1/issue.schema.json",
   "title": "Issue",
-  "description": "An issue without its links and its thread: the result of every issue write.",
+  "description": "An issue without its links and its thread: issue of I2 without fields.",
   "type": "object",
   "required": ["key", "title", "category", "status", "approval", "claim", "requester", "assignee", "waitingFor", "problem", "acceptanceCriteria", "plan", "result", "followUps", "notes", "project", "planRevision", "planApproval", "allowedStatuses", "createdBy", "createdAt", "updatedAt", "lastActivityAt"],
   "properties": {
@@ -317,7 +317,7 @@
     },
     "IssueEntry": {
       "type": "object",
-      "required": ["id", "kind", "label", "actor", "session", "createdAt", "body", "questions", "section", "from", "to", "waitingFor", "note", "reviewer", "reviewNote", "planRevision", "field", "oldValue", "newValue", "replaces", "replacedBy"],
+      "required": ["id", "kind", "label", "actor", "session", "createdAt", "body", "chars", "questions", "section", "from", "to", "waitingFor", "note", "reviewer", "reviewNote", "planRevision", "field", "oldValue", "newValue", "replaces", "replacedBy"],
       "description": "One entry of the thread of an issue. The thread only grows: a new version replaces an entry, and the replaced entry stays.",
       "properties": {
         "id": {
@@ -357,7 +357,12 @@
         "body": {
           "type": ["string", "null"],
           "maxLength": 65536,
-          "description": "comment: the Markdown comment, empty for the answers of a user. section_changed: the Markdown text of this version of the section with history, and null without it, because the issue has the current text. Else null."
+          "description": "comment: the Markdown comment, empty for the answers of a user. section_changed: the Markdown text of this version of the section with history, and null without it, because the issue has the current text. Else null. Null with bodies false."
+        },
+        "chars": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "description": "With bodies false: the size in characters of the text that the entry leaves out: body, note, and reviewNote. Then questions is empty, and note and reviewNote are null. Else null."
         },
         "questions": {
           "type": "array",
@@ -484,7 +489,7 @@
     },
     "IssueComment": {
       "type": "object",
-      "required": ["id", "issue", "label", "actor", "createdAt", "body", "questions"],
+      "required": ["id", "issue", "label", "actor", "createdAt", "body", "chars", "questions"],
       "description": "A comment entry with its issue: an item of I5 and list_comments.",
       "properties": {
         "id": {
@@ -504,9 +509,14 @@
           "$ref": "common.schema.json#/$defs/DateTime"
         },
         "body": {
-          "type": "string",
+          "type": ["string", "null"],
           "maxLength": 65536,
-          "description": "The Markdown comment. Empty for the answers of a user."
+          "description": "The Markdown comment. Empty for the answers of a user. Null with bodies false."
+        },
+        "chars": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "description": "With bodies false: the size of the body in characters, and questions is empty. Else null."
         },
         "questions": {
           "type": "array",
@@ -520,7 +530,7 @@
     "IssueDetail": {
       "type": "object",
       "required": ["issue", "links", "thread"],
-      "description": "The result of get_issue.",
+      "description": "The result of I2 without fields.",
       "properties": {
         "issue": {
           "$ref": "issue.schema.json"
@@ -537,7 +547,272 @@
           "items": {
             "$ref": "#/$defs/IssueEntry"
           },
-          "description": "Oldest first. Without history: no entry with replacedBy, and only a comment, a status_changed entry with a note, and a plan_approved entry with a reviewNote."
+          "description": "Oldest first. Without history: no entry with replacedBy, and only a comment, a status_changed entry with a note, and a plan_approved entry with a reviewNote. label, kind, since, and limit of I2 and get_issue leave entries out."
+        }
+      }
+    },
+    "IssueWriteResult": {
+      "type": "object",
+      "required": ["key", "status", "waitingFor", "approval", "claim", "planRevision", "planApproved", "allowedStatuses", "updatedAt", "entryId"],
+      "description": "The result of every issue write: the state of the issue, without its text.",
+      "properties": {
+        "key": {
+          "$ref": "common.schema.json#/$defs/IssueKey"
+        },
+        "status": {
+          "$ref": "common.schema.json#/$defs/IssueStatus"
+        },
+        "waitingFor": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/WaitingFor"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "As waitingFor of Issue."
+        },
+        "approval": {
+          "$ref": "common.schema.json#/$defs/IssueApproval"
+        },
+        "claim": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IssueClaim"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "As claim of Issue."
+        },
+        "planRevision": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/Ulid"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "As planRevision of Issue."
+        },
+        "planApproved": {
+          "type": "boolean",
+          "description": "True when the plan of planRevision has an approval. Whether that approval is enough for the approval mode is in allowedStatuses."
+        },
+        "allowedStatuses": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "common.schema.json#/$defs/IssueStatus"
+          },
+          "description": "As allowedStatuses of Issue."
+        },
+        "updatedAt": {
+          "$ref": "common.schema.json#/$defs/DateTime"
+        },
+        "entryId": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/Ulid"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "I3 and comment_on_issue: the ID of the new comment. Else null."
+        }
+      }
+    },
+    "IssueSelection": {
+      "type": "object",
+      "required": ["issue"],
+      "description": "The result of get_issue, and of I2 with fields: the state of the issue, and the parts that fields names. A part that fields does not name is absent.",
+      "properties": {
+        "issue": {
+          "type": "object",
+          "required": ["key", "title", "category", "status", "waitingFor", "approval", "claim", "requester", "assignee", "planRevision", "planApproved", "allowedStatuses", "updatedAt", "sectionChars"],
+          "properties": {
+            "key": {
+              "$ref": "common.schema.json#/$defs/IssueKey"
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "category": {
+              "$ref": "common.schema.json#/$defs/IssueCategory"
+            },
+            "status": {
+              "$ref": "common.schema.json#/$defs/IssueStatus"
+            },
+            "waitingFor": {
+              "anyOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/WaitingFor"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "As waitingFor of Issue."
+            },
+            "approval": {
+              "$ref": "common.schema.json#/$defs/IssueApproval"
+            },
+            "claim": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/IssueClaim"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "As claim of Issue."
+            },
+            "requester": {
+              "$ref": "#/$defs/IssueParty"
+            },
+            "assignee": {
+              "$ref": "#/$defs/IssueParty"
+            },
+            "planRevision": {
+              "anyOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/Ulid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "As planRevision of Issue."
+            },
+            "planApproved": {
+              "type": "boolean",
+              "description": "As planApproved of IssueWriteResult."
+            },
+            "allowedStatuses": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "$ref": "common.schema.json#/$defs/IssueStatus"
+              },
+              "description": "As allowedStatuses of Issue."
+            },
+            "updatedAt": {
+              "$ref": "common.schema.json#/$defs/DateTime"
+            },
+            "sectionChars": {
+              "type": "object",
+              "required": ["problem", "acceptanceCriteria", "plan", "result", "followUps", "notes"],
+              "description": "The size of each section in characters. 0 for a section without text.",
+              "properties": {
+                "problem": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "acceptanceCriteria": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "plan": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "result": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "followUps": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "notes": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "problem": {
+              "type": ["string", "null"],
+              "maxLength": 65536
+            },
+            "acceptanceCriteria": {
+              "type": ["string", "null"],
+              "maxLength": 65536
+            },
+            "plan": {
+              "type": ["string", "null"],
+              "maxLength": 65536
+            },
+            "result": {
+              "type": ["string", "null"],
+              "maxLength": 65536
+            },
+            "followUps": {
+              "type": ["string", "null"],
+              "maxLength": 65536
+            },
+            "notes": {
+              "type": ["string", "null"],
+              "maxLength": 65536,
+              "description": "With notesSections: only the parts under those headings, in text order."
+            },
+            "notesOutline": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["heading", "level", "chars"],
+                "properties": {
+                  "heading": {
+                    "type": "string",
+                    "description": "The text of the heading. Empty for the text before the first heading."
+                  },
+                  "level": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 6,
+                    "description": "1 to 6. 0 for the text before the first heading."
+                  },
+                  "chars": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "The size of the part: from the heading to the next heading of the same or a higher level."
+                  }
+                }
+              },
+              "description": "The headings of notes, in text order. A heading in a list, a quote, or a code block is no heading."
+            },
+            "planApproval": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/PlanApproval"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "As planApproval of Issue."
+            }
+          }
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/IssueLink"
+          },
+          "description": "Oldest first."
+        },
+        "thread": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/IssueEntry"
+          },
+          "description": "As thread of IssueDetail."
         }
       }
     },

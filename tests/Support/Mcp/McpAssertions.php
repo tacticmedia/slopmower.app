@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Support\Mcp;
 
+use App\Mcp\Tool\Input;
 use App\Tests\Support\Contract\SchemaValidator;
 
 /**
@@ -34,18 +35,21 @@ trait McpAssertions
         'set_request_title' => 'request-command-result.schema.json',
         'list_projects' => 'lists.schema.json#/$defs/ProjectPage',
         'list_issues' => 'lists.schema.json#/$defs/IssuePage',
-        'get_issue' => 'issue.schema.json#/$defs/IssueDetail',
-        'create_issue' => 'issue.schema.json',
-        'update_issue' => 'issue.schema.json',
-        'set_issue_status' => 'issue.schema.json',
-        'comment_on_issue' => 'issue.schema.json',
-        'link_issues' => 'issue.schema.json',
-        'approve_plan' => 'issue.schema.json',
+        'get_issue' => 'issue.schema.json#/$defs/IssueSelection',
+        'create_issue' => 'issue.schema.json#/$defs/IssueWriteResult',
+        'update_issue' => 'issue.schema.json#/$defs/IssueWriteResult',
+        'set_issue_status' => 'issue.schema.json#/$defs/IssueWriteResult',
+        'comment_on_issue' => 'issue.schema.json#/$defs/IssueWriteResult',
+        'link_issues' => 'issue.schema.json#/$defs/IssueWriteResult',
+        'approve_plan' => 'issue.schema.json#/$defs/IssueWriteResult',
         'list_comments' => 'lists.schema.json#/$defs/IssueCommentPage',
         'get_issue_updates' => 'issue.schema.json#/$defs/IssueUpdatesPage',
-        'yolo_set_approval' => 'issue.schema.json',
-        'yolo_release_claim' => 'issue.schema.json',
+        'yolo_set_approval' => 'issue.schema.json#/$defs/IssueWriteResult',
+        'yolo_release_claim' => 'issue.schema.json#/$defs/IssueWriteResult',
     ];
+
+    /** The arguments of get_issue that return every part of the issue. */
+    private const array WHOLE_ISSUE = ['fields' => Input::ISSUE_PARTS];
 
     /**
      * Reads the outputSchema through tools/list, so call it right after the tools/call.
@@ -65,6 +69,14 @@ trait McpAssertions
         self::assertSame([], SchemaValidator::errors($structuredContent, self::TOOL_SCHEMAS[$tool]), 'structuredContent does not match '.self::TOOL_SCHEMAS[$tool].": {$structuredContent}");
 
         return $result['structuredContent'];
+    }
+
+    /**
+     * @return array<string, mixed> `issue` of get_issue with every part
+     */
+    private static function wholeIssue(McpTestClient $mcp, string $key): array
+    {
+        return self::assertToolResult($mcp, $mcp->callTool('get_issue', ['issue' => $key] + self::WHOLE_ISSUE), 'get_issue')['issue'];
     }
 
     /**

@@ -72,16 +72,16 @@ final class IssueToolsTest extends WebTestCase
         $other = $this->call('create_issue', ['project' => 'DOC', 'title' => 'Describe the rounding', 'category' => 'change']);
         $page = $this->call('list_issues', ['project' => 'SM']);
         $todo = $this->call('list_issues', ['project' => 'SM', 'status' => 'todo']);
-        $detail = $this->call('get_issue', ['issue' => 'SM-2']);
+        $detail = $this->call('get_issue', ['issue' => 'SM-2'] + self::WHOLE_ISSUE);
 
         self::assertSame(['SM-1', 'SM-2', 'DOC-1'], [$first['key'], $second['key'], $other['key']]);
-        self::assertSame(['Round invoice totals once', 'draft', 'self', null, null, 'agent', self::AGENT_NAME], [$first['title'], $first['status'], $first['approval'], $first['problem'], $first['planRevision'], $first['createdBy']['kind'], $first['createdBy']['agentName']]);
-        self::assertSame(['key' => 'SM', 'name' => 'Project SM', 'approvalMode' => 'self'], $first['project']);
+        $read = self::wholeIssue($this->mcp, 'SM-1');
+        self::assertSame(['Round invoice totals once', 'draft', 'self', null, null, false, null], [$read['title'], $first['status'], $first['approval'], $read['problem'], $first['planRevision'], $first['planApproved'], $first['entryId']]);
         self::assertSame(['SM-1', 'SM-2'], array_column($page['items'], 'key'), 'In rank order.');
         self::assertSame(['key' => 'SM-2', 'title' => 'Show the rounding mode', 'category' => 'change', 'status' => 'todo', 'approval' => 'self', 'claim' => null, 'requester' => $this->userParty(), 'assignee' => self::AGENT_PARTY, 'waitingFor' => 'assignee', 'updatedAt' => $second['updatedAt'], 'lastActivityAt' => null], $todo['items'][0]);
-        self::assertSame([$this->userParty(), self::AGENT_PARTY, 'requester'], [$first['requester'], $first['assignee'], $first['waitingFor']], 'The user of the token requests, an agent works, and a draft waits for the requester.');
+        self::assertSame([$this->userParty(), self::AGENT_PARTY, 'requester'], [$read['requester'], $read['assignee'], $first['waitingFor']], 'The user of the token requests, an agent works, and a draft waits for the requester.');
         self::assertCount(1, $todo['items']);
-        self::assertSame($second, $detail['issue']);
+        self::assertSame(['todo', self::PROBLEM, $second['updatedAt']], [$detail['issue']['status'], $detail['issue']['problem'], $detail['issue']['updatedAt']]);
         self::assertSame([], $detail['links']);
         self::assertSame([], $detail['thread'], 'A section version has no text.');
         self::assertSame('problem', $this->refusal('create_issue', ['project' => 'SM', 'title' => 'Without a problem', 'category' => 'change', 'status' => 'todo'])['field']);
@@ -99,9 +99,9 @@ final class IssueToolsTest extends WebTestCase
         $this->call('link_issues', ['issue' => 'SM-2', 'target' => 'SM-1', 'note' => 'SM-1 rounds the totals.']);
         $this->call('comment_on_issue', ['issue' => 'SM-1', 'body' => 'The test is next.']);
 
-        self::assertSame(['SM-1', 'bug'], [$bug['key'], $bug['category']]);
+        self::assertSame(['SM-1', 'bug'], [$bug['key'], self::wholeIssue($this->mcp, 'SM-1')['category']]);
         self::assertEquals(['SM-1' => 'bug', 'SM-2' => 'change'], array_column($this->call('list_issues', ['project' => 'SM'])['items'], 'category', 'key'));
-        self::assertSame('bug', $this->call('get_issue', ['issue' => 'SM-2'])['links'][0]['issue']['category']);
+        self::assertSame('bug', $this->call('get_issue', ['issue' => 'SM-2'] + self::WHOLE_ISSUE)['links'][0]['issue']['category']);
         self::assertSame('bug', $this->call('list_comments', ['project' => 'SM'])['items'][0]['issue']['category']);
     }
 
@@ -132,7 +132,7 @@ final class IssueToolsTest extends WebTestCase
         $waiting = array_map(fn (string $status): array => [$status, $this->call('set_issue_status', $issue + ['status' => $status])['waitingFor']], ['backlog', 'todo', 'in_progress', 'in_review', 'approved', 'draft']);
         $refused = $this->refusal('set_issue_status', $issue + ['status' => 'backlog', 'waitingFor' => 'requester']);
         $handedOver = $this->call('set_issue_status', $issue + ['status' => 'draft', 'waitingFor' => 'assignee']);
-        $entry = array_last($this->call('get_issue', $issue + ['history' => true])['thread']);
+        $entry = array_last($this->call('get_issue', $issue + ['history' => true] + self::WHOLE_ISSUE)['thread']);
 
         self::assertSame([['backlog', null], ['todo', 'assignee'], ['in_progress', 'assignee'], ['in_review', 'requester'], ['approved', 'assignee'], ['draft', 'requester']], $waiting);
         self::assertSame('waitingFor', $refused['field']);
@@ -154,7 +154,7 @@ final class IssueToolsTest extends WebTestCase
         $firstPage = $this->call('list_issues', ['project' => 'SM', 'waitingForKind' => 'agent', 'limit' => 1]);
         $otherKind = $this->refusal('list_issues', ['project' => 'SM', 'waitingForKind' => 'user', 'limit' => 1, 'cursor' => $firstPage['nextCursor']]);
 
-        self::assertSame([$this->userParty(), 'assignee'], [$reassigned['assignee'], $reassigned['waitingFor']]);
+        self::assertSame([$this->userParty(), 'assignee'], [self::wholeIssue($this->mcp, 'SM-2')['assignee'], $reassigned['waitingFor']]);
         self::assertSame([['SM-2'], ['SM-1', 'SM-3']], [$keys('user'), $keys('agent')]);
         self::assertSame('cursor', $otherKind['field']);
     }
@@ -169,7 +169,7 @@ final class IssueToolsTest extends WebTestCase
         $created = $this->call('create_issue', $request + ['approval' => 'self']);
 
         self::assertSame('requester', $refused['field']);
-        self::assertSame([self::AGENT_PARTY, 'requester'], [$created['requester'], $created['waitingFor']]);
+        self::assertSame([self::AGENT_PARTY, 'requester'], [self::wholeIssue($this->mcp, $created['key'])['requester'], $created['waitingFor']]);
     }
 
     #[TestDox('An issue stored without a category, as a data dump from before the column restores it, reads as change')]
@@ -182,7 +182,7 @@ final class IssueToolsTest extends WebTestCase
 
         $connection->executeStatement("INSERT INTO issue (id, number, {$columns}) SELECT ?, 2, {$columns} FROM issue", [IssueId::generate()->toRfc4122()]);
 
-        self::assertSame('change', $this->call('get_issue', ['issue' => 'SM-2'])['issue']['category']);
+        self::assertSame('change', $this->call('get_issue', ['issue' => 'SM-2'] + self::WHOLE_ISSUE)['issue']['category']);
     }
 
     #[TestDox('Each row of the rules table refuses and allows, as the approval that binds the issue says')]
@@ -233,7 +233,7 @@ final class IssueToolsTest extends WebTestCase
         if (ApprovalMode::User === $mode) {
             self::assertSame('status', $this->refusal('set_issue_status', $issue + ['status' => 'done'] + $review)['field']);
             self::assertSame('status', $this->refusal('set_issue_status', $duplicate + $review)['field']);
-            self::assertSame(['draft', 'backlog', 'todo', 'in_progress'], $this->call('get_issue', $issue)['issue']['allowedStatuses']);
+            self::assertSame(['draft', 'backlog', 'todo', 'in_progress'], $this->call('get_issue', $issue + self::WHOLE_ISSUE)['issue']['allowedStatuses']);
 
             return;
         }
@@ -286,7 +286,7 @@ final class IssueToolsTest extends WebTestCase
         $otherMode = $this->refusal('create_issue', ['project' => 'DOC', 'title' => 'Describe the rounding', 'category' => 'change', 'approval' => 'user']);
 
         self::assertSame(['approval', 'approval', 'approval'], [$lowered['field'], $loweredAgain['field'], $otherMode['field']]);
-        self::assertSame(['user', 'user'], [$raised['approval'], $this->call('get_issue', $material)['issue']['approval']]);
+        self::assertSame(['user', 'user'], [$raised['approval'], $this->call('get_issue', $material + self::WHOLE_ISSUE)['issue']['approval']]);
         self::assertSame([], $this->call('list_issues', ['project' => 'DOC'])['items'], 'A refused issue is not stored.');
     }
 
@@ -300,17 +300,17 @@ final class IssueToolsTest extends WebTestCase
         $planned = $this->call('update_issue', $issue + ['plan' => self::PLAN]);
 
         $approved = $this->call('approve_plan', $issue + ['planRevision' => $planned['planRevision'], 'reviewer' => self::REVIEWER, 'reviewNote' => self::REVIEW_NOTE]);
+        $approval = self::wholeIssue($this->mcp, $issue['issue'])['planApproval'];
         $sameText = $this->call('update_issue', $issue + ['plan' => self::PLAN]);
-        $entriesAfterSameText = count($this->call('get_issue', $issue + ['history' => true])['thread']);
+        $entriesAfterSameText = count($this->call('get_issue', $issue + ['history' => true] + self::WHOLE_ISSUE)['thread']);
         $newText = $this->call('update_issue', $issue + ['plan' => self::PLAN.' 3. Update the README.']);
 
-        self::assertNull($planned['planApproval']);
-        self::assertSame(['agent', self::AGENT_NAME], [$approved['planApproval']['approvedBy']['kind'], $approved['planApproval']['approvedBy']['agentName']]);
-        self::assertSame([self::REVIEWER, self::REVIEW_NOTE], [$approved['planApproval']['reviewer'], $approved['planApproval']['reviewNote']]);
+        self::assertSame([false, true], [$planned['planApproved'], $approved['planApproved']]);
+        self::assertSame(['agent', self::AGENT_NAME, self::REVIEWER, self::REVIEW_NOTE], [$approval['approvedBy']['kind'], $approval['approvedBy']['agentName'], $approval['reviewer'], $approval['reviewNote']]);
         self::assertContains('in_progress', $approved['allowedStatuses']);
         self::assertSame($approved, $sameText, 'The same text changes nothing.');
         self::assertSame(3, $entriesAfterSameText, 'The problem, the plan, and the approval: the same text writes no entry.');
-        self::assertNull($newText['planApproval']);
+        self::assertFalse($newText['planApproved']);
         self::assertNotSame($planned['planRevision'], $newText['planRevision']);
         self::assertNotContains('in_progress', $newText['allowedStatuses']);
     }
@@ -333,8 +333,8 @@ final class IssueToolsTest extends WebTestCase
         $userMode = $this->refusal('approve_plan', $userIssue + ['planRevision' => $this->call('update_issue', $userIssue + ['plan' => self::PLAN])['planRevision']] + $review);
 
         self::assertSame(['plan', 'planRevision', 'reviewNote', 'issue'], [$withoutPlan['field'], $old['field'], $shortNote['field'], $userMode['field']]);
-        self::assertSame(self::REVIEWER, $newest['planApproval']['reviewer']);
-        self::assertNull($this->call('get_issue', $userIssue)['issue']['planApproval'], 'A refused approval is not stored.');
+        self::assertSame([true, self::REVIEWER], [$newest['planApproved'], self::wholeIssue($this->mcp, $issue['issue'])['planApproval']['reviewer']]);
+        self::assertNull($this->call('get_issue', $userIssue + self::WHOLE_ISSUE)['issue']['planApproval'], 'A refused approval is not stored.');
     }
 
     #[TestDox('An agent cannot change the plan of an issue in in_progress, and cannot change an issue in done')]
@@ -346,7 +346,7 @@ final class IssueToolsTest extends WebTestCase
         $this->call('set_issue_status', $issue + ['status' => 'in_progress']);
 
         $planInProgress = $this->refusal('update_issue', $issue + ['plan' => 'Another plan.']);
-        $withResult = $this->call('update_issue', $issue + ['plan' => self::PLAN, 'result' => self::RESULT]);
+        $this->call('update_issue', $issue + ['plan' => self::PLAN, 'result' => self::RESULT]);
         $sameStatus = $this->refusal('set_issue_status', $issue + ['status' => 'in_progress']);
         $this->call('set_issue_status', $issue + ['status' => 'done']);
         $fieldOfDone = $this->refusal('update_issue', $issue + ['followUps' => 'Round the shipping totals.']);
@@ -355,8 +355,8 @@ final class IssueToolsTest extends WebTestCase
 
         self::assertSame(['plan', 'status', 'issue', 'issue'], [$planInProgress['field'], $sameStatus['field'], $fieldOfDone['field'], $statusOfDone['field']]);
         self::assertStringContainsString('result', $planInProgress['message']);
-        self::assertSame([self::PLAN, self::RESULT], [$withResult['plan'], $withResult['result']], 'The same plan text is no change.');
-        self::assertSame(['done', null], [$commented['status'], $commented['followUps']]);
+        $read = self::wholeIssue($this->mcp, $issue['issue']);
+        self::assertSame([self::PLAN, self::RESULT, 'done', null], [$read['plan'], $read['result'], $commented['status'], $read['followUps']], 'The same plan text is no change.');
     }
 
     #[TestDox('An agent writes notes of an issue in in_progress, and the plan approval stays')]
@@ -369,10 +369,10 @@ final class IssueToolsTest extends WebTestCase
         $this->call('set_issue_status', $issue + ['status' => 'in_progress']);
 
         $this->call('update_issue', $issue + ['notes' => 'Rounding is in `InvoiceTotals::total()`.']);
-        $read = $this->call('get_issue', $issue)['issue'];
+        $read = $this->call('get_issue', $issue + self::WHOLE_ISSUE)['issue'];
 
         self::assertSame('Rounding is in `InvoiceTotals::total()`.', $read['notes']);
-        self::assertSame([$approved['planRevision'], $approved['planApproval']], [$read['planRevision'], $read['planApproval']]);
+        self::assertSame([$approved['planRevision'], true, self::REVIEWER], [$read['planRevision'], $read['planApproved'], $read['planApproval']['reviewer']]);
     }
 
     #[TestDox('create_issue and update_issue write acceptanceCriteria, each version a section_changed entry')]
@@ -380,11 +380,11 @@ final class IssueToolsTest extends WebTestCase
     {
         self::storeProject($this->user->getTenantId(), 'SM');
 
-        $created = $this->call('create_issue', ['project' => 'SM', 'title' => 'Round invoice totals once', 'category' => 'bug', 'problem' => self::PROBLEM, 'acceptanceCriteria' => self::ACCEPTANCE_CRITERIA]);
-        $updated = $this->call('update_issue', ['issue' => 'SM-1', 'acceptanceCriteria' => 'An invoice of three lines of 0.335 totals 1.01.']);
-        $thread = $this->call('get_issue', ['issue' => 'SM-1', 'history' => true])['thread'];
+        $this->call('create_issue', ['project' => 'SM', 'title' => 'Round invoice totals once', 'category' => 'bug', 'problem' => self::PROBLEM, 'acceptanceCriteria' => self::ACCEPTANCE_CRITERIA]);
+        $this->call('update_issue', ['issue' => 'SM-1', 'acceptanceCriteria' => 'An invoice of three lines of 0.335 totals 1.01.']);
+        $thread = $this->call('get_issue', ['issue' => 'SM-1', 'history' => true] + self::WHOLE_ISSUE)['thread'];
 
-        self::assertSame([self::ACCEPTANCE_CRITERIA, 'An invoice of three lines of 0.335 totals 1.01.'], [$created['acceptanceCriteria'], $updated['acceptanceCriteria']]);
+        self::assertSame('An invoice of three lines of 0.335 totals 1.01.', self::wholeIssue($this->mcp, 'SM-1')['acceptanceCriteria']);
         self::assertSame([['problem', self::PROBLEM], ['acceptanceCriteria', self::ACCEPTANCE_CRITERIA], ['acceptanceCriteria', 'An invoice of three lines of 0.335 totals 1.01.']], array_map(static fn (array $entry): array => [$entry['section'], $entry['body']], $thread));
     }
 
@@ -415,7 +415,7 @@ final class IssueToolsTest extends WebTestCase
 
         self::assertSame('acceptanceCriteria', $ofTheAgent['field']);
         self::assertResponseIsSuccessful();
-        self::assertSame('An invoice totals 1.01.', $this->call('get_issue', $issue)['issue']['acceptanceCriteria']);
+        self::assertSame('An invoice totals 1.01.', $this->call('get_issue', $issue + self::WHOLE_ISSUE)['issue']['acceptanceCriteria']);
     }
 
     #[TestDox('A comment and a status change are in the thread with their actor')]
@@ -427,7 +427,7 @@ final class IssueToolsTest extends WebTestCase
         $blank = $this->refusal('comment_on_issue', $issue + ['body' => "  \n"]);
         $this->call('comment_on_issue', $issue + ['body' => 'A duplicate of the rounding request.']);
         $this->call('set_issue_status', $issue + ['status' => 'wont_do', 'note' => 'SM-9 covers it.']);
-        $thread = $this->call('get_issue', $issue)['thread'];
+        $thread = $this->call('get_issue', $issue + self::WHOLE_ISSUE)['thread'];
 
         self::assertSame('body', $blank['field']);
         self::assertSame(
@@ -449,7 +449,7 @@ final class IssueToolsTest extends WebTestCase
 
         self::assertSame(
             [['comment', 'comment'], ['comment', 'decision'], ['status_changed', null]],
-            array_map(static fn (array $entry): array => [$entry['kind'], $entry['label']], $this->call('get_issue', $issue)['thread']),
+            array_map(static fn (array $entry): array => [$entry['kind'], $entry['label']], $this->call('get_issue', $issue + self::WHOLE_ISSUE)['thread']),
         );
     }
 
@@ -459,7 +459,7 @@ final class IssueToolsTest extends WebTestCase
         self::storeProject($this->user->getTenantId(), 'SM');
         self::storeProject($this->user->getTenantId(), 'DOC');
         $this->call('create_issue', ['project' => 'SM', 'title' => 'Round invoice totals once', 'category' => 'change', 'problem' => self::PROBLEM]);
-        $second = $this->call('create_issue', ['project' => 'SM', 'title' => 'Show the rounding mode', 'category' => 'change']);
+        $this->call('create_issue', ['project' => 'SM', 'title' => 'Show the rounding mode', 'category' => 'change']);
         $this->call('create_issue', ['project' => 'DOC', 'title' => 'Describe the rounding', 'category' => 'change']);
         $this->call('comment_on_issue', ['issue' => 'SM-1', 'body' => 'Round once per invoice.', 'label' => 'decision']);
         $this->call('comment_on_issue', ['issue' => 'SM-1', 'body' => 'The test is next.']);
@@ -467,14 +467,14 @@ final class IssueToolsTest extends WebTestCase
         $this->call('comment_on_issue', ['issue' => 'DOC-1', 'body' => 'Describe it in the README.', 'label' => 'decision']);
         $row = static fn (array $comment): array => [$comment['issue']['key'], $comment['label'], $comment['body']];
 
-        $decisions = $this->call('list_comments', ['project' => 'SM', 'label' => 'decision']);
+        $decisions = $this->call('list_comments', ['project' => 'SM', 'label' => ['decision']]);
         $all = $this->call('list_comments', ['project' => 'SM']);
         $firstPage = $this->call('list_comments', ['project' => 'SM', 'limit' => 1]);
         $secondPage = $this->call('list_comments', ['project' => 'SM', 'limit' => 1, 'cursor' => $firstPage['nextCursor']]);
 
         self::assertSame([['SM-2', 'decision', 'Keep `round()` as deprecated.'], ['SM-1', 'decision', 'Round once per invoice.']], array_map($row, $decisions['items']));
         self::assertNull($decisions['nextCursor']);
-        self::assertSame(['key' => 'SM-2', 'title' => $second['title'], 'category' => 'change', 'status' => 'draft', 'approval' => 'self', 'claim' => null, 'requester' => $this->userParty(), 'assignee' => self::AGENT_PARTY, 'waitingFor' => 'requester', 'updatedAt' => $commented['updatedAt'], 'lastActivityAt' => $commented['updatedAt']], $decisions['items'][0]['issue']);
+        self::assertSame(['key' => 'SM-2', 'title' => 'Show the rounding mode', 'category' => 'change', 'status' => 'draft', 'approval' => 'self', 'claim' => null, 'requester' => $this->userParty(), 'assignee' => self::AGENT_PARTY, 'waitingFor' => 'requester', 'updatedAt' => $commented['updatedAt'], 'lastActivityAt' => $commented['updatedAt']], $decisions['items'][0]['issue']);
         self::assertSame(self::AGENT_NAME, $decisions['items'][0]['actor']['agentName']);
         self::assertSame([['SM-2', 'decision'], ['SM-1', 'comment'], ['SM-1', 'decision']], array_map(static fn (array $comment): array => [$comment['issue']['key'], $comment['label']], $all['items']), 'No section_changed entry, and no comment of DOC.');
         self::assertSame(['Keep `round()` as deprecated.', 'The test is next.'], [$firstPage['items'][0]['body'], $secondPage['items'][0]['body']]);
@@ -493,7 +493,7 @@ final class IssueToolsTest extends WebTestCase
         $unfiltered = $this->call('list_comments', ['project' => 'SM', 'limit' => 1]);
 
         self::assertSame(['The test is next.', 'Round once per invoice.'], $bodies($this->call('list_comments', ['project' => 'SM', 'issue' => 'SM-1'])));
-        self::assertSame(['Round once per invoice.'], $bodies($this->call('list_comments', ['project' => 'SM', 'issue' => 'SM-1', 'label' => 'decision'])));
+        self::assertSame(['Round once per invoice.'], $bodies($this->call('list_comments', ['project' => 'SM', 'issue' => 'SM-1', 'label' => ['decision']])));
         self::assertSame('issue', $this->refusal('list_comments', ['project' => 'SM', 'issue' => 'DOC-1'])['field']);
         self::assertSame('cursor', $this->refusal('list_comments', ['project' => 'SM', 'issue' => 'SM-1', 'cursor' => $unfiltered['nextCursor']])['field']);
         self::assertToolError($this->mcp->callTool('list_comments', ['project' => 'SM', 'issue' => 'SM-9']), 'not_found');
@@ -507,9 +507,9 @@ final class IssueToolsTest extends WebTestCase
         $this->call('comment_on_issue', $issue + ['body' => 'Round once per invoice.', 'label' => 'decision']);
         self::getContainer()->get(EntityManagerInterface::class)->getConnection()->executeStatement('UPDATE issue_entry SET label = NULL');
 
-        self::assertSame('comment', $this->call('get_issue', $issue)['thread'][0]['label']);
-        self::assertSame(['comment'], array_column($this->call('list_comments', ['project' => 'SM', 'label' => 'comment'])['items'], 'label'));
-        self::assertSame([], $this->call('list_comments', ['project' => 'SM', 'label' => 'decision'])['items']);
+        self::assertSame('comment', $this->call('get_issue', $issue + self::WHOLE_ISSUE)['thread'][0]['label']);
+        self::assertSame(['comment'], array_column($this->call('list_comments', ['project' => 'SM', 'label' => ['comment']])['items'], 'label'));
+        self::assertSame([], $this->call('list_comments', ['project' => 'SM', 'label' => ['decision']])['items']);
     }
 
     #[TestDox('get_issue leaves out a replaced plan version and its approval, and history returns every entry with its text and replacedBy')]
@@ -523,8 +523,8 @@ final class IssueToolsTest extends WebTestCase
         $second = $this->call('update_issue', $issue + ['plan' => $newPlan])['planRevision'];
         $row = static fn (array $entry): array => [$entry['kind'], $entry['section'], $entry['body'], $entry['replaces'], $entry['replacedBy']];
 
-        $current = $this->call('get_issue', $issue)['thread'];
-        $history = $this->call('get_issue', $issue + ['history' => true])['thread'];
+        $current = $this->call('get_issue', $issue + self::WHOLE_ISSUE)['thread'];
+        $history = $this->call('get_issue', $issue + ['history' => true] + self::WHOLE_ISSUE)['thread'];
 
         self::assertSame([], $current, 'The approval has a review note, but its plan version is replaced.');
         self::assertSame([
@@ -541,12 +541,12 @@ final class IssueToolsTest extends WebTestCase
         self::storeProject($this->user->getTenantId(), 'SM');
         $issue = ['issue' => $this->call('create_issue', ['project' => 'SM', 'title' => 'Round invoice totals once', 'category' => 'change'])['key']];
         $this->call('comment_on_issue', $issue + ['body' => '`round()` goes.', 'label' => 'decision']);
-        $old = $this->call('get_issue', $issue)['thread'][0]['id'];
+        $old = $this->call('get_issue', $issue + self::WHOLE_ISSUE)['thread'][0]['id'];
         $row = static fn (array $entry): array => [$entry['body'], $entry['replaces'], $entry['replacedBy']];
 
         $this->call('comment_on_issue', $issue + ['body' => '`round()` stays.', 'label' => 'decision', 'replaces' => $old]);
-        $current = $this->call('get_issue', $issue)['thread'];
-        $history = $this->call('get_issue', $issue + ['history' => true])['thread'];
+        $current = $this->call('get_issue', $issue + self::WHOLE_ISSUE)['thread'];
+        $history = $this->call('get_issue', $issue + ['history' => true] + self::WHOLE_ISSUE)['thread'];
 
         self::assertSame([['`round()` stays.', $old, null]], array_map($row, $current));
         self::assertSame([['`round()` goes.', null, $current[0]['id']], ['`round()` stays.', $old, null]], array_map($row, $history));
@@ -563,8 +563,8 @@ final class IssueToolsTest extends WebTestCase
         $this->call('comment_on_issue', ['issue' => 'SM-2', 'body' => 'The PDF has no footer.']);
         $this->client->loginUser($this->user, 'web');
         self::assertSame(201, self::apiRequest($this->client, 'POST', '/api/v1/issues/SM-1/comments', ['body' => 'Keep `round()` as deprecated.'])->getStatusCode());
-        [$section, $comment, $ofUser] = array_column($this->call('get_issue', ['issue' => 'SM-1', 'history' => true])['thread'], 'id');
-        $ofOtherIssue = $this->call('get_issue', ['issue' => 'SM-2'])['thread'][0]['id'];
+        [$section, $comment, $ofUser] = array_column($this->call('get_issue', ['issue' => 'SM-1', 'history' => true] + self::WHOLE_ISSUE)['thread'], 'id');
+        $ofOtherIssue = $this->call('get_issue', ['issue' => 'SM-2'] + self::WHOLE_ISSUE)['thread'][0]['id'];
         $replace = ['issue' => 'SM-1', 'body' => '`round()` stays.'];
 
         $refusals = array_map(fn (string $id): array => $this->refusal('comment_on_issue', $replace + ['replaces' => $id]), [$section, $ofOtherIssue, $ofUser]);
@@ -576,7 +576,7 @@ final class IssueToolsTest extends WebTestCase
             ['Is no comment of this issue.', 'Is no comment of this issue.', 'An agent cannot replace a comment of a user.', 'This comment is replaced already. Replace the comment that replaced it.'],
             array_column($refusals, 'message'),
         );
-        self::assertCount(4, $this->call('get_issue', ['issue' => 'SM-1', 'history' => true])['thread'], 'A refused comment is not stored.');
+        self::assertCount(4, $this->call('get_issue', ['issue' => 'SM-1', 'history' => true] + self::WHOLE_ISSUE)['thread'], 'A refused comment is not stored.');
     }
 
     #[TestDox('comment_on_issue with questions stores them trimmed with the label question and changes no status, and refuses the labels question, answer, and dismissal without questions')]
@@ -592,7 +592,7 @@ final class IssueToolsTest extends WebTestCase
         self::assertSame('draft', $asked['status']);
         self::assertSame(
             [['question', [['question' => 'Remove `round()` in 3.0?', 'detail' => 'BILL-9 still calls it.', 'answer' => null], ['question' => 'Which type holds the amounts?', 'detail' => null, 'answer' => null]]]],
-            array_map(static fn (array $entry): array => [$entry['label'], $entry['questions']], $this->call('get_issue', $issue)['thread']),
+            array_map(static fn (array $entry): array => [$entry['label'], $entry['questions']], $this->call('get_issue', $issue + self::WHOLE_ISSUE)['thread']),
         );
         self::assertSame(['label', 'label', 'label'], array_column($withoutQuestions, 'field'));
     }
@@ -605,7 +605,7 @@ final class IssueToolsTest extends WebTestCase
         $held = $this->call('update_issue', $issue + ['notes' => 'Rounding is in `Invoice::total()`.']);
 
         $asked = $this->call('comment_on_issue', $issue + ['body' => 'One choice before the plan.', 'questions' => [['question' => 'Remove `round()` in 3.0?']], 'waitingFor' => 'requester']);
-        $thread = $this->call('get_issue', $issue + ['history' => true])['thread'];
+        $thread = $this->call('get_issue', $issue + ['history' => true] + self::WHOLE_ISSUE)['thread'];
 
         self::assertSame(self::SESSION, $held['claim']['session'] ?? null);
         self::assertSame(['todo', 'requester', null], [$asked['status'], $asked['waitingFor'], $asked['claim']]);
@@ -622,11 +622,11 @@ final class IssueToolsTest extends WebTestCase
         $issue = ['issue' => $this->call('create_issue', ['project' => 'SM', 'title' => 'Round invoice totals once', 'category' => 'change'])['key']];
         $this->call('comment_on_issue', $issue + ['body' => 'One choice before the plan.', 'questions' => [['question' => 'Remove `round()` in 3.0?']]]);
 
-        $open = $this->call('list_comments', ['project' => 'SM', 'label' => 'question'])['items'];
+        $open = $this->call('list_comments', ['project' => 'SM', 'label' => ['question']])['items'];
         $this->call('comment_on_issue', $issue + ['body' => 'The user said in the session: remove `round()` in 3.0.', 'label' => 'decision', 'replaces' => $open[0]['id']]);
 
         self::assertSame([['Remove `round()` in 3.0?']], array_map(static fn (array $comment): array => array_column($comment['questions'], 'question'), $open));
-        self::assertSame([], $this->call('list_comments', ['project' => 'SM', 'label' => 'question'])['items']);
+        self::assertSame([], $this->call('list_comments', ['project' => 'SM', 'label' => ['question']])['items']);
     }
 
     #[TestDox('After a dismissal of the user, list_comments with the label dismissal lists it, and with the label question no longer lists the question comment')]
@@ -635,15 +635,15 @@ final class IssueToolsTest extends WebTestCase
         self::storeProject($this->user->getTenantId(), 'SM');
         $issue = ['issue' => $this->call('create_issue', ['project' => 'SM', 'title' => 'Round invoice totals once', 'category' => 'change'])['key']];
         $this->call('comment_on_issue', $issue + ['body' => 'One choice before the plan.', 'questions' => [['question' => 'Remove `round()` in 3.0?']]]);
-        $asked = $this->call('list_comments', ['project' => 'SM', 'label' => 'question'])['items'][0]['id'];
+        $asked = $this->call('list_comments', ['project' => 'SM', 'label' => ['question']])['items'][0]['id'];
         $this->client->loginUser($this->user, 'web');
         self::assertSame(201, self::apiRequest($this->client, 'POST', '/api/v1/issues/SM-1/comments', ['body' => '', 'replaces' => $asked, 'dismiss' => true])->getStatusCode());
 
         self::assertSame(
             [['dismissal', 'Dismissed.', ['Remove `round()` in 3.0?']]],
-            array_map(static fn (array $comment): array => [$comment['label'], $comment['body'], array_column($comment['questions'], 'question')], $this->call('list_comments', ['project' => 'SM', 'label' => 'dismissal'])['items']),
+            array_map(static fn (array $comment): array => [$comment['label'], $comment['body'], array_column($comment['questions'], 'question')], $this->call('list_comments', ['project' => 'SM', 'label' => ['dismissal']])['items']),
         );
-        self::assertSame([], $this->call('list_comments', ['project' => 'SM', 'label' => 'question'])['items']);
+        self::assertSame([], $this->call('list_comments', ['project' => 'SM', 'label' => ['question']])['items']);
     }
 
     #[TestDox('A link needs a note, has the kind relates by default, and is on both issues, and a link to the issue itself is refused')]
@@ -657,8 +657,8 @@ final class IssueToolsTest extends WebTestCase
         self::assertJsonRpcError($this->mcp->callToolResponse('link_issues', ['issue' => 'SM-2', 'target' => 'SM-1']), -32602);
         $blankNote = $this->refusal('link_issues', ['issue' => 'SM-2', 'target' => 'SM-1', 'note' => ' ']);
         $linked = $this->call('link_issues', ['issue' => 'SM-2', 'target' => 'SM-1', 'note' => $note]);
-        $origin = $this->call('get_issue', ['issue' => 'SM-1', 'history' => true]);
-        $followUp = $this->call('get_issue', ['issue' => 'SM-2']);
+        $origin = $this->call('get_issue', ['issue' => 'SM-1', 'history' => true] + self::WHOLE_ISSUE);
+        $followUp = $this->call('get_issue', ['issue' => 'SM-2'] + self::WHOLE_ISSUE);
         $selfLink = $this->refusal('link_issues', ['issue' => 'SM-1', 'target' => 'SM-1', 'note' => $note]);
 
         self::assertSame(['note', 'target'], [$blankNote['field'], $selfLink['field']]);
@@ -674,7 +674,7 @@ final class IssueToolsTest extends WebTestCase
         self::storeProject($this->user->getTenantId(), 'SM');
         $this->call('create_issue', ['project' => 'SM', 'title' => 'Round invoice totals once', 'category' => 'change']);
         $this->call('create_issue', ['project' => 'SM', 'title' => 'Show the rounding mode', 'category' => 'change']);
-        $links = fn (string $issue): array => array_map(static fn (array $link): array => [$link['issue']['key'], $link['kind'], $link['note']], $this->call('get_issue', ['issue' => $issue])['links']);
+        $links = fn (string $issue): array => array_map(static fn (array $link): array => [$link['issue']['key'], $link['kind'], $link['note']], $this->call('get_issue', ['issue' => $issue] + self::WHOLE_ISSUE)['links']);
 
         $this->call('link_issues', ['issue' => 'SM-2', 'target' => 'SM-1', 'note' => 'SM-1 adds the mode.', 'kind' => 'blocked_by']);
         $blocked = [$links('SM-2'), $links('SM-1')];
@@ -721,7 +721,7 @@ final class IssueToolsTest extends WebTestCase
             self::assertToolError($scoped->callTool('list_comments', ['project' => $hidden]), 'not_found');
             self::assertToolError($scoped->callTool('get_issue_updates', ['project' => $hidden]), 'not_found');
             self::assertToolError($scoped->callTool('create_issue', ['project' => $hidden, 'title' => 'Hidden', 'category' => 'change']), 'not_found');
-            self::assertToolError($scoped->callTool('get_issue', ['issue' => "{$hidden}-1"]), 'not_found');
+            self::assertToolError($scoped->callTool('get_issue', ['issue' => "{$hidden}-1"] + self::WHOLE_ISSUE), 'not_found');
             self::assertToolError($scoped->callTool('link_issues', ['issue' => 'SM-1', 'target' => "{$hidden}-1", 'note' => 'The same change.']), 'not_found');
         }
     }

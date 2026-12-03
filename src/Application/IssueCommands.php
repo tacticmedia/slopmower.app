@@ -242,9 +242,10 @@ final class IssueCommands
      *
      * @throws NotFound|InvalidInput
      */
-    public function comment(IssueKey $key, string $body, CommentLabel $label, Actor $actor, ?string $session, ?IssueEntryId $replaces = null, array $questions = [], bool $dismiss = false, ?WaitingFor $waitingFor = null, ?IssueEntryId $planRevision = null): Issue
+    public function comment(IssueKey $key, string $body, CommentLabel $label, Actor $actor, ?string $session, ?IssueEntryId $replaces = null, array $questions = [], bool $dismiss = false, ?WaitingFor $waitingFor = null, ?IssueEntryId $planRevision = null): IssueEntry
     {
-        return $this->transactional(function (\DateTimeImmutable $now) use ($key, $body, $label, $actor, $session, $replaces, $questions, $dismiss, $waitingFor, $planRevision): array {
+        $comment = null;
+        $this->transactional(function (\DateTimeImmutable $now) use ($key, $body, $label, $actor, $session, $replaces, $questions, $dismiss, $waitingFor, $planRevision, &$comment): array {
             $this->issues->project($key->projectKey, LockMode::PESSIMISTIC_WRITE);
             $issue = $this->issues->issue($key, LockMode::PESSIMISTIC_WRITE);
 
@@ -296,7 +297,8 @@ final class IssueCommands
                 throw InvalidInput::field('planRevision', 'The plan changed after this revision. Read the plan again.');
             }
 
-            $this->entityManager->persist(IssueEntry::comment($issue, $actor, $session, $dismiss && '' === trim($body) ? 'Dismissed.' : $body, $label, $now, $replaced, $questions, $planRevision));
+            $comment = IssueEntry::comment($issue, $actor, $session, $dismiss && '' === trim($body) ? 'Dismissed.' : $body, $label, $now, $replaced, $questions, $planRevision);
+            $this->entityManager->persist($comment);
             $issue->touch($now);
             $issue->recordActivity($now);
 
@@ -314,6 +316,9 @@ final class IssueCommands
 
             return [$issue];
         });
+        \assert($comment instanceof IssueEntry);
+
+        return $comment;
     }
 
     /**

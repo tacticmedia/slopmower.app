@@ -30,7 +30,7 @@ final readonly class ToolCall
     /**
      * Consumes the rate limits of the call first.
      *
-     * @param \Closure(): object $call
+     * @param \Closure(): (object|array<string, mixed>) $call
      *
      * @return array<string, mixed> The REST JSON of the result
      *

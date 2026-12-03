@@ -109,7 +109,7 @@ final class IssueRankingToolsTest extends WebTestCase
         $planRevision = $this->call('update_issue', ['issue' => 'SM-1', 'plan' => '1. Add `TaxRounding::perInvoice()`.'])['planRevision'];
         $activity['section'] = $this->lastActivity();
         self::mockTime('2026-11-25 13:00:00');
-        self::assertApiResponse(self::apiRequest($this->client, 'POST', '/api/v1/issues/SM-1/plan-approval', ['planRevision' => $planRevision]), 200, 'issue.schema.json');
+        self::assertApiResponse(self::apiRequest($this->client, 'POST', '/api/v1/issues/SM-1/plan-approval', ['planRevision' => $planRevision]), 200, 'issue.schema.json#/$defs/IssueWriteResult');
         $activity['approval'] = $this->lastActivity();
 
         self::assertSame(['none' => null, 'field' => '2026-11-25T09:30:00Z', 'comment' => '2026-11-25T10:00:00Z', 'status' => '2026-11-25T11:00:00Z', 'section' => '2026-11-25T12:00:00Z', 'approval' => '2026-11-25T13:00:00Z'], $activity);
@@ -207,7 +207,7 @@ final class IssueRankingToolsTest extends WebTestCase
 
     private function lastActivity(): ?string
     {
-        $issue = $this->call('get_issue', ['issue' => 'SM-1'])['issue'];
+        $issue = self::assertApiResponse(self::apiRequest($this->client, 'GET', '/api/v1/issues/SM-1'), 200, 'issue.schema.json#/$defs/IssueDetail')['issue'];
         $summary = $this->call('list_issues', ['project' => 'SM', 'status' => $issue['status']])['items'];
         self::assertSame([$issue['lastActivityAt']], array_column(array_filter($summary, static fn (array $item): bool => 'SM-1' === $item['key']), 'lastActivityAt'), 'The summary has the time of the issue.');
 

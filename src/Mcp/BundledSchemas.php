@@ -4761,7 +4761,7 @@ final class BundledSchemas
             ],
             'IssueComment' => [
                 'type' => 'object',
-                'required' => ['id', 'issue', 'label', 'actor', 'createdAt', 'body', 'questions'],
+                'required' => ['id', 'issue', 'label', 'actor', 'createdAt', 'body', 'chars', 'questions'],
                 'description' => 'A comment entry with its issue: an item of I5 and list_comments.',
                 'properties' => [
                     'id' => ['$ref' => '#/$defs/Ulid', 'description' => 'The ID of the entry in the thread of its issue.'],
@@ -4769,7 +4769,14 @@ final class BundledSchemas
                     'label' => ['$ref' => '#/$defs/CommentLabel'],
                     'actor' => ['$ref' => '#/$defs/Actor'],
                     'createdAt' => ['$ref' => '#/$defs/DateTime'],
-                    'body' => ['type' => 'string', 'description' => 'The Markdown comment. Empty for the answers of a user.'],
+                    'body' => [
+                        'type' => ['string', 'null'],
+                        'description' => 'The Markdown comment. Empty for the answers of a user. Null with bodies false.',
+                    ],
+                    'chars' => [
+                        'type' => ['integer', 'null'],
+                        'description' => 'With bodies false: the size of the body in characters, and questions is empty. Else null.',
+                    ],
                     'questions' => [
                         'type' => 'array',
                         'items' => ['$ref' => '#/$defs/Question'],
@@ -4891,13 +4898,106 @@ final class BundledSchemas
         ],
     ];
 
-    /** issue.schema.json#/$defs/IssueDetail */
-    public const array ISSUE_DETAIL = [
+    /** issue.schema.json#/$defs/IssueSelection */
+    public const array ISSUE_SELECTION = [
         'type' => 'object',
-        'required' => ['issue', 'links', 'thread'],
-        'description' => 'The result of get_issue.',
+        'required' => ['issue'],
+        'description' => 'The result of get_issue, and of I2 with fields: the state of the issue, and the parts that fields names. A part that fields does not name is absent.',
         'properties' => [
-            'issue' => ['$ref' => '#/$defs/Issue'],
+            'issue' => [
+                'type' => 'object',
+                'required' => ['key', 'title', 'category', 'status', 'waitingFor', 'approval', 'claim', 'requester', 'assignee', 'planRevision', 'planApproved', 'allowedStatuses', 'updatedAt', 'sectionChars'],
+                'properties' => [
+                    'key' => ['$ref' => '#/$defs/IssueKey'],
+                    'title' => ['type' => 'string'],
+                    'category' => ['$ref' => '#/$defs/IssueCategory'],
+                    'status' => ['$ref' => '#/$defs/IssueStatus'],
+                    'waitingFor' => [
+                        'anyOf' => [
+                            ['$ref' => '#/$defs/WaitingFor'],
+                            ['type' => 'null'],
+                        ],
+                        'description' => 'As waitingFor of Issue.',
+                    ],
+                    'approval' => ['$ref' => '#/$defs/IssueApproval'],
+                    'claim' => [
+                        'anyOf' => [
+                            ['$ref' => '#/$defs/IssueClaim'],
+                            ['type' => 'null'],
+                        ],
+                        'description' => 'As claim of Issue.',
+                    ],
+                    'requester' => ['$ref' => '#/$defs/IssueParty'],
+                    'assignee' => ['$ref' => '#/$defs/IssueParty'],
+                    'planRevision' => [
+                        'anyOf' => [
+                            ['$ref' => '#/$defs/Ulid'],
+                            ['type' => 'null'],
+                        ],
+                        'description' => 'As planRevision of Issue.',
+                    ],
+                    'planApproved' => ['type' => 'boolean', 'description' => 'As planApproved of IssueWriteResult.'],
+                    'allowedStatuses' => [
+                        'type' => 'array',
+                        'uniqueItems' => true,
+                        'items' => ['$ref' => '#/$defs/IssueStatus'],
+                        'description' => 'As allowedStatuses of Issue.',
+                    ],
+                    'updatedAt' => ['$ref' => '#/$defs/DateTime'],
+                    'sectionChars' => [
+                        'type' => 'object',
+                        'required' => ['problem', 'acceptanceCriteria', 'plan', 'result', 'followUps', 'notes'],
+                        'description' => 'The size of each section in characters. 0 for a section without text.',
+                        'properties' => [
+                            'problem' => ['type' => 'integer'],
+                            'acceptanceCriteria' => ['type' => 'integer'],
+                            'plan' => ['type' => 'integer'],
+                            'result' => ['type' => 'integer'],
+                            'followUps' => ['type' => 'integer'],
+                            'notes' => ['type' => 'integer'],
+                        ],
+                    ],
+                    'problem' => [
+                        'type' => ['string', 'null'],
+                    ],
+                    'acceptanceCriteria' => [
+                        'type' => ['string', 'null'],
+                    ],
+                    'plan' => [
+                        'type' => ['string', 'null'],
+                    ],
+                    'result' => [
+                        'type' => ['string', 'null'],
+                    ],
+                    'followUps' => [
+                        'type' => ['string', 'null'],
+                    ],
+                    'notes' => [
+                        'type' => ['string', 'null'],
+                        'description' => 'With notesSections: only the parts under those headings, in text order.',
+                    ],
+                    'notesOutline' => [
+                        'type' => 'array',
+                        'items' => [
+                            'type' => 'object',
+                            'required' => ['heading', 'level', 'chars'],
+                            'properties' => [
+                                'heading' => ['type' => 'string', 'description' => 'The text of the heading. Empty for the text before the first heading.'],
+                                'level' => ['type' => 'integer', 'description' => '1 to 6. 0 for the text before the first heading.'],
+                                'chars' => ['type' => 'integer', 'description' => 'The size of the part: from the heading to the next heading of the same or a higher level.'],
+                            ],
+                        ],
+                        'description' => 'The headings of notes, in text order. A heading in a list, a quote, or a code block is no heading.',
+                    ],
+                    'planApproval' => [
+                        'anyOf' => [
+                            ['$ref' => '#/$defs/PlanApproval'],
+                            ['type' => 'null'],
+                        ],
+                        'description' => 'As planApproval of Issue.',
+                    ],
+                ],
+            ],
             'links' => [
                 'type' => 'array',
                 'items' => ['$ref' => '#/$defs/IssueLink'],
@@ -4906,7 +5006,7 @@ final class BundledSchemas
             'thread' => [
                 'type' => 'array',
                 'items' => ['$ref' => '#/$defs/IssueEntry'],
-                'description' => 'Oldest first. Without history: no entry with replacedBy, and only a comment, a status_changed entry with a note, and a plan_approved entry with a reviewNote.',
+                'description' => 'As thread of IssueDetail.',
             ],
         ],
         '$defs' => [
@@ -4986,15 +5086,6 @@ final class BundledSchemas
                     ['type' => 'string'],
                 ],
             ],
-            'ApprovalMode' => [
-                'description' => 'Who approves a plan and ends an issue of the project. user: only a signed-in user. agent_review: also an agent, with the name of a reviewing agent and its review on record. self: no approval (D117). by_issue: the approval of each issue says it (D129).',
-                'anyOf' => [
-                    [
-                        'enum' => ['user', 'agent_review', 'self', 'by_issue'],
-                    ],
-                    ['type' => 'string'],
-                ],
-            ],
             'CommentLabel' => [
                 'description' => 'What a comment of an issue is (D121). comment: a remark. decision: a choice of the user, with its reason. question: asks the user with its questions. answer: the answers of a user to a question comment, which it replaces. dismissal: the user does not answer a question comment, which it replaces. The server sets question, answer, and dismissal (D124). finding: a fact that the user needs, with its source; research goes into notes. deviation: the work differs from the plan. scope_creep: work that came up and was left out, or was added. review: the findings of a reviewing agent.',
                 'anyOf' => [
@@ -5005,101 +5096,6 @@ final class BundledSchemas
                 ],
             ],
             'DateTime' => ['type' => 'string', 'format' => 'date-time', 'description' => 'RFC 3339, UTC, \'Z\' suffix, second precision.'],
-            'Issue' => [
-                'title' => 'Issue',
-                'description' => 'An issue without its links and its thread: the result of every issue write.',
-                'type' => 'object',
-                'required' => [
-                    'key', 'title', 'category', 'status', 'approval', 'claim', 'requester', 'assignee', 'waitingFor', 'problem', 'acceptanceCriteria', 'plan', 'result', 'followUps', 'notes', 'project', 'planRevision', 'planApproval', 'allowedStatuses', 'createdBy',
-                    'createdAt', 'updatedAt', 'lastActivityAt',
-                ],
-                'properties' => [
-                    'key' => ['$ref' => '#/$defs/IssueKey'],
-                    'title' => ['type' => 'string'],
-                    'category' => ['$ref' => '#/$defs/IssueCategory'],
-                    'status' => ['$ref' => '#/$defs/IssueStatus'],
-                    'approval' => ['$ref' => '#/$defs/IssueApproval'],
-                    'claim' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/IssueClaim'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'The agent session that holds the issue. Null without a claim, and after its end.',
-                    ],
-                    'requester' => ['$ref' => '#/$defs/IssueParty', 'description' => 'Who asked for the work, reviews it, and accepts it.'],
-                    'assignee' => ['$ref' => '#/$defs/IssueParty', 'description' => 'Who does the work.'],
-                    'waitingFor' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/WaitingFor'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'The party that has the next step. Null in backlog, done, and wont_do (D134).',
-                    ],
-                    'problem' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'Markdown, for the user. bug: what is wrong, and how to see it. change: what is wanted. The current understanding: a new version when it changes.',
-                    ],
-                    'acceptanceCriteria' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'Markdown, for the user: how to tell that the issue is done, as outcomes that the user can see. bug: what is expected. A new version keeps the plan approval (D147).',
-                    ],
-                    'plan' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'Markdown, for the user: what changes, one line each; out of scope; risk.',
-                    ],
-                    'result' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'Markdown, for the user: what changed, where the work is, and each deviation from the plan.',
-                    ],
-                    'followUps' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'Markdown: what came up and was left out.',
-                    ],
-                    'notes' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'Markdown, the working memory of the agents: research with sources, steps with files, tests, progress. A new version keeps the plan approval (D143).',
-                    ],
-                    'project' => [
-                        'type' => 'object',
-                        'required' => ['key', 'name', 'approvalMode'],
-                        'properties' => [
-                            'key' => ['$ref' => '#/$defs/ProjectKey'],
-                            'name' => ['type' => 'string'],
-                            'approvalMode' => ['$ref' => '#/$defs/ApprovalMode'],
-                        ],
-                    ],
-                    'planRevision' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Ulid'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'The ID of the newest section_changed entry of plan. Null without a plan. approve_plan names it.',
-                    ],
-                    'planApproval' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/PlanApproval'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'The approval of the plan of planRevision. A plan with new text clears it.',
-                    ],
-                    'allowedStatuses' => [
-                        'type' => 'array',
-                        'uniqueItems' => true,
-                        'items' => ['$ref' => '#/$defs/IssueStatus'],
-                        'description' => 'The statuses that set_issue_status takes from the caller now, with a note and a reviewer where the rules need them.',
-                    ],
-                    'createdBy' => ['$ref' => '#/$defs/Actor'],
-                    'createdAt' => ['$ref' => '#/$defs/DateTime'],
-                    'updatedAt' => ['$ref' => '#/$defs/DateTime'],
-                    'lastActivityAt' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/DateTime'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'The time of the newest thread entry after the creation: a comment, a status change, a section version, a plan approval, or a field change. Null without one (D137).',
-                    ],
-                ],
-            ],
             'IssueApproval' => [
                 'description' => 'The approval mode that binds an issue: the approval of the issue in a by_issue project, else the mode of the project (D129).',
                 'anyOf' => [
@@ -5132,8 +5128,8 @@ final class BundledSchemas
             'IssueEntry' => [
                 'type' => 'object',
                 'required' => [
-                    'id', 'kind', 'label', 'actor', 'session', 'createdAt', 'body', 'questions', 'section', 'from', 'to', 'waitingFor', 'note', 'reviewer', 'reviewNote', 'planRevision', 'field', 'oldValue', 'newValue', 'replaces',
-                    'replacedBy',
+                    'id', 'kind', 'label', 'actor', 'session', 'createdAt', 'body', 'chars', 'questions', 'section', 'from', 'to', 'waitingFor', 'note', 'reviewer', 'reviewNote', 'planRevision', 'field', 'oldValue', 'newValue',
+                    'replaces', 'replacedBy',
                 ],
                 'description' => 'One entry of the thread of an issue. The thread only grows: a new version replaces an entry, and the replaced entry stays.',
                 'properties' => [
@@ -5157,7 +5153,11 @@ final class BundledSchemas
                     'createdAt' => ['$ref' => '#/$defs/DateTime'],
                     'body' => [
                         'type' => ['string', 'null'],
-                        'description' => 'comment: the Markdown comment, empty for the answers of a user. section_changed: the Markdown text of this version of the section with history, and null without it, because the issue has the current text. Else null.',
+                        'description' => 'comment: the Markdown comment, empty for the answers of a user. section_changed: the Markdown text of this version of the section with history, and null without it, because the issue has the current text. Else null. Null with bodies false.',
+                    ],
+                    'chars' => [
+                        'type' => ['integer', 'null'],
+                        'description' => 'With bodies false: the size in characters of the text that the entry leaves out: body, note, and reviewNote. Then questions is empty, and note and reviewNote are null. Else null.',
                     ],
                     'questions' => [
                         'type' => 'array',
@@ -5378,7 +5378,6 @@ final class BundledSchemas
                     ],
                 ],
             ],
-            'ProjectKey' => ['type' => 'string', 'description' => 'The key of a project: 2 to 10 upper-case letters, unique per tenant. It never changes.'],
             'Question' => [
                 'type' => 'object',
                 'required' => ['question', 'detail', 'answer'],
@@ -5559,8 +5558,8 @@ final class BundledSchemas
             'IssueEntry' => [
                 'type' => 'object',
                 'required' => [
-                    'id', 'kind', 'label', 'actor', 'session', 'createdAt', 'body', 'questions', 'section', 'from', 'to', 'waitingFor', 'note', 'reviewer', 'reviewNote', 'planRevision', 'field', 'oldValue', 'newValue', 'replaces',
-                    'replacedBy',
+                    'id', 'kind', 'label', 'actor', 'session', 'createdAt', 'body', 'chars', 'questions', 'section', 'from', 'to', 'waitingFor', 'note', 'reviewer', 'reviewNote', 'planRevision', 'field', 'oldValue', 'newValue',
+                    'replaces', 'replacedBy',
                 ],
                 'description' => 'One entry of the thread of an issue. The thread only grows: a new version replaces an entry, and the replaced entry stays.',
                 'properties' => [
@@ -5584,7 +5583,11 @@ final class BundledSchemas
                     'createdAt' => ['$ref' => '#/$defs/DateTime'],
                     'body' => [
                         'type' => ['string', 'null'],
-                        'description' => 'comment: the Markdown comment, empty for the answers of a user. section_changed: the Markdown text of this version of the section with history, and null without it, because the issue has the current text. Else null.',
+                        'description' => 'comment: the Markdown comment, empty for the answers of a user. section_changed: the Markdown text of this version of the section with history, and null without it, because the issue has the current text. Else null. Null with bodies false.',
+                    ],
+                    'chars' => [
+                        'type' => ['integer', 'null'],
+                        'description' => 'With bodies false: the size in characters of the text that the entry leaves out: body, note, and reviewNote. Then questions is empty, and note and reviewNote are null. Else null.',
                     ],
                     'questions' => [
                         'type' => 'array',
@@ -5803,99 +5806,50 @@ final class BundledSchemas
         ],
     ];
 
-    /** issue.schema.json */
-    public const array ISSUE = [
-        'title' => 'Issue',
-        'description' => 'An issue without its links and its thread: the result of every issue write.',
+    /** issue.schema.json#/$defs/IssueWriteResult */
+    public const array ISSUE_WRITE_RESULT = [
         'type' => 'object',
-        'required' => [
-            'key', 'title', 'category', 'status', 'approval', 'claim', 'requester', 'assignee', 'waitingFor', 'problem', 'acceptanceCriteria', 'plan', 'result', 'followUps', 'notes', 'project', 'planRevision', 'planApproval', 'allowedStatuses', 'createdBy',
-            'createdAt', 'updatedAt', 'lastActivityAt',
-        ],
+        'required' => ['key', 'status', 'waitingFor', 'approval', 'claim', 'planRevision', 'planApproved', 'allowedStatuses', 'updatedAt', 'entryId'],
+        'description' => 'The result of every issue write: the state of the issue, without its text.',
         'properties' => [
             'key' => ['$ref' => '#/$defs/IssueKey'],
-            'title' => ['type' => 'string'],
-            'category' => ['$ref' => '#/$defs/IssueCategory'],
             'status' => ['$ref' => '#/$defs/IssueStatus'],
+            'waitingFor' => [
+                'anyOf' => [
+                    ['$ref' => '#/$defs/WaitingFor'],
+                    ['type' => 'null'],
+                ],
+                'description' => 'As waitingFor of Issue.',
+            ],
             'approval' => ['$ref' => '#/$defs/IssueApproval'],
             'claim' => [
                 'anyOf' => [
                     ['$ref' => '#/$defs/IssueClaim'],
                     ['type' => 'null'],
                 ],
-                'description' => 'The agent session that holds the issue. Null without a claim, and after its end.',
-            ],
-            'requester' => ['$ref' => '#/$defs/IssueParty', 'description' => 'Who asked for the work, reviews it, and accepts it.'],
-            'assignee' => ['$ref' => '#/$defs/IssueParty', 'description' => 'Who does the work.'],
-            'waitingFor' => [
-                'anyOf' => [
-                    ['$ref' => '#/$defs/WaitingFor'],
-                    ['type' => 'null'],
-                ],
-                'description' => 'The party that has the next step. Null in backlog, done, and wont_do (D134).',
-            ],
-            'problem' => [
-                'type' => ['string', 'null'],
-                'description' => 'Markdown, for the user. bug: what is wrong, and how to see it. change: what is wanted. The current understanding: a new version when it changes.',
-            ],
-            'acceptanceCriteria' => [
-                'type' => ['string', 'null'],
-                'description' => 'Markdown, for the user: how to tell that the issue is done, as outcomes that the user can see. bug: what is expected. A new version keeps the plan approval (D147).',
-            ],
-            'plan' => [
-                'type' => ['string', 'null'],
-                'description' => 'Markdown, for the user: what changes, one line each; out of scope; risk.',
-            ],
-            'result' => [
-                'type' => ['string', 'null'],
-                'description' => 'Markdown, for the user: what changed, where the work is, and each deviation from the plan.',
-            ],
-            'followUps' => [
-                'type' => ['string', 'null'],
-                'description' => 'Markdown: what came up and was left out.',
-            ],
-            'notes' => [
-                'type' => ['string', 'null'],
-                'description' => 'Markdown, the working memory of the agents: research with sources, steps with files, tests, progress. A new version keeps the plan approval (D143).',
-            ],
-            'project' => [
-                'type' => 'object',
-                'required' => ['key', 'name', 'approvalMode'],
-                'properties' => [
-                    'key' => ['$ref' => '#/$defs/ProjectKey'],
-                    'name' => ['type' => 'string'],
-                    'approvalMode' => ['$ref' => '#/$defs/ApprovalMode'],
-                ],
+                'description' => 'As claim of Issue.',
             ],
             'planRevision' => [
                 'anyOf' => [
                     ['$ref' => '#/$defs/Ulid'],
                     ['type' => 'null'],
                 ],
-                'description' => 'The ID of the newest section_changed entry of plan. Null without a plan. approve_plan names it.',
+                'description' => 'As planRevision of Issue.',
             ],
-            'planApproval' => [
-                'anyOf' => [
-                    ['$ref' => '#/$defs/PlanApproval'],
-                    ['type' => 'null'],
-                ],
-                'description' => 'The approval of the plan of planRevision. A plan with new text clears it.',
-            ],
+            'planApproved' => ['type' => 'boolean', 'description' => 'True when the plan of planRevision has an approval. Whether that approval is enough for the approval mode is in allowedStatuses.'],
             'allowedStatuses' => [
                 'type' => 'array',
                 'uniqueItems' => true,
                 'items' => ['$ref' => '#/$defs/IssueStatus'],
-                'description' => 'The statuses that set_issue_status takes from the caller now, with a note and a reviewer where the rules need them.',
+                'description' => 'As allowedStatuses of Issue.',
             ],
-            'createdBy' => ['$ref' => '#/$defs/Actor'],
-            'createdAt' => ['$ref' => '#/$defs/DateTime'],
             'updatedAt' => ['$ref' => '#/$defs/DateTime'],
-            'lastActivityAt' => [
+            'entryId' => [
                 'anyOf' => [
-                    ['$ref' => '#/$defs/DateTime'],
+                    ['$ref' => '#/$defs/Ulid'],
                     ['type' => 'null'],
                 ],
-                'description' => 'The time of the newest thread entry after the creation: a comment, a status change, a section version, a plan approval, or a field change. Null without one (D137).',
+                'description' => 'I3 and comment_on_issue: the ID of the new comment. Else null.',
             ],
         ],
         '$defs' => [
@@ -5975,30 +5929,12 @@ final class BundledSchemas
                     ['type' => 'string'],
                 ],
             ],
-            'ApprovalMode' => [
-                'description' => 'Who approves a plan and ends an issue of the project. user: only a signed-in user. agent_review: also an agent, with the name of a reviewing agent and its review on record. self: no approval (D117). by_issue: the approval of each issue says it (D129).',
-                'anyOf' => [
-                    [
-                        'enum' => ['user', 'agent_review', 'self', 'by_issue'],
-                    ],
-                    ['type' => 'string'],
-                ],
-            ],
             'DateTime' => ['type' => 'string', 'format' => 'date-time', 'description' => 'RFC 3339, UTC, \'Z\' suffix, second precision.'],
             'IssueApproval' => [
                 'description' => 'The approval mode that binds an issue: the approval of the issue in a by_issue project, else the mode of the project (D129).',
                 'anyOf' => [
                     [
                         'enum' => ['user', 'agent_review', 'self'],
-                    ],
-                    ['type' => 'string'],
-                ],
-            ],
-            'IssueCategory' => [
-                'description' => 'What an issue is (D133). bug: something that exists is wrong against its specification, its documentation, or its evident intent. change: all else, so a feature, an alteration, a refactoring, or an upgrade.',
-                'anyOf' => [
-                    [
-                        'enum' => ['bug', 'change'],
                     ],
                     ['type' => 'string'],
                 ],
@@ -6015,34 +5951,6 @@ final class BundledSchemas
                 ],
             ],
             'IssueKey' => ['type' => 'string', 'description' => 'The name of an issue: the key of its project, a hyphen, and its number in the project, for example SM-12.'],
-            'IssueParty' => [
-                'type' => 'object',
-                'required' => ['kind', 'userId', 'name'],
-                'description' => 'The requester or the assignee of an issue (D134).',
-                'properties' => [
-                    'kind' => ['$ref' => '#/$defs/IssuePartyKind'],
-                    'userId' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Ulid'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'user: the ID of the user. agent: null.',
-                    ],
-                    'name' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'user: the login of the user. agent: null.',
-                    ],
-                ],
-            ],
-            'IssuePartyKind' => [
-                'description' => 'user: a user of the tenant. agent: any agent of the tenant (D134).',
-                'anyOf' => [
-                    [
-                        'enum' => ['user', 'agent'],
-                    ],
-                    ['type' => 'string'],
-                ],
-            ],
             'IssueStatus' => [
                 'description' => 'in_review: the work is ready and not merged, and waits for the review of the requester. approved: the requester accepted the work, and the assignee merges it. done: the work is on the default branch. done and wont_do end an issue (D117, D134).',
                 'anyOf' => [
@@ -6052,23 +5960,6 @@ final class BundledSchemas
                     ['type' => 'string'],
                 ],
             ],
-            'PlanApproval' => [
-                'type' => 'object',
-                'required' => ['approvedBy', 'approvedAt', 'reviewer', 'reviewNote'],
-                'properties' => [
-                    'approvedBy' => ['$ref' => '#/$defs/Actor'],
-                    'approvedAt' => ['$ref' => '#/$defs/DateTime'],
-                    'reviewer' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'The name of the agent that reviewed the plan. Null for an approval of a user.',
-                    ],
-                    'reviewNote' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'Markdown: the findings of the reviewer. Null for an approval of a user.',
-                    ],
-                ],
-            ],
-            'ProjectKey' => ['type' => 'string', 'description' => 'The key of a project: 2 to 10 upper-case letters, unique per tenant. It never changes.'],
             'SessionName' => ['type' => 'string', 'description' => 'The name of an agent session, which holds the claim of an issue (D130). The server compares it as sent.'],
             'Ulid' => ['type' => 'string', 'description' => 'ULID, Crockford base32. Upper case in output, case-insensitive in input.'],
             'WaitingFor' => [

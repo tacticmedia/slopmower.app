@@ -6,7 +6,7 @@ namespace App\Mcp\Tool;
 
 use App\Application\IssueCommands;
 use App\Application\Query\IssueQuery;
-use App\Application\Query\IssueView;
+use App\Application\Query\IssueWriteResult;
 use App\Domain\Issue\IssueKey;
 use App\Mcp\BundledSchemas;
 use App\Mcp\ToolCall;
@@ -23,7 +23,7 @@ use Mcp\Schema\ToolAnnotations;
     title: 'Release claim in YOLO mode',
     description: 'Only in YOLO mode: remove the claim of any session on an issue, as the Release button of the user does. Read the resource slopmower://yolo_mode first. With YOLO mode off, the call fails with forbidden: ask the user to turn it on, and do not retry. The call takes no claim and writes no entry. The next write of a session takes the issue.',
     annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false),
-    outputSchema: BundledSchemas::ISSUE,
+    outputSchema: BundledSchemas::ISSUE_WRITE_RESULT,
 )]
 final readonly class YoloReleaseClaimTool
 {
@@ -42,10 +42,10 @@ final readonly class YoloReleaseClaimTool
         #[Schema(description: 'Issue key, for example SM-12', pattern: Input::ISSUE_KEY)]
         string $issue,
     ): array {
-        return $this->toolCall->run('yolo_release_claim', function () use ($issue): IssueView {
+        return $this->toolCall->run('yolo_release_claim', function () use ($issue): IssueWriteResult {
             $actor = $this->currentActor->get();
 
-            return $this->issues->view($this->issueCommands->release(IssueKey::fromString($issue, 'issue'), $actor), $actor);
+            return $this->issues->writeResult($this->issueCommands->release(IssueKey::fromString($issue, 'issue'), $actor), $actor);
         });
     }
 }

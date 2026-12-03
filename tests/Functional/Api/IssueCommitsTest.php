@@ -61,7 +61,7 @@ final class IssueCommitsTest extends WebTestCase
         $this->client = static::createClient();
         $this->tenantId = self::signIn($this->client)->getTenantId();
         self::storeProject($this->tenantId, 'SM');
-        self::assertApiResponse(self::apiRequest($this->client, 'POST', '/api/v1/projects/SM/issues', ['title' => 'Round invoice totals once', 'category' => 'change']), 201, 'issue.schema.json');
+        self::assertApiResponse(self::apiRequest($this->client, 'POST', '/api/v1/projects/SM/issues', ['title' => 'Round invoice totals once', 'category' => 'change']), 201, 'issue.schema.json#/$defs/IssueWriteResult');
     }
 
     #[TestDox('A commit of the default branch with the key in its message is listed with its repository, its time, and no branch')]

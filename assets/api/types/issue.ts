@@ -113,6 +113,8 @@ export type IssueEntry = {
     createdAt: DateTime;
     /** A comment, empty for the answers of a user, or with `history` the text of this version of a section. */
     body: Markdown | null;
+    /** With `bodies=false`: the size of the text that the entry leaves out. Else null. */
+    chars: number | null;
     /** Of a comment with the label `question` or `dismissal`, or with their answers of one with the label `answer` (D124). Else empty. */
     questions: Question[];
     section: IssueSection | null;
@@ -143,16 +145,39 @@ export type IssueComment = {
     label: CommentLabel;
     actor: Actor;
     createdAt: DateTime;
-    /** Empty for the answers of a user. */
-    body: Markdown;
+    /** Empty for the answers of a user. Null with `bodies=false`. */
+    body: Markdown | null;
+    /** With `bodies=false`: the size of the body. Else null. */
+    chars: number | null;
     questions: Question[];
 };
 
-/** The result of `get_issue`: links and thread oldest first. Without `history`, the thread has no replaced entry. */
+/** The result of I2 without `fields`: links and thread oldest first. Without `history`, the thread has no replaced entry. */
 export type IssueDetail = {
     issue: Issue;
     links: IssueLink[];
     thread: IssueEntry[];
+};
+
+/** The result of every issue write: the state of the issue, without its text. */
+export type IssueWriteResult = Pick<Issue, 'key' | 'status' | 'waitingFor' | 'approval' | 'claim' | 'planRevision' | 'allowedStatuses' | 'updatedAt'> & {
+    /** The plan of `planRevision` has an approval. */
+    planApproved: boolean;
+    /** I3: the new comment. Else null. */
+    entryId: Ulid | null;
+};
+
+/** The result of `get_issue`, and of I2 with `fields`: the state, and the parts that `fields` names. */
+export type IssueSelection = {
+    issue: Omit<IssueWriteResult, 'entryId'> &
+        Pick<Issue, 'title' | 'category' | 'requester' | 'assignee'> & {
+            /** The size of each section in characters. */
+            sectionChars: Record<IssueSection, number>;
+            /** The headings of `notes`. `level` 0 with an empty heading is the text before the first heading. */
+            notesOutline?: { heading: string; level: number; chars: number }[];
+        } & Partial<Pick<Issue, IssueSection | 'planApproval'>>;
+    links?: IssueLink[];
+    thread?: IssueEntry[];
 };
 
 /** The result of I9 (D126): the open issues of a project that have a dependency or wait for the user. `issue` waits for `blockedBy`. */

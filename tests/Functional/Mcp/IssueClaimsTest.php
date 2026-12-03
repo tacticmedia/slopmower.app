@@ -32,7 +32,7 @@ final class IssueClaimsTest extends WebTestCase
     private const string RESULT = 'Added `TaxRounding::perInvoice()` in a1b2c3d. No deviation.';
     private const string HOLDER = 'billing-3f9a';
     private const string OTHER = 'billing-77c0';
-    private const string ISSUE = 'issue.schema.json';
+    private const string ISSUE = 'issue.schema.json#/$defs/IssueWriteResult';
 
     private KernelBrowser $client;
 
@@ -58,11 +58,12 @@ final class IssueClaimsTest extends WebTestCase
     public function testFirstWriteTakesTheClaim(): void
     {
         $written = $this->call('update_issue', self::of(self::HOLDER) + ['plan' => self::PLAN]);
-        $claim = ['holder' => $this->created['createdBy'], 'session' => self::HOLDER, 'since' => '2026-11-25T09:00:00Z', 'until' => '2026-11-25T11:00:00Z'];
+        $claim = ['holder' => $written['claim']['holder'] ?? null, 'session' => self::HOLDER, 'since' => '2026-11-25T09:00:00Z', 'until' => '2026-11-25T11:00:00Z'];
 
         self::assertNull($this->created['claim']);
+        self::assertSame(['agent', 'claude-code laptop'], [$claim['holder']['kind'] ?? null, $claim['holder']['agentName'] ?? null]);
         self::assertSame($claim, $written['claim']);
-        self::assertSame($claim, $this->call('get_issue', ['issue' => 'SM-1'])['issue']['claim']);
+        self::assertSame($claim, $this->call('get_issue', ['issue' => 'SM-1'] + self::WHOLE_ISSUE)['issue']['claim']);
         self::assertSame($claim, $this->call('list_issues', ['project' => 'SM'])['items'][0]['claim']);
     }
 
@@ -102,7 +103,7 @@ final class IssueClaimsTest extends WebTestCase
         $this->call('update_issue', self::of(self::HOLDER) + ['plan' => self::PLAN]);
         self::at('11:00');
 
-        $ended = $this->call('get_issue', ['issue' => 'SM-1'])['issue']['claim'];
+        $ended = $this->call('get_issue', ['issue' => 'SM-1'] + self::WHOLE_ISSUE)['issue']['claim'];
         $taken = $this->call('set_issue_status', self::of(self::OTHER) + ['status' => 'in_progress'])['claim'];
 
         self::assertNull($ended);
@@ -190,7 +191,7 @@ final class IssueClaimsTest extends WebTestCase
         $this->call('update_issue', self::of(self::HOLDER) + ['plan' => self::PLAN]);
 
         $refusal = $this->refusal('comment_on_issue', self::of(self::OTHER) + ['body' => 'One choice before the test.', 'questions' => [['question' => 'Round once per invoice?']], 'waitingFor' => 'requester']);
-        $issue = $this->call('get_issue', ['issue' => 'SM-1']);
+        $issue = $this->call('get_issue', ['issue' => 'SM-1'] + self::WHOLE_ISSUE);
 
         self::assertSame('session', $refusal['field']);
         self::assertNotContains('comment', array_column($issue['thread'], 'kind'));
@@ -204,7 +205,7 @@ final class IssueClaimsTest extends WebTestCase
         $ask('Round once per invoice?');
 
         $second = $ask('Keep `round()` as deprecated?');
-        $thread = $this->call('get_issue', ['issue' => 'SM-1', 'history' => true])['thread'];
+        $thread = $this->call('get_issue', ['issue' => 'SM-1', 'history' => true] + self::WHOLE_ISSUE)['thread'];
 
         self::assertNull($second['claim']);
         self::assertSame(['status_changed', 'comment'], array_column(\array_slice($thread, -2), 'kind'), 'The second question writes no hand-over.');
@@ -216,7 +217,7 @@ final class IssueClaimsTest extends WebTestCase
         $refusal = $this->refusal('set_issue_status', self::of(self::HOLDER) + ['status' => 'in_progress']);
 
         self::assertSame('plan', $refusal['field']);
-        self::assertNull($this->call('get_issue', ['issue' => 'SM-1'])['issue']['claim']);
+        self::assertNull($this->call('get_issue', ['issue' => 'SM-1'] + self::WHOLE_ISSUE)['issue']['claim']);
     }
 
     #[TestDox('A user writes past a claim and takes none, Release of a user removes it, and a token is refused there')]

@@ -6,6 +6,7 @@ namespace App\Mcp\Tool;
 
 use App\Application\Query\IssueCommentPage;
 use App\Application\Query\IssueQuery;
+use App\Domain\Identity\IssueEntryId;
 use App\Domain\Issue\CommentLabel;
 use App\Domain\Issue\IssueKey;
 use App\Mcp\BundledSchemas;
@@ -20,7 +21,7 @@ use Mcp\Schema\ToolAnnotations;
 #[McpTool(
     name: 'list_comments',
     title: 'List comments',
-    description: 'List the comments of every issue of one project, newest first, each with its issue, its label, its body, and its questions. A replaced comment is left out. issue returns only the comments of that issue. label returns only the comments with that label: every decision of the project or of one issue is one call. question returns the questions that wait for the user, because the answers and a dismissal replace their question comment.',
+    description: 'List the comments of every issue of one project, newest first, each with its issue, its label, its body, and its questions. A replaced comment is left out. issue returns only the comments of that issue. label returns only the comments with one of these labels: every decision of the project or of one issue is one call. question returns the questions that wait for the user, because the answers and a dismissal replace their question comment.',
     annotations: new ToolAnnotations(readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false),
     outputSchema: BundledSchemas::ISSUE_COMMENT_PAGE,
 )]
@@ -33,6 +34,8 @@ final readonly class ListCommentsTool
     }
 
     /**
+     * @param list<string> $label
+     *
      * @return array<string, mixed>
      */
     public function __invoke(
@@ -40,13 +43,17 @@ final readonly class ListCommentsTool
         string $project,
         #[Schema(description: 'Only the comments of this issue of the project, for example SM-12', pattern: Input::ISSUE_KEY)]
         ?string $issue = null,
-        #[Schema(description: 'Only comments with this label')]
-        ?CommentLabel $label = null,
+        #[Schema(description: 'Only the comments with one of these labels', items: ['type' => 'string', 'enum' => Input::COMMENT_LABELS], uniqueItems: true)]
+        array $label = [],
         #[Schema(description: 'nextCursor of the previous page', minLength: 1, pattern: Input::NO_NUL)]
         ?string $cursor = null,
         #[Schema(description: 'Page size', minimum: 1, maximum: 200)]
         int $limit = 50,
+        #[Schema(description: 'Only the comments after the entry with this id', pattern: Input::ULID)]
+        ?string $since = null,
+        #[Schema(description: 'false: each comment without body and questions, and with chars, the size of its body')]
+        bool $bodies = true,
     ): array {
-        return $this->toolCall->run('list_comments', fn (): IssueCommentPage => $this->issues->comments($project, null === $issue ? null : IssueKey::fromString($issue, 'issue'), $label, $limit, $cursor));
+        return $this->toolCall->run('list_comments', fn (): IssueCommentPage => $this->issues->comments($project, null === $issue ? null : IssueKey::fromString($issue, 'issue'), array_map(CommentLabel::from(...), $label), $limit, $cursor, null === $since ? null : IssueEntryId::fromString($since, 'since'), $bodies));
     }
 }

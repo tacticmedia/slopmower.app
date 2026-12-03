@@ -141,7 +141,7 @@ final class PurgeTenantTest extends WebTestCase
         self::assertIsArray($planned['structuredContent'] ?? null, (string) json_encode($planned));
         $mcp->callTool('approve_plan', ['issue' => 'SM-1', 'session' => 'purge', 'planRevision' => $planned['structuredContent']['planRevision'], 'reviewer' => 'plan-reviewer', 'reviewNote' => 'The plan covers the rounding.']);
         $mcp->callTool('comment_on_issue', ['issue' => 'SM-1', 'session' => 'purge', 'body' => '`round()` goes.']);
-        $thread = $mcp->callTool('get_issue', ['issue' => 'SM-1'])['structuredContent']['thread'] ?? null;
+        $thread = $mcp->callTool('get_issue', ['issue' => 'SM-1', 'fields' => ['thread']])['structuredContent']['thread'] ?? null;
         self::assertIsArray($thread);
         self::assertFalse($mcp->callTool('comment_on_issue', ['issue' => 'SM-1', 'session' => 'purge', 'body' => '`round()` stays.', 'replaces' => array_last($thread)['id']])['isError'] ?? false);
         $mcp->callTool('create_issue', ['project' => 'SM', 'title' => 'Round twice', 'category' => 'change']);

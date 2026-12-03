@@ -8,6 +8,7 @@ use App\Application\FetchRepository;
 use App\Application\IssueCommands;
 use App\Application\Query\IssueCommits;
 use App\Application\Query\IssueGraph;
+use App\Application\Query\IssuePart;
 use App\Application\Query\IssueQuery;
 use App\Application\Query\IssueSummaryView;
 use App\Controller\Api\Input\ApprovePlanInput;
@@ -42,6 +43,7 @@ use App\Entity\User;
 use App\Git\GitCodeReader;
 use App\Git\GitFailed;
 use App\Git\LogCommit;
+use App\Http\CommaList;
 use App\Security\CurrentActor;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Query;
@@ -89,7 +91,13 @@ final class IssueController extends AbstractController
         #[MapQueryString(validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
         IssueDetailQuery $query = new IssueDetailQuery(),
     ): JsonResponse {
-        return $this->json($this->issues->get($issue->getKey(), $this->currentActor->get(), $query->history));
+        $actor = $this->currentActor->get();
+
+        if (null === $query->fields) {
+            return $this->json($this->issues->get($issue->getKey(), $actor, $query->threadFilter()));
+        }
+
+        return $this->json($this->issues->select($issue->getKey(), $actor, CommaList::enums($query->fields, IssuePart::class, 'fields'), $query->notesSections, $query->threadFilter()));
     }
 
     #[Route('/issues/{issueKey}/comments', name: 'comment', methods: ['POST'])]
@@ -103,7 +111,9 @@ final class IssueController extends AbstractController
         $replaces = null === $input->replaces ? null : IssueEntryId::fromString($input->replaces, 'replaces');
         $planRevision = null === $input->planRevision ? null : IssueEntryId::fromString($input->planRevision, 'planRevision');
 
-        return $this->json($this->issues->view($this->commands->comment($issue->getKey(), $input->body, $input->label ?? CommentLabel::Comment, $actor, $input->session, $replaces, $input->questions ?? [], $input->dismiss, $input->waitingFor, $planRevision), $actor), Response::HTTP_CREATED);
+        $comment = $this->commands->comment($issue->getKey(), $input->body, $input->label ?? CommentLabel::Comment, $actor, $input->session, $replaces, $input->questions ?? [], $input->dismiss, $input->waitingFor, $planRevision);
+
+        return $this->json($this->issues->writeResult($comment->getIssue(), $actor, $comment->getId()), Response::HTTP_CREATED);
     }
 
     #[Route('/projects/{projectKey}/comments', name: 'comments', methods: ['GET'])]
@@ -112,7 +122,7 @@ final class IssueController extends AbstractController
         #[MapQueryString(validationFailedStatusCode: Response::HTTP_UNPROCESSABLE_ENTITY)]
         IssueCommentListQuery $query = new IssueCommentListQuery(),
     ): JsonResponse {
-        return $this->json($this->issues->comments($project->getKey(), null === $query->issue ? null : IssueKey::fromString($query->issue, 'issue'), $query->label, $query->limit, $query->cursor));
+        return $this->json($this->issues->comments($project->getKey(), null === $query->issue ? null : IssueKey::fromString($query->issue, 'issue'), CommaList::enums($query->label, CommentLabel::class, 'label'), $query->limit, $query->cursor, null === $query->since ? null : IssueEntryId::fromString($query->since, 'since'), $query->bodies));
     }
 
     /**
@@ -197,7 +207,7 @@ final class IssueController extends AbstractController
         $actor = $this->currentActor->get();
         $approved = $this->commands->approvePlan($issue->getKey(), IssueEntryId::fromString($input->planRevision, 'planRevision'), null, null, $actor, null);
 
-        return $this->json($this->issues->view($approved, $actor));
+        return $this->json($this->issues->writeResult($approved, $actor));
     }
 
     #[Route('/projects/{projectKey}/issues', name: 'create', methods: ['POST'])]
@@ -209,7 +219,7 @@ final class IssueController extends AbstractController
         $actor = $this->currentActor->get();
         $issue = $this->commands->create($project->getKey(), $input->title, $input->category, $input->problem, $input->acceptanceCriteria, $input->status ?? IssueStatus::Draft, $actor, $input->approval, $input->requester, $input->assignee, $input->priority);
 
-        return $this->json($this->issues->view($issue, $actor), Response::HTTP_CREATED, ['Location' => $this->generateUrl('api_issue_get', ['issueKey' => $issue->getKey()->toString()])]);
+        return $this->json($this->issues->writeResult($issue, $actor), Response::HTTP_CREATED, ['Location' => $this->generateUrl('api_issue_get', ['issueKey' => $issue->getKey()->toString()])]);
     }
 
     #[Route('/issues/{issueKey}', name: 'update', methods: ['PATCH'])]
@@ -220,7 +230,7 @@ final class IssueController extends AbstractController
         $actor = $this->currentActor->get();
         $updated = $this->commands->update($issue->getKey(), $input->title, $input->problem, $input->acceptanceCriteria, $input->plan, $input->result, $input->followUps, $input->notes, $actor, $input->session, $input->approval, $input->category, $input->requester, $input->assignee);
 
-        return $this->json($this->issues->view($updated, $actor));
+        return $this->json($this->issues->writeResult($updated, $actor));
     }
 
     #[Route('/issues/{issueKey}/status', name: 'set_status', methods: ['POST'])]
@@ -232,7 +242,7 @@ final class IssueController extends AbstractController
         $actor = $this->currentActor->get();
         $moved = $this->commands->setStatus($issue->getKey(), $input->status, $input->note, $input->reviewer, $actor, $input->session, $input->waitingFor);
 
-        return $this->json($this->issues->view($moved, $actor));
+        return $this->json($this->issues->writeResult($moved, $actor));
     }
 
     /**
@@ -310,7 +320,7 @@ final class IssueController extends AbstractController
 
         $target = null === $input->before ? IssueKey::fromString((string) $input->after, 'after') : IssueKey::fromString($input->before, 'before');
 
-        return $this->json($this->issues->view($this->commands->rank($issue->getKey(), $target, null === $input->before), $this->currentActor->get()));
+        return $this->json($this->issues->writeResult($this->commands->rank($issue->getKey(), $target, null === $input->before), $this->currentActor->get()));
     }
 
     #[Route('/issues/{issueKey}/release', name: 'release', methods: ['POST'])]
@@ -319,7 +329,7 @@ final class IssueController extends AbstractController
     {
         $actor = $this->currentActor->get();
 
-        return $this->json($this->issues->view($this->commands->release($issue->getKey(), $actor), $actor));
+        return $this->json($this->issues->writeResult($this->commands->release($issue->getKey(), $actor), $actor));
     }
 
     /**

@@ -262,7 +262,11 @@ Sections 4.19 to 4.31 are the issue tracker (D116 to D118, D121 to D124, D126, D
   - A `comment` is replaced by the comment that names it in `replaces`. A comment is replaced only once: a third version names the second one. An agent replaces only a comment of an agent, because a user controls the text of a user.
   - A `plan_approved` entry whose `planRevision` is not the plan revision of the issue is replaced by the plan version after the one that it approved. Its `replaces` is null.
   - A `status_changed` entry is never replaced.
-  - `get_issue` returns the current content: no replaced entry, and only the entries with text: a `comment`, a `status_changed` entry with a `note`, and a `plan_approved` entry with a `reviewNote`. The issue has the result of the other entries. With `history: true` it returns every entry, and a `section_changed` entry has the text of its version in `body`. `list_comments` returns no replaced comment.
+  - `thread` of `get_issue` is the current content: no replaced entry, and only the entries with text: a `comment`, a `status_changed` entry with a `note`, and a `plan_approved` entry with a `reviewNote`. The issue has the result of the other entries. With `history: true` it has every entry, and a `section_changed` entry has the text of its version in `body`. `list_comments` returns no replaced comment.
+- **Results.** A tool returns only what the agent asks for (D156).
+  - Each issue write returns [`IssueWriteResult`](schemas/issue.schema.json): `key`, `status`, `waitingFor`, `approval`, `claim`, `planRevision`, `planApproved`, `allowedStatuses`, `updatedAt`, and `entryId`. It has no text of the issue, no link, and no entry. `planApproved` is true when the plan of `planRevision` has an approval. Whether that approval is enough for the approval mode is in `allowedStatuses`. `entryId` is the ID of the new comment of `comment_on_issue`, and null for every other write.
+  - `get_issue` returns [`IssueSelection`](schemas/issue.schema.json). `issue` always has the members of the write result without `entryId`, plus `title`, `category`, `requester`, `assignee`, and `sectionChars`, the size of each section in characters. Each other part comes only when `fields` names it, and a part that `fields` does not name is absent. `createdBy`, `createdAt`, `lastActivityAt`, and `project` are in REST I2 without `fields` only.
+  - A size is a count of characters, not of bytes: `sectionChars`, `chars` of an item of `notesOutline`, and `chars` of an entry.
 - **Rank.** The issues of a project have one rank sequence, the lowest first, which is the order of the user (D137). `list_issues` returns it by default, with the bugs first, so bugs and changes are ranked apart. `create_issue` takes `priority`, the place of the new issue among the open issues of its category, as REST [I6](rest-api-issues.md#i6-create-an-issue) says. Only a user moves an issue, with REST [I13](rest-api-issues.md#i13-move-an-issue), and no tool does.
 - **Activity.** Activity is a thread entry after the creation: a comment, a status change, a section version, a plan approval, or a field change. `lastActivityAt` of `Issue` and `IssueSummary` is the time of the newest one, and null without one (D137). A creation, a link, a move, and a release are no activity.
 - **Links.** A pair of issues has at most one link, with a note and a kind of `IssueLinkKind` of [common.schema.json](schemas/common.schema.json) (D126). `relates` is a link without a dependency. `blocked_by` says that the issue of the call waits for its target: the target comes first. `get_issue` shows a link on both issues, and the `blocked_by` link reads as `blocks` on the target. A cycle of `blocked_by` links is not refused. REST [I9](rest-api-issues.md#i9-get-the-dependency-graph-of-a-project) returns the dependencies of a project for the web UI, and has no tool.
@@ -326,51 +330,54 @@ Sections 4.19 to 4.31 are the issue tracker (D116 to D118, D121 to D124, D126, D
 
 ### 4.21 `get_issue`
 
-- **Output:** [`issue.schema.json#/$defs/IssueDetail`](schemas/issue.schema.json).
-- **Behaviour:** REST I2: the issue, its links, and its thread, each oldest first. A link shows the other issue and its `kind` for the issue that is read: `relates`, `blocked_by` when this issue waits for the other issue, or `blocks` when the other issue waits for this issue. `allowedStatuses` holds the statuses that `set_issue_status` takes from the caller, with a note and a reviewer where the rules need them. `history` is false by default: the thread is the current content, as "Replaced entries" says. `history: true` returns every entry with the text of each section version.
-- **Errors:** `not_found`.
-- **Example:** arguments `{"issue":"BILL-12","history":true}`. `structuredContent`: [fixtures/issue.detail.json](fixtures/issue.detail.json).
+- **Output:** [`issue.schema.json#/$defs/IssueSelection`](schemas/issue.schema.json).
+- **Behaviour:** REST I2 with `fields`. Without `fields`, the result is the state of the issue, as "Results" says, with no text, no link, and no thread. `allowedStatuses` holds the statuses that `set_issue_status` takes from the caller, with a note and a reviewer where the rules need them.
+- **Parts:** `fields` is a list of `problem`, `acceptanceCriteria`, `plan`, `result`, `followUps`, `notes`, `notesOutline`, `planApproval`, `links`, and `thread`. A section is its Markdown text or null. `planApproval` is the approval of the plan with its `reviewNote`, or null. `links` and `thread` are oldest first. A link shows the other issue and its `kind` for the issue that is read: `relates`, `blocked_by` when this issue waits for the other issue, or `blocks` when the other issue waits for this issue.
+- **Notes:** `notesOutline` lists the headings of `notes` in text order, each with `heading`, `level`, and `chars`. A part runs from its heading to the next heading of the same or a higher level, so it holds its nested headings. Only a heading at the top level of the Markdown document counts: a `#` line in a fenced code block, a list, or a quote is no heading. Text before the first heading is the part with the heading `""` and the level 0. `notesSections` is a list of heading texts: `notes` is then only those parts, in text order, also without `notes` in `fields`. A heading text that occurs twice selects both parts, and a part inside another selected part comes once.
+- **Thread:** the thread is the current content, as "Replaced entries" says. `history: true` returns every entry with the text of each section version. `label` keeps the comments with one of the labels. `kind` keeps the entries of one of the kinds. `since` keeps the entries after the entry with that ID. `limit`, 1 to 200, keeps that number of the newest entries. With `bodies: false`, an entry has `body`, `note`, and `reviewNote` null, `questions` empty, and `chars`, the size of those three texts. The filters apply together, and only to `thread`.
+- **Errors:** `not_found`, and `invalid_input` on `notesSections` for a heading that the notes do not have. An unknown value of `fields`, `label`, or `kind` is JSON-RPC -32602.
+- **Example:** arguments `{"issue":"BILL-12","fields":["plan","notesOutline","thread"],"label":["decision"],"bodies":false}`. `structuredContent`: [fixtures/issue.selection.json](fixtures/issue.selection.json).
 
 ### 4.22 `create_issue`
 
-- **Output:** [`issue.schema.json`](schemas/issue.schema.json).
+- **Output:** [`issue.schema.json#/$defs/IssueWriteResult`](schemas/issue.schema.json).
 - **Behaviour:** REST I6: a new issue with the next number of the project, which the server takes under a lock on the project row. `category` is required, as "Category" says. `status` is `draft`, `backlog`, or `todo`, by default `draft`. `approval` is for a `by_issue` project only, as "Approval mode" says. `requester` and `assignee` are `user` and `agent` by default, as "Who has the next step" says, and `waitingFor` is the default of `status`. `priority` places the issue among the open issues of its category: `top`, `urgent`, `high`, `normal`, `low`, or `none`, by default `none`, the last place, as "Rank" says. A `problem` and an `acceptanceCriteria` each write a `section_changed` entry. The server stores the title trimmed.
 - **Errors:** `not_found` for the project, `invalid_input` for a title of whitespace only or with a line break, on `approval` for a project of another approval mode, on `requester` for the agent with the `approval` `user`, on `problem` for `backlog` or `todo` without a problem or for a problem of more than 1,500 characters, or on `acceptanceCriteria` for a text of more than 1,500 characters. A call without `category` is JSON-RPC -32602.
-- **Example:** arguments `{"project":"BILL","title":"Round invoice totals once per invoice","category":"bug"}`. The result has the shape of [fixtures/issue.plan-approved.json](fixtures/issue.plan-approved.json) with status `draft` and the sections null.
+- **Example:** arguments `{"project":"BILL","title":"Round invoice totals once per invoice","category":"bug"}`. The result has the shape of [fixtures/issue.plan-approved.json](fixtures/issue.plan-approved.json) with status `draft`, `planRevision` null, and `planApproved` false.
 
 ### 4.23 `update_issue`
 
-- **Output:** [`issue.schema.json`](schemas/issue.schema.json).
+- **Output:** [`issue.schema.json#/$defs/IssueWriteResult`](schemas/issue.schema.json).
 - **Behaviour:** REST I7: changes the given fields. Null leaves a field as it is. Each section with new text writes a `section_changed` entry with that text, which replaces the entry of the version before it, and a `plan` with new text clears `planApproval`. A change of `title`, `category`, `approval`, `requester`, or `assignee` writes one `field_changed` entry with the value before and after (D149). `approval` changes only to `user`, as "Approval mode" says. A call whose values equal the stored ones changes nothing and writes no entry.
 - **Errors:** `not_found`, `invalid_input` on `session` for an issue of another holder, and for a call with no field, a title of whitespace only or with a line break, on `approval` for a project of another approval mode or a change to another value than `user`, on `problem`, `acceptanceCriteria`, `plan`, or `result` for a new text of more than 1,500 characters, or a broken rule of the issue tools.
-- **Example:** arguments `{"issue":"BILL-12","session":"billing-3f9a","plan":"1. Add `TaxRounding::perInvoice()` ..."}`. The result has the shape of [fixtures/issue.plan-approved.json](fixtures/issue.plan-approved.json) with a new `planRevision` and `planApproval` null.
+- **Example:** arguments `{"issue":"BILL-12","session":"billing-3f9a","plan":"1. Add `TaxRounding::perInvoice()` ..."}`. The result has the shape of [fixtures/issue.plan-approved.json](fixtures/issue.plan-approved.json) with a new `planRevision` and `planApproved` false.
 
 ### 4.24 `set_issue_status`
 
-- **Output:** [`issue.schema.json`](schemas/issue.schema.json).
+- **Output:** [`issue.schema.json#/$defs/IssueWriteResult`](schemas/issue.schema.json).
 - **Behaviour:** REST I8: moves the issue to `status` under the rules of the issue tools, and writes a `status_changed` entry with `from`, `to`, `waitingFor`, `note`, and `reviewer`. Any status can follow any other status when the rules hold. `waitingFor` and the hand-over in the same status work as "Who has the next step" says. A move that passes the issue on ends the claim, as "Claims" says. A move to `wont_do` dismisses each open question comment, as "Questions" says.
 - **Errors:** `not_found`, `invalid_input` on `session` for an issue of another holder, and for a broken rule.
 - **Example:** arguments `{"issue":"BILL-12","session":"billing-3f9a","status":"in_progress"}`. A hand-over: `{"issue":"BILL-12","session":"billing-3f9a","status":"todo","waitingFor":"requester"}` on an issue in `todo` that waits for its assignee. The result has the shape of [fixtures/issue.plan-approved.json](fixtures/issue.plan-approved.json) with status `in_progress`.
 
 ### 4.25 `comment_on_issue`
 
-- **Output:** [`issue.schema.json`](schemas/issue.schema.json).
+- **Output:** [`issue.schema.json#/$defs/IssueWriteResult`](schemas/issue.schema.json).
 - **Behaviour:** REST I3 with the body `{body, label, replaces, questions, waitingFor, session}`: appends a `comment` entry with the label, in any status. Without `waitingFor`, a claim never refuses it, and a comment of the holder renews the claim. `label` is `comment` by default. `replaces` is the ID of a comment of the issue that no longer holds: the new comment replaces it, and `get_issue` without `history` and `list_comments` leave the replaced one out.
 - **Questions:** D124, as "Questions" of the issue tools says. Each item of `questions` is a question in one line and an optional Markdown `detail`. The tool needs a `body` of at least 1 character also with questions, as `reply_to_request` does; only I3 takes an empty `body` with questions. The comment gets the label `question`. The web UI shows each open question comment above the comment box with "Yes", "No", and a text field for each question. The answers of the user are a comment with the label `answer` that replaces the question comment, so `get_issue` has each question with its `answer`. A comment with the label `dismissal` that replaces it says that the user does not answer.
 - **Hand-over:** `waitingFor`, `requester` or `assignee`, hands the issue over with the comment in one write, as I3 does (D136): after the comment, the issue waits for that role in the status that it has, with a `status_changed` entry when the role changes. The comment takes the claim as `set_issue_status` does, and the claim ends when the issue then waits for a user, as "Claims" says. The rules of the issue tools check the state after the write, and a refusal stores no comment. An agent asks and hands the issue to the user with `questions` and `waitingFor: requester` in one call.
 - **Errors:** `not_found` for the issue and for a `replaces` that names no entry that the token sees, `invalid_input` for a body of whitespace only without questions, on `label` for `question`, `answer`, or `dismissal` without questions, on `questions` for a question that breaks a rule of D107, and on `replaces` for an entry that is no comment of this issue, for a comment that is replaced already, and for a comment of a user. With `waitingFor`: `invalid_input` on `session` while another session holds the issue, on `issue` for an issue in `done` or `wont_do`, and on `waitingFor` for an issue in `backlog`. A `label` outside `CommentLabel`, a `waitingFor` outside `WaitingFor`, a `replaces` that is no ULID, an empty `body`, and an item of `questions` with an `answer` are JSON-RPC -32602.
-- **Example:** arguments `{"issue":"BILL-12"}` plus the `body`, the `label`, the `replaces`, and the `session` of [fixtures/inputs.issue-comment.json](fixtures/inputs.issue-comment.json). The result has the shape of [fixtures/issue.plan-approved.json](fixtures/issue.plan-approved.json).
+- **Example:** arguments `{"issue":"BILL-12"}` plus the `body`, the `label`, the `replaces`, and the `session` of [fixtures/inputs.issue-comment.json](fixtures/inputs.issue-comment.json). The result has the shape of [fixtures/issue.plan-approved.json](fixtures/issue.plan-approved.json) with the ID of the new comment in `entryId`.
 
 ### 4.26 `link_issues`
 
-- **Output:** [`issue.schema.json`](schemas/issue.schema.json): the issue of `issue`.
+- **Output:** [`issue.schema.json#/$defs/IssueWriteResult`](schemas/issue.schema.json): the state of the issue of `issue`. The result has no link.
 - **Behaviour:** one link per pair of issues: `get_issue` of each issue shows it. `kind` is `relates` by default. `blocked_by` says that `issue` waits for `target`. A call for a pair that has a link, in either order, replaces that link: the new link has the order, the kind, the note, the creator, and the time of the call. The link sets `updatedAt` of both issues and writes no entry. The issues can belong to two projects.
 - **Errors:** `not_found` for either issue, `invalid_input` on `target` for a link of an issue to itself, and on `note` for a note of whitespace only. A `kind` other than `relates` and `blocked_by` is JSON-RPC -32602.
 - **Example:** arguments `{"issue":"BILL-13","target":"BILL-12","kind":"blocked_by","note":"The PDF names the rounding mode that BILL-12 adds."}`. The result has the shape of [fixtures/issue.plan-approved.json](fixtures/issue.plan-approved.json).
 
 ### 4.27 `approve_plan`
 
-- **Output:** [`issue.schema.json`](schemas/issue.schema.json).
+- **Output:** [`issue.schema.json#/$defs/IssueWriteResult`](schemas/issue.schema.json).
 - **Behaviour:** records the review of the plan by another agent: a `plan_approved` entry with `reviewer`, `reviewNote`, and `planRevision`, which becomes `planApproval`. The server cannot prove the review. A second approval becomes `planApproval`, and the entry of the first one stays in the thread. The approval of a user has no tool: REST [I4](rest-api-issues.md#i4-approve-the-plan).
 - **Errors:** `not_found`, `invalid_input` on `session` for an issue of another holder, on `issue` when `approval` is `user` or the issue is in `done` or `wont_do`, on `plan` for an issue without a plan, on `planRevision` for a revision that is not the newest, on `reviewer` for whitespace only, and on `reviewNote` for fewer than 20 characters after trimming.
 - **Example:** arguments `{"issue":"BILL-12","session":"billing-3f9a","planRevision":"01K7F3C5D6E7F8G9H0J1K2M3N4","reviewer":"plan-reviewer"}` plus the `reviewNote` of the fixture give [fixtures/issue.plan-approved.json](fixtures/issue.plan-approved.json).
@@ -378,8 +385,8 @@ Sections 4.19 to 4.31 are the issue tracker (D116 to D118, D121 to D124, D126, D
 ### 4.28 `list_comments`
 
 - **Output:** [`lists.schema.json#/$defs/IssueCommentPage`](schemas/lists.schema.json).
-- **Behaviour:** REST I5: the `comment` entries of every issue of the project, newest first by entry ID, each with the summary of its issue, its label, its actor, its body, and its questions. A replaced comment is left out. `issue` returns only the comments of that issue of the project. `label` returns only the comments with that label. `question` returns the question comments that wait for an answer, because the answers and a dismissal replace their question comment. `limit` is 1 to 200, by default 50.
-- **Errors:** `not_found` for the project or the issue, `invalid_input` on `issue` for an issue of another project, and for the cursor or a cursor sent with another filter.
+- **Behaviour:** REST I5: the `comment` entries of every issue of the project, newest first by entry ID, each with the summary of its issue, its label, its actor, its body, and its questions. A replaced comment is left out. `issue` returns only the comments of that issue of the project. `label` is a list, and returns only the comments with one of its labels. `question` returns the question comments that wait for an answer, because the answers and a dismissal replace their question comment. `since` returns only the comments after the entry with that ID. With `bodies: false`, a comment has `body` null, `questions` empty, and `chars`, the size of its body. `limit` is 1 to 200, by default 50.
+- **Errors:** `not_found` for the project or the issue, `invalid_input` on `issue` for an issue of another project, and for the cursor or a cursor sent with another filter: `issue`, `label` in any order, `since`, or `bodies`. An unknown value of `label` is JSON-RPC -32602.
 - **Example:** arguments `{"project":"BILL"}`. `structuredContent`: [fixtures/lists.issue-comment-page.json](fixtures/lists.issue-comment-page.json).
 
 ### 4.29 `get_issue_updates`
@@ -400,14 +407,14 @@ Sections 4.30 and 4.31 and the resource `yolo_mode` are the YOLO features (D148)
 
 ### 4.30 `yolo_set_approval`
 
-- **Output:** [`issue.schema.json`](schemas/issue.schema.json).
+- **Output:** [`issue.schema.json#/$defs/IssueWriteResult`](schemas/issue.schema.json).
 - **Behaviour:** sets `approval` of the issue to `user`, `agent_review`, or `self`, also lower than before. Otherwise as `update_issue` with `approval`: only in a `by_issue` project, under the claim of `session`, and checked by the rules with the new approval. The change writes a `field_changed` entry.
 - **Errors:** `not_found`, `forbidden` in a project with `yoloMode` false, `invalid_input` on `session` for an issue of another holder, on `approval` for a project of another approval mode, and for a broken rule of the issue tools.
 - **Example:** arguments `{"issue":"BILL-12","session":"billing-3f9a","approval":"self"}`. The result has the shape of [fixtures/issue.plan-approved.json](fixtures/issue.plan-approved.json) with `approval` `self`.
 
 ### 4.31 `yolo_release_claim`
 
-- **Output:** [`issue.schema.json`](schemas/issue.schema.json).
+- **Output:** [`issue.schema.json#/$defs/IssueWriteResult`](schemas/issue.schema.json).
 - **Behaviour:** removes the claim of the issue, of any holder, as REST [I11](rest-api-issues.md#i11-release-the-claim) does for a user. It takes no claim, writes no entry, and does not set `updatedAt`. An issue without a claim stays as it is. The next write of a session takes the issue.
 - **Errors:** `not_found`, `forbidden` in a project with `yoloMode` false.
 - **Example:** arguments `{"issue":"BILL-12"}`. The result has the shape of [fixtures/issue.plan-approved.json](fixtures/issue.plan-approved.json) with `claim` null.
@@ -453,9 +460,9 @@ Sections 4.30 and 4.31 and the resource `yolo_mode` are the YOLO features (D148)
 | `set_request_title` | `POST /api/v1/requests/{id}/title` |
 | `list_projects` | `GET /api/v1/projects` |
 | `list_issues` | `GET /api/v1/projects/{projectKey}/issues?sort=&status=&category=&waitingForKind=&activeWithinHours=&idleForHours=&noActivity=` |
-| `get_issue` | `GET /api/v1/issues/{issueKey}?history=` |
+| `get_issue` | `GET /api/v1/issues/{issueKey}?fields=&notesSections[]=&history=&label=&kind=&since=&limit=&bodies=`. The tool is I2 with `fields`: without the parameter, I2 returns the whole issue. |
 | `comment_on_issue` | `POST /api/v1/issues/{issueKey}/comments` |
-| `list_comments` | `GET /api/v1/projects/{projectKey}/comments?label=` |
+| `list_comments` | `GET /api/v1/projects/{projectKey}/comments?issue=&label=&since=&bodies=` |
 | `get_issue_updates` | `GET /api/v1/projects/{projectKey}/updates?cursor=&limit=&session=` |
 | `create_issue` | `POST /api/v1/projects/{projectKey}/issues` |
 | `update_issue` | `PATCH /api/v1/issues/{issueKey}` |

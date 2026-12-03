@@ -44,6 +44,7 @@
       },
       "createdAt": "2026-10-02T09:20:05Z",
       "body": "`TaxRounding::perInvoice()` is in. The test is next.",
+      "chars": null,
       "questions": []
     },
     {
@@ -90,6 +91,7 @@
       },
       "createdAt": "2026-10-02T09:16:30Z",
       "body": "`InvoiceTotals::round()` stays as a deprecated wrapper, because BILL-9 still calls it. This rules out its removal in this issue.",
+      "chars": null,
       "questions": []
     },
     {
@@ -125,6 +127,7 @@
       },
       "createdAt": "2026-10-02T09:02:10Z",
       "body": "`tests/Billing` needs the `billing_test` database, and `README.md` does not name it.",
+      "chars": null,
       "questions": []
     }
   ],

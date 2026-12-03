@@ -27,10 +27,10 @@ This directory is the v1 contract of Slopmower: the REST API, the MCP server, th
 | IDs | ULID, 26 characters of Crockford base32. Output is upper case. Input is case-insensitive. |
 | SHAs | Lower-case hex, 40 characters for SHA-1 or 64 characters for SHA-256 |
 | Times | RFC 3339 in UTC with `Z`, second precision: `2026-09-29T07:31:12Z` |
-| Nulls | Responses contain every property of their schema. An empty value is `null` or `[]`, never left out. A map is never serialized as `[]`. |
+| Nulls | Responses contain every property of their schema. An empty value is `null` or `[]`, never left out. A map is never serialized as `[]`. The one exception is `IssueSelection`: a part that `fields` does not name is absent (D156). |
 | Unknown input | Unknown body properties and query parameters are ignored. Optional body properties may be left out or sent as `null`. |
 | Strings | No input string holds a NUL byte (U+0000), because PostgreSQL cannot store one: no query value, no string in a JSON body, and no MCP argument. REST answers 422 `invalid_input` with the field as a dotted path, for example `anchor.path`. MCP answers -32602, because each string parameter has the pattern of `NoNulText` in [common.schema.json](schemas/common.schema.json), or a pattern that excludes it. |
-| Query values | Booleans: `true`, `false`, `1`, `0`. Lists: comma-separated, for example `status=open,reopened`. |
+| Query values | Booleans: `true`, `false`, `1`, `0`. Lists: comma-separated, for example `status=open,reopened`. The one list of free text, `notesSections[]` of I2, repeats the parameter. |
 | CORS | None. The browser UI is same-origin. Bearer clients are not browsers. |
 
 ### 2.2 Text limits
@@ -299,6 +299,7 @@ All cacheable responses send `Vary: Authorization, Cookie`. A 304 has no body an
     - Suggested diff, decision D153: the optional input `diff` of Q20 and `suggest_request`, and the payload field `diff` of `request.opened`, read as null when missing. `ThreadEntry.diff` and `Event.diff` are set on the `request.opened` entry of a suggestion with a diff. Additive: an optional input, and a nullable property on one more event type.
     - Edited suggestion, decision D154: the optional input `body` of Q21, and the payload field `body` of `request.suggestion_accepted`, read as null when missing. Additive: an optional input. Not additive: `Request.body` and `summary` are the accepted text and can differ from the body of the first thread entry, and the `request.suggestion_accepted` entry has `body` after an edit, where it was always null.
     - Type and group changes, decision D155: the endpoints Q24 and Q25, the inputs `TypeInput` and `GroupInput`, the `Action` values `set_type` and `set_group`, and the `EventType` and `ThreadEntryType` values `request.retyped` and `request.regrouped`. These are additive. Not additive: `type` and `group` of `Request` and `RequestSummary` can change after the request opens, a changed meaning.
+    - Results of the issue tools, decision D156. Not additive: I3, I4, I6 to I8, I11, I13, and the eight issue write tools return `IssueWriteResult`, where they returned `Issue`. `get_issue` returns `IssueSelection`, where it returned `IssueDetail`, and its sections, `planApproval`, `links`, and `thread` come only with `fields`. `label` of I5 and `list_comments` is a list. `IssueComment.body` is nullable. Additive: `fields`, `notesSections`, `label`, `kind`, `since`, `limit`, and `bodies` of I2 and `get_issue`, `since` and `bodies` of I5 and `list_comments`, and `chars` of `IssueEntry` and `IssueComment`. A client that connected before the change reconnects once, as D146 says.
 
 ## 9. Contract tests
 
@@ -386,11 +387,12 @@ All cacheable responses send `Vary: Authorization, Cookie`. A 304 has no body an
 | [file-content.browser.json](fixtures/file-content.browser.json) | `file-content.schema.json` | V7 of a `browser` repository |
 | [file-content.php.json](fixtures/file-content.php.json) | `file-content.schema.json` | V7 |
 | [issue.commits.json](fixtures/issue.commits.json) | `issue.schema.json#/$defs/IssueCommits` | I12 |
-| [issue.detail.json](fixtures/issue.detail.json) | `issue.schema.json#/$defs/IssueDetail` | I2 and `get_issue` with `history` |
+| [issue.detail.json](fixtures/issue.detail.json) | `issue.schema.json#/$defs/IssueDetail` | I2 without `fields`, with `history` |
 | [issue.graph.json](fixtures/issue.graph.json) | `issue.schema.json#/$defs/IssueGraph` | I9 |
 | [issue.updates-cursor.json](fixtures/issue.updates-cursor.json) | `issue.schema.json#/$defs/IssueUpdatesPage` | I10 with a cursor, `get_issue_updates` |
 | [issue.updates-first-call.json](fixtures/issue.updates-first-call.json) | `issue.schema.json#/$defs/IssueUpdatesPage` | I10 without a cursor, `get_issue_updates` |
-| [issue.plan-approved.json](fixtures/issue.plan-approved.json) | `issue.schema.json` | `approve_plan`, and the shape of every issue write: I3, I4, I6 to I8, and the write tools |
+| [issue.plan-approved.json](fixtures/issue.plan-approved.json) | `issue.schema.json#/$defs/IssueWriteResult` | `approve_plan`, and the shape of every issue write: I3, I4, I6 to I8, I11, I13, and the write tools |
+| [issue.selection.json](fixtures/issue.selection.json) | `issue.schema.json#/$defs/IssueSelection` | `get_issue` and I2 with `fields` of `plan`, `notesOutline`, and `thread`, `label` of `decision`, and `bodies` false |
 | [inputs.accept-suggestion.json](fixtures/inputs.accept-suggestion.json) | `inputs.schema.json#/$defs/AcceptSuggestionInput` | Q21 |
 | [inputs.approve-plan.json](fixtures/inputs.approve-plan.json) | `inputs.schema.json#/$defs/ApprovePlanInput` | I4 |
 | [inputs.approve-proposal.json](fixtures/inputs.approve-proposal.json) | `inputs.schema.json#/$defs/ApproveProposalInput` | Q15 |

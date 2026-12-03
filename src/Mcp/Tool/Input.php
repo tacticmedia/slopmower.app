@@ -24,6 +24,15 @@ final class Input
 
     public const string SESSION = 'Your session name, the same in each write: the directory name of your working tree, a hyphen, and 4 hex digits, in Claude Code the first 4 characters of CLAUDE_CODE_SESSION_ID, else random digits kept in the file slopmower-session of your git directory. A subagent sends the name of the agent that started it.';
 
+    /** The values of {@see \App\Application\Query\IssuePart}. */
+    public const array ISSUE_PARTS = ['problem', 'acceptanceCriteria', 'plan', 'result', 'followUps', 'notes', 'notesOutline', 'planApproval', 'links', 'thread'];
+
+    /** The values of {@see \App\Domain\Issue\CommentLabel}. */
+    public const array COMMENT_LABELS = ['comment', 'decision', 'question', 'answer', 'dismissal', 'finding', 'deviation', 'scope_creep', 'review'];
+
+    /** The values of {@see \App\Domain\Issue\IssueEntryKind}. */
+    public const array ENTRY_KINDS = ['comment', 'status_changed', 'section_changed', 'plan_approved', 'field_changed'];
+
     /** The items of `questions`. */
     public const array QUESTION = [
         'type' => 'object',

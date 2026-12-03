@@ -1,6 +1,6 @@
 import { type ApprovalMode, ISSUE_SECTIONS, type IssuePartyKind, type IssuePriority, type IssueStatus, type Question, type WaitingFor } from '../../../assets/api/types/common';
 import type { ApprovePlanInput, CreateIssueInput, CreateProjectInput, IssueCommentInput, IssueStatusInput, RankIssueInput, UpdateIssueInput, UpdateProjectInput } from '../../../assets/api/types/inputs';
-import type { Issue, IssueCommits, IssueDetail, IssueEntry, IssueParty, IssueSummary } from '../../../assets/api/types/issue';
+import type { Issue, IssueCommits, IssueDetail, IssueEntry, IssueParty, IssueSummary, IssueWriteResult } from '../../../assets/api/types/issue';
 import type { Project } from '../../../assets/api/types/project';
 import type { Repository } from '../../../assets/api/types/repository';
 import { AGENT_PARTY, issueDetail, newId, now, project, USER, USER_PARTY } from './builders';
@@ -138,7 +138,7 @@ export class FakeIssues {
             ];
             this.issues.set(created.key, { issue: created, links: [], thread });
 
-            return json('issue.schema.json', created, 201);
+            return written(created, 201);
         });
         api.on('PATCH', '/api/v1/issues/:issueKey', ({ params, body }) =>
             this.#answer(params.issueKey, (detail) => {
@@ -171,7 +171,7 @@ export class FakeIssues {
                 const updated = { ...detail.issue, ...changes };
                 const claim = 'agent' === waitingParty(updated)?.kind ? updated.claim : null;
 
-                return missingSection(updated) ?? json('issue.schema.json', this.#write(detail, { ...changes, claim, ...(categoryOnly ? { updatedAt: detail.issue.updatedAt } : {}) }, ...entries));
+                return missingSection(updated) ?? written(this.#write(detail, { ...changes, claim, ...(categoryOnly ? { updatedAt: detail.issue.updatedAt } : {}) }, ...entries));
             }),
         );
         api.on('POST', '/api/v1/issues/:issueKey/status', ({ params, body }) =>
@@ -192,8 +192,7 @@ export class FakeIssues {
 
                 return (
                     missingSection(moved) ??
-                    json(
-                        'issue.schema.json',
+                    written(
                         status === issue.status && waitingFor === issue.waitingFor
                             ? issue
                             : this.#write(detail, { status, waitingFor, claim: endsClaim ? null : issue.claim }, entry('status_changed', { from: issue.status, to: status, waitingFor, note }), ...dismissals),
@@ -275,7 +274,7 @@ export class FakeIssues {
                 const changes: Partial<Issue> = { planApproval: { approvedBy: USER, approvedAt: approved.createdAt, reviewer: null, reviewNote: null }, ...(handOver ? { status, waitingFor: 'assignee' } : {}) };
                 const claim = 'agent' === waitingParty({ ...issue, ...changes })?.kind ? issue.claim : null;
 
-                return json('issue.schema.json', this.#write(detail, { ...changes, claim }, approved, ...(handOver ? [entry('status_changed', { from: issue.status, to: status, waitingFor: 'assignee' })] : [])));
+                return written(this.#write(detail, { ...changes, claim }, approved, ...(handOver ? [entry('status_changed', { from: issue.status, to: status, waitingFor: 'assignee' })] : [])));
             }),
         );
         api.on('POST', '/api/v1/issues/:issueKey/rank', ({ params, body }) =>
@@ -298,7 +297,7 @@ export class FakeIssues {
                 this.ranked.splice(this.ranked.indexOf(issue.key), 1);
                 this.ranked.splice(this.ranked.indexOf(target.key) + (null === before ? 1 : 0), 0, issue.key);
 
-                return json('issue.schema.json', issue);
+                return written(issue);
             }),
         );
         api.on('POST', '/api/v1/issues/:issueKey/release', ({ params }) =>
@@ -306,7 +305,7 @@ export class FakeIssues {
                 const issue = { ...detail.issue, claim: null };
                 this.issues.set(issue.key, { ...detail, issue });
 
-                return json('issue.schema.json', issue);
+                return written(issue);
             }),
         );
         api.on('GET', '/api/v1/projects/:projectKey/comments', ({ params, query }) => {
@@ -320,7 +319,7 @@ export class FakeIssues {
                     thread.flatMap(({ id, label: entryLabel, actor, createdAt, body, questions, replacedBy }) =>
                         null === entryLabel || null === body || null !== replacedBy || (null !== label && entryLabel !== label)
                             ? []
-                            : [{ id, issue: summary(issue), label: entryLabel, actor, createdAt, body, questions }],
+                            : [{ id, issue: summary(issue), label: entryLabel, actor, createdAt, body, chars: null, questions }],
                     ),
                 )
                 .toSorted((first, second) => second.id.localeCompare(first.id));
@@ -403,14 +402,14 @@ export class FakeIssues {
     #comment(detail: IssueDetail, comment: IssueEntry, waitingFor: WaitingFor | null): MockResponse {
         const { issue } = detail;
         if (null === waitingFor || waitingFor === issue.waitingFor) {
-            return json('issue.schema.json', this.#write(detail, {}, comment), 201);
+            return written(this.#write(detail, {}, comment), 201, comment.id);
         }
         if (null === DEFAULT_WAITING_FOR[issue.status]) {
             return refusal('waitingFor', `An issue in ${issue.status} waits for nobody. Send no waitingFor.`);
         }
         const endsClaim = 'user' === waitingParty({ ...issue, waitingFor })?.kind;
 
-        return json('issue.schema.json', this.#write(detail, { waitingFor, claim: endsClaim ? null : issue.claim }, comment, entry('status_changed', { from: issue.status, to: issue.status, waitingFor })), 201);
+        return written(this.#write(detail, { waitingFor, claim: endsClaim ? null : issue.claim }, comment, entry('status_changed', { from: issue.status, to: issue.status, waitingFor })), 201, comment.id);
     }
 
     /** An entry is activity (D137). */
@@ -420,6 +419,14 @@ export class FakeIssues {
 
         return issue;
     }
+}
+
+/** The answer of an issue write. `entryId` is the new comment of I3. */
+function written(issue: Issue, status = 200, entryId: string | null = null): MockResponse {
+    const { key, waitingFor, approval, claim, planRevision, planApproval, allowedStatuses, updatedAt } = issue;
+    const result: IssueWriteResult = { key, status: issue.status, waitingFor, approval, claim, planRevision, planApproved: null !== planApproval, allowedStatuses, updatedAt, entryId };
+
+    return json('issue.schema.json#/$defs/IssueWriteResult', result, status);
 }
 
 function summary({ key, title, category, status, approval, claim, requester, assignee, waitingFor, updatedAt, lastActivityAt }: Issue): IssueSummary {
@@ -462,6 +469,7 @@ function entry(kind: IssueEntry['kind'], fields: Partial<IssueEntry>): IssueEntr
         session: null,
         createdAt: now(),
         body: null,
+        chars: null,
         questions: [],
         section: null,
         from: null,

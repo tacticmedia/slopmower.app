@@ -10,6 +10,7 @@ use App\Domain\Error\InvalidInput;
 use App\Domain\Request\Awaiting;
 use App\Domain\Request\RequestStatus;
 use App\Domain\Request\SuggestionState;
+use App\Http\CommaList;
 use App\Http\QueryInput;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -47,34 +48,13 @@ final readonly class RequestListQuery implements QueryInput
     public function filter(): RequestFilter
     {
         return new RequestFilter(
-            self::values($this->status, RequestStatus::class, 'status'),
-            self::values($this->awaiting, Awaiting::class, 'awaiting'),
+            CommaList::enums($this->status, RequestStatus::class, 'status'),
+            CommaList::enums($this->awaiting, Awaiting::class, 'awaiting'),
             $this->path,
             $this->outdated,
             $this->suggestion,
             $this->sort,
             '' === $this->group ? null : $this->group,
-        );
-    }
-
-    /**
-     * @template T of RequestStatus|Awaiting
-     *
-     * @param class-string<T> $enum
-     *
-     * @return list<T>
-     *
-     * @throws InvalidInput
-     */
-    private static function values(?string $list, string $enum, string $field): array
-    {
-        if (null === $list || '' === $list) {
-            return [];
-        }
-
-        return array_map(
-            static fn (string $value): RequestStatus|Awaiting => $enum::tryFrom($value) ?? throw InvalidInput::field($field, "Holds the unknown value \"{$value}\"."),
-            explode(',', $list),
         );
     }
 }

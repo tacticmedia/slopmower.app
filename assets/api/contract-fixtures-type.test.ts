@@ -70,6 +70,7 @@ import issueCommits from '../../docs/specs/fixtures/issue.commits.json';
 import issueDetail from '../../docs/specs/fixtures/issue.detail.json';
 import issueGraph from '../../docs/specs/fixtures/issue.graph.json';
 import issuePlanApproved from '../../docs/specs/fixtures/issue.plan-approved.json';
+import issueSelection from '../../docs/specs/fixtures/issue.selection.json';
 import issueUpdatesCursor from '../../docs/specs/fixtures/issue.updates-cursor.json';
 import issueUpdatesFirstCall from '../../docs/specs/fixtures/issue.updates-first-call.json';
 import linkCommitsResultAvailable from '../../docs/specs/fixtures/link-commits-result.available.json';
@@ -175,7 +176,7 @@ import type {
     ViewedFileInput,
     WontDoInput,
 } from './types/inputs';
-import type { Issue, IssueCommits, IssueDetail, IssueGraph, IssueUpdatesPage } from './types/issue';
+import type { IssueCommits, IssueDetail, IssueGraph, IssueSelection, IssueUpdatesPage, IssueWriteResult } from './types/issue';
 import type { LinkCommitsResult } from './types/link-commits-result';
 import type { LinkPullRequestResult } from './types/link-pull-request-result';
 import type {
@@ -289,7 +290,8 @@ const checkedFixtures = {
     'issue.commits.json': issueCommits satisfies Widen<IssueCommits>,
     'issue.detail.json': issueDetail satisfies Widen<IssueDetail>,
     'issue.graph.json': issueGraph satisfies Widen<IssueGraph>,
-    'issue.plan-approved.json': issuePlanApproved satisfies Widen<Issue>,
+    'issue.plan-approved.json': issuePlanApproved satisfies Widen<IssueWriteResult>,
+    'issue.selection.json': issueSelection satisfies Widen<IssueSelection>,
     'issue.updates-cursor.json': issueUpdatesCursor satisfies Widen<IssueUpdatesPage>,
     'issue.updates-first-call.json': issueUpdatesFirstCall satisfies Widen<IssueUpdatesPage>,
     'link-commits-result.available.json': linkCommitsResultAvailable satisfies Widen<LinkCommitsResult>,

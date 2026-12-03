@@ -3,7 +3,7 @@ import { actionError, type ActionResult, type InputFailure, inputFailure, refusa
 import { ApiError, apiGet, apiGetAllPages, apiWrite } from '../../api/client';
 import { type ApprovalMode, COMMENT_LABELS, type CommentLabel, ISSUE_CATEGORIES, ISSUE_PARTY_KINDS, ISSUE_STATUSES, type IssueCategory, type IssuePartyKind, type IssueStatus } from '../../api/types/common';
 import type { ApprovePlanInput, CreateIssueInput, CreateProjectInput, IssueCommentInput, IssueStatusInput, RankIssueInput, UpdateIssueInput, UpdateProjectInput } from '../../api/types/inputs';
-import type { Issue, IssueComment, IssueCommits, IssueDetail, IssueGraph, IssueSummary } from '../../api/types/issue';
+import type { IssueComment, IssueCommits, IssueDetail, IssueGraph, IssueSummary, IssueWriteResult } from '../../api/types/issue';
 import type { NextCursor, ProjectPage } from '../../api/types/lists';
 import type { Project } from '../../api/types/project';
 import type { Repository } from '../../api/types/repository';
@@ -102,7 +102,7 @@ export async function newIssueAction({ request, params }: ActionFunctionArgs): P
     const { input, draftKeys } = (await request.json()) as NewIssueIntent;
 
     try {
-        const issue = await apiWrite<Issue>('POST', `/api/v1/projects/${encodedRouteParam(params, 'projectKey')}/issues`, input, request.signal);
+        const issue = await apiWrite<IssueWriteResult>('POST', `/api/v1/projects/${encodedRouteParam(params, 'projectKey')}/issues`, input, request.signal);
         for (const draftKey of draftKeys) {
             removeSessionDraft(draftKey);
         }

@@ -35,9 +35,9 @@ final class BundleSchemasCommand
         'PROJECT_PAGE' => 'lists.schema.json#/$defs/ProjectPage',
         'ISSUE_PAGE' => 'lists.schema.json#/$defs/IssuePage',
         'ISSUE_COMMENT_PAGE' => 'lists.schema.json#/$defs/IssueCommentPage',
-        'ISSUE_DETAIL' => 'issue.schema.json#/$defs/IssueDetail',
+        'ISSUE_SELECTION' => 'issue.schema.json#/$defs/IssueSelection',
         'ISSUE_UPDATES_PAGE' => 'issue.schema.json#/$defs/IssueUpdatesPage',
-        'ISSUE' => 'issue.schema.json',
+        'ISSUE_WRITE_RESULT' => 'issue.schema.json#/$defs/IssueWriteResult',
     ];
 
     /** Keys that identify a file. A bundled copy lives inside another document. */

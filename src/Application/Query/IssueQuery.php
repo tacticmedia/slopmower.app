@@ -39,7 +39,7 @@ use Symfony\Bridge\Doctrine\Types\UlidType;
 
 /**
  * The reads of the issue tracker (D116, D121): docs/specs/mcp.md sections 4.19 to 4.21, 4.28, and 4.29, and P1, I1, I2,
- * I5, and I10 of docs/specs/rest-api-issues.md. The writes answer with {@see projectView()} and {@see view()}.
+ * I5, and I10 of docs/specs/rest-api-issues.md. The writes answer with {@see projectView()} and {@see writeResult()}.
  */
 final class IssueQuery
 {
@@ -176,70 +176,104 @@ final class IssueQuery
     }
 
     /**
-     * The issue, its links, and its thread, each oldest first.
-     *
-     * @param bool $history False: no replaced entry, and only the entries with text: a comment, a status change with a note, and a plan approval with a review note, because the issue has the result of the others (D123)
+     * I2 without `fields`: the whole issue.
      *
      * @throws NotFound
      */
-    public function get(IssueKey $key, Actor $actor, bool $history = false): IssueDetail
+    public function get(IssueKey $key, Actor $actor, IssueThreadFilter $filter = new IssueThreadFilter()): IssueDetail
     {
         $issue = $this->issue($key);
-        /** @var list<IssueLink> $links */
-        $links = $this->entityManager->createQueryBuilder()
-            ->select('link', 'source', 'target')
-            ->from(IssueLink::class, 'link')
-            ->join('link.issue', 'source')
-            ->join('link.target', 'target')
-            ->where('link.issue = :issue OR link.target = :issue')
-            ->setParameter('issue', $issue->getId(), IssueId::class)
-            ->orderBy('link.createdAt')
-            ->addOrderBy('source.id')
-            ->addOrderBy('target.id')
-            ->getQuery()
-            ->getResult();
-        /** @var list<IssueEntry> $thread */
-        $thread = $this->entityManager->createQueryBuilder()
-            ->select('entry')
-            ->from(IssueEntry::class, 'entry')
-            ->where('entry.issue = :issue')
-            ->setParameter('issue', $issue->getId(), IssueId::class)
-            ->orderBy('entry.id')
-            ->getQuery()
-            ->getResult();
-        [$replaces, $replacedBy] = self::replacements($thread);
-        $entries = [];
 
-        foreach ($thread as $entry) {
-            $id = $entry->getId()->toString();
+        return new IssueDetail($this->view($issue, $actor), $this->links($issue), $this->thread($issue, $filter));
+    }
 
-            if ($history || (!isset($replacedBy[$id]) && self::hasText($entry))) {
-                $entries[] = self::entry($entry, $history, $replaces[$id] ?? null, $replacedBy[$id] ?? null);
+    /**
+     * I2 with `fields`, and get_issue: the state of the issue, and of its text only $parts.
+     *
+     * @param list<IssuePart> $parts
+     * @param list<string>    $notesSections Not empty: `notes` holds only the parts of these headings, see {@see NotesOutline}
+     *
+     * @return array<string, mixed> An IssueSelection of issue.schema.json
+     *
+     * @throws NotFound
+     * @throws InvalidInput A heading that the notes do not have
+     */
+    public function select(IssueKey $key, Actor $actor, array $parts, array $notesSections = [], IssueThreadFilter $filter = new IssueThreadFilter()): array
+    {
+        $issue = $this->issue($key);
+        $state = $this->writeResult($issue, $actor);
+        $notes = $issue->getSection(IssueSection::Notes) ?? '';
+        $selected = [
+            'key' => $state->key,
+            'title' => $issue->getTitle(),
+            'category' => $issue->getCategory(),
+            'status' => $state->status,
+            'waitingFor' => $state->waitingFor,
+            'approval' => $state->approval,
+            'claim' => $state->claim,
+            'requester' => $issue->getRequester(),
+            'assignee' => $issue->getAssignee(),
+            'planRevision' => $state->planRevision,
+            'planApproved' => $state->planApproved,
+            'allowedStatuses' => $state->allowedStatuses,
+            'updatedAt' => $state->updatedAt,
+            'sectionChars' => [],
+        ];
+
+        foreach (IssueSection::cases() as $section) {
+            $selected['sectionChars'][$section->value] = mb_strlen($issue->getSection($section) ?? '', 'UTF-8');
+        }
+
+        foreach (IssueSection::cases() as $section) {
+            if (\in_array(IssuePart::from($section->value), $parts, true)) {
+                $selected[$section->value] = $issue->getSection($section);
             }
         }
 
-        $now = $this->clock->now();
+        if ([] !== $notesSections) {
+            $selected['notes'] = NotesOutline::parts($notes, $notesSections);
+        }
 
-        return new IssueDetail(
-            $this->view($issue, $actor),
-            array_map(static fn (IssueLink $link): array => ['issue' => IssueSummaryView::of($link->other($issue), $now), 'kind' => $link->kindFor($issue), 'note' => $link->getNote(), 'createdBy' => $link->getCreatedBy(), 'createdAt' => $link->getCreatedAt()], $links),
-            $entries,
-        );
+        if (\in_array(IssuePart::NotesOutline, $parts, true)) {
+            $selected['notesOutline'] = NotesOutline::outline($notes);
+        }
+
+        if (\in_array(IssuePart::PlanApproval, $parts, true)) {
+            $selected['planApproval'] = self::planApproval($issue);
+        }
+
+        $selection = ['issue' => $selected];
+
+        if (\in_array(IssuePart::Links, $parts, true)) {
+            $selection['links'] = $this->links($issue);
+        }
+
+        if (\in_array(IssuePart::Thread, $parts, true)) {
+            $selection['thread'] = $this->thread($issue, $filter);
+        }
+
+        return $selection;
     }
 
     /**
      * The comment entries of every issue of the project, or of one issue, that no comment replaced, newest first by entry ID.
      *
+     * @param list<CommentLabel> $labels Not empty: only the comments with one of these labels
+     * @param IssueEntryId|null  $since  Only the comments after this entry
+     * @param bool               $bodies False: each comment without its text, with the size of that text
+     *
      * @throws NotFound
      * @throws InvalidInput An issue of another project, a malformed cursor, or a cursor of other filters
      */
-    public function comments(string $projectKey, ?IssueKey $issue, ?CommentLabel $label, int $limit, ?string $cursor): IssueCommentPage
+    public function comments(string $projectKey, ?IssueKey $issue, array $labels, int $limit, ?string $cursor, ?IssueEntryId $since = null, bool $bodies = true): IssueCommentPage
     {
         if (null !== $issue && $issue->projectKey !== $projectKey) {
             throw InvalidInput::field('issue', "Must be an issue of the project {$projectKey}.");
         }
 
-        $filters = ['project' => $projectKey, 'issue' => $issue?->toString(), 'label' => $label?->value];
+        $labelValues = array_map(static fn (CommentLabel $label): string => $label->value, $labels);
+        sort($labelValues);
+        $filters = ['project' => $projectKey, 'issue' => $issue?->toString(), 'label' => [] === $labelValues ? null : implode(',', $labelValues), 'since' => $since?->toString(), 'bodies' => $bodies];
         $builder = $this->entityManager->createQueryBuilder()
             ->select('entry', 'issue')
             ->from(IssueEntry::class, 'entry')
@@ -256,9 +290,13 @@ final class IssueQuery
             $builder->andWhere('entry.issue = :issue')->setParameter('issue', $this->issue($issue)->getId(), IssueId::class);
         }
 
-        if (null !== $label) {
+        if ([] !== $labels) {
             // A comment stored without a label counts as comment, as IssueEntry::getLabel() reads it.
-            $builder->andWhere('COALESCE(entry.label, :unlabelled) = :label')->setParameter('unlabelled', CommentLabel::Comment)->setParameter('label', $label);
+            $builder->andWhere('COALESCE(entry.label, :unlabelled) IN (:labels)')->setParameter('unlabelled', CommentLabel::Comment)->setParameter('labels', $labels);
+        }
+
+        if (null !== $since) {
+            $builder->andWhere('entry.id > :since')->setParameter('since', $since, IssueEntryId::class);
         }
 
         if (null !== $cursor) {
@@ -270,7 +308,7 @@ final class IssueQuery
         $now = $this->clock->now();
 
         return new IssueCommentPage(
-            array_map(static fn (IssueEntry $entry): array => ['id' => $entry->getId(), 'issue' => IssueSummaryView::of($entry->getIssue(), $now), 'label' => $entry->getLabel(), 'actor' => $entry->getActor(), 'createdAt' => $entry->getCreatedAt(), 'body' => $entry->getBody(), 'questions' => $entry->getQuestions()], array_slice($rows, 0, $limit)),
+            array_map(static fn (IssueEntry $entry): array => ['id' => $entry->getId(), 'issue' => IssueSummaryView::of($entry->getIssue(), $now), 'label' => $entry->getLabel(), 'actor' => $entry->getActor(), 'createdAt' => $entry->getCreatedAt(), 'body' => $bodies ? $entry->getBody() : null, 'chars' => $bodies ? null : mb_strlen($entry->getBody() ?? '', 'UTF-8'), 'questions' => $bodies ? $entry->getQuestions() : []], array_slice($rows, 0, $limit)),
             Cursor::next($rows, $limit, $filters, static fn (IssueEntry $entry): array => [$entry->getId()->toString()]),
         );
     }
@@ -355,7 +393,7 @@ final class IssueQuery
             [$replaces, $replacedBy] = $versions[$entry->getId()->toString()];
 
             if (null === $replacedBy) {
-                $entries[] = ['issue' => IssueSummaryView::of($entry->getIssue(), $now), 'entry' => self::entry($entry, false, $replaces, null)];
+                $entries[] = ['issue' => IssueSummaryView::of($entry->getIssue(), $now), 'entry' => IssueThread::entry($entry, false, $replaces, null)];
             }
         }
 
@@ -365,12 +403,34 @@ final class IssueQuery
     }
 
     /**
-     * The issue of every answer, with the statuses that $actor can set.
+     * The result of every issue write, with the statuses that $actor can set.
+     *
+     * @param IssueEntryId|null $entryId The new comment of I3 and comment_on_issue
      */
-    public function view(Issue $issue, Actor $actor): IssueView
+    public function writeResult(Issue $issue, Actor $actor, ?IssueEntryId $entryId = null): IssueWriteResult
+    {
+        $state = $this->state($issue);
+
+        return new IssueWriteResult(
+            $issue->getKey(),
+            $issue->getStatus(),
+            $issue->getWaitingFor(),
+            $issue->getApprovalMode(),
+            IssueClaim::held($issue->getClaim(), $this->clock->now()),
+            $state->planRevision,
+            null !== $issue->getPlanApproval(),
+            IssueRules::allowedStatuses($state, $issue->getApprovalMode(), $actor->kind),
+            $issue->getUpdatedAt(),
+            $entryId,
+        );
+    }
+
+    /**
+     * The issue of I2 without `fields`, with the statuses that $actor can set.
+     */
+    private function view(Issue $issue, Actor $actor): IssueView
     {
         $project = $issue->getProject();
-        $approval = $issue->getPlanApproval();
         $state = $this->state($issue);
 
         return new IssueView(
@@ -391,7 +451,7 @@ final class IssueQuery
             $issue->getSection(IssueSection::Notes),
             ['key' => $project->getKey(), 'name' => $project->getName(), 'approvalMode' => $project->getApprovalMode()],
             $state->planRevision,
-            null === $approval ? null : ['approvedBy' => $approval->getActor(), 'approvedAt' => $approval->getCreatedAt(), 'reviewer' => $approval->get('reviewer'), 'reviewNote' => $approval->get('reviewNote')],
+            self::planApproval($issue),
             IssueRules::allowedStatuses($state, $issue->getApprovalMode(), $actor->kind),
             $issue->getCreatedBy(),
             $issue->getCreatedAt(),
@@ -548,7 +608,7 @@ final class IssueQuery
         $pairs = [];
 
         foreach ($threads as $thread) {
-            [$replaces, $replacedBy] = self::replacements($thread);
+            [$replaces, $replacedBy] = IssueThread::replacements($thread);
 
             foreach ($thread as $entry) {
                 $id = $entry->getId()->toString();
@@ -560,79 +620,53 @@ final class IssueQuery
     }
 
     /**
-     * Who replaced whom (D123): the next entry of a section replaces the one before it, a comment replaces the comment
-     * that it names, and the plan version after an approved one replaces that approval.
-     *
-     * @param list<IssueEntry> $thread Oldest first
-     *
-     * @return array{array<string, IssueEntryId>, array<string, IssueEntryId>} By entry ID: the entry that it replaced, and the entry that replaced it
+     * @return array{approvedBy: Actor, approvedAt: \DateTimeImmutable, reviewer: string|null, reviewNote: string|null}|null A PlanApproval of issue.schema.json
      */
-    private static function replacements(array $thread): array
+    private static function planApproval(Issue $issue): ?array
     {
-        $replaces = $replacedBy = $newestOfSection = [];
+        $approval = $issue->getPlanApproval();
 
-        foreach ($thread as $entry) {
-            $section = $entry->get('section');
-            $replaced = null === $section ? $entry->getReplaces()?->getId() : $newestOfSection[$section] ?? null;
-
-            if (null !== $section) {
-                $newestOfSection[$section] = $entry->getId();
-            }
-
-            if (null !== $replaced) {
-                $replaces[$entry->getId()->toString()] = $replaced;
-                $replacedBy[$replaced->toString()] = $entry->getId();
-            }
-        }
-
-        foreach ($thread as $entry) {
-            $nextPlan = IssueEntryKind::PlanApproved === $entry->getKind() ? $replacedBy[$entry->get('planRevision') ?? ''] ?? null : null;
-
-            if (null !== $nextPlan) {
-                $replacedBy[$entry->getId()->toString()] = $nextPlan;
-            }
-        }
-
-        return [$replaces, $replacedBy];
-    }
-
-    private static function hasText(IssueEntry $entry): bool
-    {
-        return match ($entry->getKind()) {
-            IssueEntryKind::Comment => true,
-            IssueEntryKind::StatusChanged => null !== $entry->get('note'),
-            IssueEntryKind::PlanApproved => null !== $entry->get('reviewNote'),
-            default => false,
-        };
+        return null === $approval ? null : ['approvedBy' => $approval->getActor(), 'approvedAt' => $approval->getCreatedAt(), 'reviewer' => $approval->get('reviewer'), 'reviewNote' => $approval->get('reviewNote')];
     }
 
     /**
-     * @return array<string, mixed> An IssueEntry of issue.schema.json
+     * @return list<array<string, mixed>> Each an IssueLink of issue.schema.json, oldest first
      */
-    private static function entry(IssueEntry $entry, bool $history, ?IssueEntryId $replaces, ?IssueEntryId $replacedBy): array
+    private function links(Issue $issue): array
     {
-        return [
-            'id' => $entry->getId(),
-            'kind' => $entry->getKind(),
-            'label' => $entry->getLabel(),
-            'actor' => $entry->getActor(),
-            'session' => $entry->getSession(),
-            'createdAt' => $entry->getCreatedAt(),
-            'body' => $history || IssueEntryKind::Comment === $entry->getKind() ? $entry->getBody() : null,
-            'questions' => $entry->getQuestions(),
-            'section' => $entry->get('section'),
-            'from' => $entry->get('from'),
-            'to' => $entry->get('to'),
-            'waitingFor' => $entry->get('waitingFor'),
-            'note' => $entry->get('note'),
-            'reviewer' => $entry->get('reviewer'),
-            'reviewNote' => $entry->get('reviewNote'),
-            'planRevision' => $entry->get('planRevision'),
-            'field' => $entry->get('field'),
-            'oldValue' => $entry->get('oldValue'),
-            'newValue' => $entry->get('newValue'),
-            'replaces' => $replaces,
-            'replacedBy' => $replacedBy,
-        ];
+        /** @var list<IssueLink> $links */
+        $links = $this->entityManager->createQueryBuilder()
+            ->select('link', 'source', 'target')
+            ->from(IssueLink::class, 'link')
+            ->join('link.issue', 'source')
+            ->join('link.target', 'target')
+            ->where('link.issue = :issue OR link.target = :issue')
+            ->setParameter('issue', $issue->getId(), IssueId::class)
+            ->orderBy('link.createdAt')
+            ->addOrderBy('source.id')
+            ->addOrderBy('target.id')
+            ->getQuery()
+            ->getResult();
+        $now = $this->clock->now();
+
+        return array_map(static fn (IssueLink $link): array => ['issue' => IssueSummaryView::of($link->other($issue), $now), 'kind' => $link->kindFor($issue), 'note' => $link->getNote(), 'createdBy' => $link->getCreatedBy(), 'createdAt' => $link->getCreatedAt()], $links);
+    }
+
+    /**
+     * @return list<array<string, mixed>> Each an IssueEntry of issue.schema.json, oldest first
+     */
+    private function thread(Issue $issue, IssueThreadFilter $filter): array
+    {
+        /** @var list<IssueEntry> $thread */
+        $thread = $this->entityManager->createQueryBuilder()
+            ->select('entry')
+            ->from(IssueEntry::class, 'entry')
+            ->where('entry.issue = :issue')
+            ->setParameter('issue', $issue->getId(), IssueId::class)
+            ->orderBy('entry.id')
+            ->getQuery()
+            ->getResult();
+
+        return IssueThread::entries($thread, $filter);
     }
 }

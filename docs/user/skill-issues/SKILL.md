@@ -30,12 +30,12 @@ This skill has the workflow. The rules of each call are in three places:
 |---|---|---|
 | `list_projects` | `cursor?`, `limit?` | Find the project of this repository |
 | `list_issues` | `project`, `sort?`, `status?`, `category?`, `waitingForKind?`, `activeWithinHours?`, `idleForHours?`, `noActivity?`, `cursor?`, `limit?` | List the issues in the order of the user, with filters |
-| `get_issue` | `issue`, `history?` | Read one issue with its sections, its links, and its thread |
+| `get_issue` | `issue`, `fields?`, `notesSections?`, `history?`, `label?`, `kind?`, `since?`, `limit?`, `bodies?` | Read the state of one issue, and the parts that `fields` names |
 | `create_issue` | `project`, `title`, `category`, `problem?`, `acceptanceCriteria?`, `status?`, `approval?`, `requester?`, `assignee?`, `priority?` | Start an issue |
 | `update_issue` | `issue`, `session`, `title?`, `category?`, `problem?`, `acceptanceCriteria?`, `plan?`, `result?`, `followUps?`, `notes?`, `approval?`, `requester?`, `assignee?` | Write the title, the category, a section, or a party |
 | `set_issue_status` | `issue`, `session`, `status`, `waitingFor?`, `note?`, `reviewer?` | Move an issue, or hand it to the other party |
 | `comment_on_issue` | `issue`, `session`, `body`, `label?`, `replaces?`, `questions?`, `waitingFor?` | Record a decision or a finding, ask the user, or replace a comment |
-| `list_comments` | `project`, `issue?`, `label?`, `cursor?`, `limit?` | Read the comments of a project or of one issue, by label |
+| `list_comments` | `project`, `issue?`, `label?`, `cursor?`, `limit?`, `since?`, `bodies?` | Read the comments of a project or of one issue, by label |
 | `link_issues` | `issue`, `target`, `note`, `kind?` | Link two issues, or say that one waits for the other |
 | `approve_plan` | `issue`, `session`, `planRevision`, `reviewer`, `reviewNote` | Record the plan review of another agent |
 | `get_issue_updates` | `project`, `cursor?`, `limit?`, `session?` | Learn what others wrote since your last cursor |
@@ -44,6 +44,23 @@ This skill has the workflow. The rules of each call are in three places:
 
 A `?` marks an optional parameter. An issue key is the project key, a hyphen,
 and a number, for example `SM-12`.
+
+## Read
+
+Each result takes room in your context. Read only what the step needs.
+
+- `get_issue` without `fields` returns the state of the issue and
+  `sectionChars`, the size of each section. It returns no text. Name the
+  parts that you need in `fields`: `problem`, `acceptanceCriteria`, `plan`,
+  `result`, `followUps`, `notes`, `notesOutline`, `planApproval`, `links`,
+  and `thread`.
+- For long `notes`, read `notesOutline`, then the parts that you need with
+  `notesSections`, by heading.
+- Select the entries of `thread` with `label`, `kind`, `since`, and `limit`.
+  With `bodies: false`, an entry has `chars`, the size of its text, and no
+  text.
+- A write returns the new state of the issue, and `comment_on_issue` also
+  the `entryId` of the comment. Do not read the issue again after a write.
 
 ## Start
 
@@ -138,7 +155,8 @@ and on the work in `in_review`.
    keep the new one. Go on when an entry of your issue allows it: a comment
    with the label `answer`, `dismissal`, or `review`, a `plan_approved`
    entry, a `status_changed` entry, or a `field_changed` entry of the field
-   `approval`. Then call `get_issue`.
+   `approval`. The entry has the answers. Call `get_issue` only for a part
+   that you need then.
 
 The answers replace your comment, with the label `answer`. A `dismissal`
 means that the user does not answer: do not ask again. Decide, or leave the
@@ -216,7 +234,7 @@ Write each text of an issue in ASD-STE100 Simplified Technical English.
 | `acceptanceCriteria` | For the user: how to tell that the issue is done, as outcomes that the user can see, not a mechanism. For a bug, what is expected. |
 | `plan` | For the user: what changes, one line each; out of scope; risk. No files, tests, sources, quotes of the user, "if" branches, or priority, effort, or triage lines. |
 | `result` | For the user: what changed, where the work is, and each deviation. No file lists or test counts. |
-| `notes` | For the agents: research with sources, steps with files, tests, docs, what is not checked, and progress. |
+| `notes` | For the agents: research with sources, steps with files, tests, docs, what is not checked, and progress. One `##` heading per topic, so that a reader gets one part with `notesSections`. |
 | Comment | One thing per comment. Its `label` says what it is: `decision`, a choice of the user with its reason; `finding`, a fact that the user needs, with its source, while research goes into `notes`; `deviation`, work that differs from the plan; `scope_creep`, work that was left out or added; `review`, the findings of a reviewer; else `comment`. Do not start the text with the label as a word. |
 
 ## Rules

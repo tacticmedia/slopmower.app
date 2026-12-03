@@ -90,21 +90,28 @@ An issue is open while its status is not `done` and not `wont_do`. The cutoff of
 
 - **Request:** `GET /api/v1/issues/{issueKey}`
 - **Authentication:** S, B
-- **Success:** 200 [`IssueDetail`](schemas/issue.schema.json): the issue, its links, and its thread, each oldest first. A link shows the other issue and its `kind` for the issue that is read: `relates`, `blocked_by` when this issue waits for the other issue, or `blocks` when the other issue waits for this issue (D126). `allowedStatuses` holds the statuses that the rules allow the caller to set. Example: [fixtures/issue.detail.json](fixtures/issue.detail.json), with `history=true`.
-- **Errors:** common errors only.
+- **Success:** 200. Without `fields`: [`IssueDetail`](schemas/issue.schema.json), the issue, its links, and its thread, each oldest first, for the issue page. With `fields`: [`IssueSelection`](schemas/issue.schema.json), the state of the issue and the parts that `fields` names, as ["Results"](mcp.md#issue-tools) and [`get_issue`](mcp.md#421-get_issue) say (D156). Example: [fixtures/issue.selection.json](fixtures/issue.selection.json). A link shows the other issue and its `kind` for the issue that is read: `relates`, `blocked_by` when this issue waits for the other issue, or `blocks` when the other issue waits for this issue (D126). `allowedStatuses` holds the statuses that the rules allow the caller to set. Example: [fixtures/issue.detail.json](fixtures/issue.detail.json), with `history=true`.
+- **Errors:** 422 `invalid_input` on `fields`, `label`, or `kind` for an unknown value, on `since` for a value that is no ULID, and on `notesSections` for a heading that the notes do not have.
 
 | Query | Type | Default | Notes |
 |---|---|---|---|
+| `fields` | list of `problem`, `acceptanceCriteria`, `plan`, `result`, `followUps`, `notes`, `notesOutline`, `planApproval`, `links`, `thread` | none | Not sent: the whole issue. Sent, also empty: the state and the named parts. |
+| `notesSections[]` | string, repeated | none | Only with `fields`. Heading texts of `notes`: `notes` is then only the parts under these headings. One value per parameter, because a heading can hold a comma. |
+| `label` | list of CommentLabel | all | Of the thread: only the comments with one of these labels. |
+| `kind` | list of IssueEntryKind | all | Of the thread: only the entries of one of these kinds. |
+| `since` | Ulid | none | Of the thread: only the entries after this entry. |
+| `limit` | integer 1-200 | all | Of the thread: only this number of the newest entries. |
+| `bodies` | boolean | true | false: each entry has `body`, `note`, and `reviewNote` null, `questions` empty, and `chars`, the size of those texts in characters. |
 | `history` | boolean | false | false: the current content. The thread has no replaced entry, and only the entries with text: a `comment`, a `status_changed` entry with a `note`, and a `plan_approved` entry with a `reviewNote`, because the issue has the result of the others. true: every entry, and a `section_changed` entry has the text of its version in `body`. |
 
-An entry is replaced when its `replacedBy` is not null, as the [issue tools](mcp.md#issue-tools) define. The MCP tool `get_issue` returns the same body.
+An entry is replaced when its `replacedBy` is not null, as the [issue tools](mcp.md#issue-tools) define. The MCP tool `get_issue` returns the body of I2 with `fields`: its `fields` is `[]` by default.
 
 ### I3 Comment on an issue
 
 - **Request:** `POST /api/v1/issues/{issueKey}/comments`
 - **Authentication:** S, B
 - **Body:** [`IssueCommentInput`](schemas/inputs.schema.json), `{body, label, replaces, questions, dismiss, waitingFor, planRevision, session}`. `label` is a `CommentLabel` of [common.schema.json](schemas/common.schema.json), by default `comment`. `replaces` is the ID of a comment of this issue that no longer holds. `questions` is 0 to 10 items of `{question, detail, answer}`, and `body` can be empty with them. `dismiss` is a boolean, by default false, and `body` can be empty with it. `waitingFor` is `requester`, `assignee`, or null, by default null. `planRevision` is a ULID or null, by default null. Example: [fixtures/inputs.issue-comment.json](fixtures/inputs.issue-comment.json).
-- **Success:** 201 [`Issue`](schemas/issue.schema.json), without its links and its thread. The comment is a `comment` entry of the thread with the label and with the caller as its actor. Without `waitingFor`, it is allowed in any status. With `replaces`, the named comment is replaced: it stays stored, and I2 without `history` and I5 leave it out.
+- **Success:** 201 [`IssueWriteResult`](schemas/issue.schema.json), the state of the issue with the ID of the new comment in `entryId` (D156). The comment is a `comment` entry of the thread with the label and with the caller as its actor. Without `waitingFor`, it is allowed in any status. With `replaces`, the named comment is replaced: it stays stored, and I2 without `history` and I5 leave it out.
 - **Questions:** "Questions" of the [issue tools](mcp.md#issue-tools) has the rules (D124). A token asks: no item has an `answer`, and the comment gets the label `question`. A session answers: `replaces` names an open question comment, `questions` repeats its questions in order, each with an `answer`, and the comment gets the label `answer` and the `detail` of each question. The server sets both labels, whatever `label` says, and changes no status: only `waitingFor` hands the issue over. Example of an answer: `{"body":"","replaces":"01K7F3G0H1J2K3M4N5P6Q7R8S9","questions":[{"question":"Remove `InvoiceTotals::round()` in 3.0?","answer":"Yes"}]}`.
 - **Dismissal:** a session that does not answer an open question comment sends `dismiss: true` and `replaces`, which names that comment (D124). The comment gets the label `dismissal`, whatever `label` says, and the questions of that comment without answers, and it replaces the question comment. An empty or whitespace `body` becomes "Dismissed.". It changes no status: only `waitingFor` hands the issue over. Example: [fixtures/inputs.issue-comment-dismiss.json](fixtures/inputs.issue-comment-dismiss.json).
 - **Hand-over:** a caller that sends `waitingFor` hands the issue over with the comment, in one write (D136). After the comment, the issue waits for that role in the status that it has, as a hand-over of I8: a `status_changed` entry with `from` equal to `to` and the caller as its actor follows the comment. The `waitingFor` that the issue has writes no entry. A token takes the claim of its session, as I8 does. The claim ends when the issue then waits for a user, also without a change of `waitingFor` (D130). The rules of the issue tools check the state after the write, and a refusal stores no comment.
@@ -132,7 +139,7 @@ A token call gives the same result as the MCP tool `comment_on_issue`.
 - **Request:** `POST /api/v1/issues/{issueKey}/plan-approval`
 - **Authentication:** S
 - **Body:** [`ApprovePlanInput`](schemas/inputs.schema.json), `{planRevision}`: `Issue.planRevision` of the plan that the user read. Example: [fixtures/inputs.approve-plan.json](fixtures/inputs.approve-plan.json).
-- **Success:** 200 [`Issue`](schemas/issue.schema.json). The approval is a `plan_approved` entry with the user as its actor, `reviewer` and `reviewNote` null, and `planRevision`. It becomes `planApproval`, also after an approval of an agent. The entry of the earlier approval stays in the thread.
+- **Success:** 200 [`IssueWriteResult`](schemas/issue.schema.json). The approval is a `plan_approved` entry with the user as its actor, `reviewer` and `reviewNote` null, and `planRevision`. It becomes `planApproval`, also after an approval of an agent. The entry of the earlier approval stays in the thread.
 - **Errors:** 422 `invalid_input`:
   - on `plan`, when the issue has no plan;
   - on `planRevision`, when it is not the newest revision of the plan. The client reads the issue again and approves its `planRevision`.
@@ -146,12 +153,14 @@ An agent does not call I4. Its approval is the MCP tool `approve_plan`, which re
 - **Request:** `GET /api/v1/projects/{projectKey}/comments`
 - **Authentication:** S, B
 - **Success:** 200 [`IssueCommentPage`](schemas/lists.schema.json): the `comment` entries of every issue of the project, each with the summary of its issue, its label, its actor, its body, and its questions. Entries of another kind and replaced comments are left out. With the label `question`, the list has the question comments that wait for an answer, because the answers and a dismissal replace their question comment. Example: [fixtures/lists.issue-comment-page.json](fixtures/lists.issue-comment-page.json).
-- **Errors:** 404 `not_found` for the project or the issue. 422 `invalid_input` on `issue` for a value that is not an issue key or is an issue of another project, and for a cursor sent with another `issue` or `label` than that of the page that returned it.
+- **Errors:** 404 `not_found` for the project or the issue. 422 `invalid_input` on `issue` for a value that is not an issue key or is an issue of another project, on `label` for an unknown value, on `since` for a value that is no ULID, and for a cursor sent with another `issue`, `label`, `since`, or `bodies` than that of the page that returned it. The order of the labels does not change the cursor.
 
 | Query | Type | Default | Notes |
 |---|---|---|---|
 | `issue` | IssueKey | all | Only the comments of this issue of the project. |
-| `label` | CommentLabel | all | One value. A comment stored without a label counts as `comment`. |
+| `label` | list of CommentLabel | all | Only the comments with one of these labels. A comment stored without a label counts as `comment`. |
+| `since` | Ulid | none | Only the comments after this entry. |
+| `bodies` | boolean | true | false: each comment has `body` null, `questions` empty, and `chars`, the size of its body in characters. |
 | `limit` | integer 1-200 | 50 | |
 | `cursor` | Cursor | none | |
 
@@ -162,7 +171,7 @@ The list is sorted by the entry `id` descending, which is newest first. The MCP 
 - **Request:** `POST /api/v1/projects/{projectKey}/issues`
 - **Authentication:** S, B
 - **Body:** [`CreateIssueInput`](schemas/inputs.schema.json), `{title, category, problem, acceptanceCriteria, status, approval, requester, assignee, priority}`. `category` is `bug` or `change`, with no default (D133). `status` is `draft`, `backlog`, or `todo`, by default `draft`. `approval` is `user`, `agent_review`, or `self`, only in a project with the approval mode `by_issue`. Without it the issue reads as `user`. `requester` and `assignee` are `user` or `agent`, by default `user` and `agent`; `user` is the user of the caller (D134). `priority` is an `IssuePriority` of [common.schema.json](schemas/common.schema.json), by default `none`. Example: [fixtures/inputs.create-issue.json](fixtures/inputs.create-issue.json).
-- **Success:** 201 [`Issue`](schemas/issue.schema.json) with `Location: /api/v1/issues/{issueKey}`. The issue has the next number of the project, and `waitingFor` is the default of its status. A `problem` and an `acceptanceCriteria` each write a `section_changed` entry, which is no activity. The server stores the title trimmed.
+- **Success:** 201 [`IssueWriteResult`](schemas/issue.schema.json) with `Location: /api/v1/issues/{issueKey}`. The issue has the next number of the project, and `waitingFor` is the default of its status. A `problem` and an `acceptanceCriteria` each write a `section_changed` entry, which is no activity. The server stores the title trimmed.
 - **Priority:** `priority` places the issue among the n open issues of its category, in rank order (D137). `top`: first. `urgent`, `high`, `normal`, and `low`: directly after the first ceil(n x p) issues, with p 10, 25, 50, and 75 percent, so it is the last issue of that share. `none`: last. The server stores no priority.
 - **Errors:** 422 `invalid_input`:
   - on `title`, for whitespace only, more than 200 characters, or a line break;
@@ -181,7 +190,7 @@ A token call gives the same result as the MCP tool `create_issue`.
 - **Request:** `PATCH /api/v1/issues/{issueKey}`
 - **Authentication:** S, B
 - **Body:** [`UpdateIssueInput`](schemas/inputs.schema.json), `{title, category, problem, acceptanceCriteria, plan, result, followUps, notes, approval, requester, assignee, session}`. Absent or null keeps a field, and `session` is no field to change. A text has at least 1 character, so no section is cleared. A session sets any `approval`, and a token changes it only to `user`. Example: [fixtures/inputs.update-issue.json](fixtures/inputs.update-issue.json).
-- **Success:** 200 [`Issue`](schemas/issue.schema.json). Each section with new text writes a `section_changed` entry with that text, which replaces the entry of the version before it, and a `plan` with new text clears `planApproval`. A change of `title`, `category`, `approval`, `requester`, or `assignee` writes one `field_changed` entry with the value before and after (D149), and a change of `category` does not set `updatedAt`. A value that equals the stored one changes nothing and writes no entry.
+- **Success:** 200 [`IssueWriteResult`](schemas/issue.schema.json). Each section with new text writes a `section_changed` entry with that text, which replaces the entry of the version before it, and a `plan` with new text clears `planApproval`. A change of `title`, `category`, `approval`, `requester`, or `assignee` writes one `field_changed` entry with the value before and after (D149), and a change of `category` does not set `updatedAt`. A value that equals the stored one changes nothing and writes no entry.
 - **Errors:** 422 `invalid_input`:
   - on `session`, for a token without it, and for an issue that another session holds;
   - for a body without a field;
@@ -199,7 +208,7 @@ The call has no precondition: the last write wins. A token call gives the same r
 - **Request:** `POST /api/v1/issues/{issueKey}/status`
 - **Authentication:** S, B
 - **Body:** [`IssueStatusInput`](schemas/inputs.schema.json), `{status, waitingFor, note, reviewer, session}`. `waitingFor` is `requester` or `assignee`, by default that of the status, as "Who has the next step" of the [issue tools](mcp.md#issue-tools) says. The status that the issue has with the other `waitingFor` is a hand-over (D134). Example: [fixtures/inputs.issue-status.json](fixtures/inputs.issue-status.json).
-- **Success:** 200 [`Issue`](schemas/issue.schema.json). The move writes a `status_changed` entry with `from`, `to`, `waitingFor`, `note`, and `reviewer`, and a hand-over one with `from` equal to `to`. Any status can follow any other status when the rules hold. A move to `wont_do` also dismisses each open question comment of the issue: one `comment` entry with the label `dismissal` each, with the caller as its actor and the body "Dismissed: the issue is won't do." (D124).
+- **Success:** 200 [`IssueWriteResult`](schemas/issue.schema.json). The move writes a `status_changed` entry with `from`, `to`, `waitingFor`, `note`, and `reviewer`, and a hand-over one with `from` equal to `to`. Any status can follow any other status when the rules hold. A move to `wont_do` also dismisses each open question comment of the issue: one `comment` entry with the label `dismissal` each, with the caller as its actor and the body "Dismissed: the issue is won't do." (D124).
 - **Errors:** 422 `invalid_input` on `session`, for a token without it and for an issue that another session holds, and on the field of a broken rule of the [issue tools](mcp.md#issue-tools): `problem`, `plan`, `result`, `note`, `reviewer`, `status`, `waitingFor`, `requester`, or `issue`. The message says what is missing.
 
 A user needs no approval of the plan and no reviewer. The status and the `waitingFor` that the issue has answer 200 for a user and write no entry, when the content rules hold: `wont_do` still needs its `note`. A token call gives the same result as the MCP tool `set_issue_status`.
@@ -250,7 +259,7 @@ The answers of a user are one `comment` entry with the label `answer`, each ques
 - **Request:** `POST /api/v1/issues/{issueKey}/release`
 - **Authentication:** S
 - **Body:** none.
-- **Success:** 200 [`Issue`](schemas/issue.schema.json) with `claim` null. The release writes no thread entry, does not set `updatedAt`, and publishes the `issue` live update. An issue without a claim answers the same, so a second click changes nothing.
+- **Success:** 200 [`IssueWriteResult`](schemas/issue.schema.json) with `claim` null. The release writes no thread entry, does not set `updatedAt`, and publishes the `issue` live update. An issue without a claim answers the same, so a second click changes nothing.
 - **Errors:** common errors only.
 
 The user frees an issue that an agent session holds, for example after the session ended. An agent gives up an issue in work with `todo` and a note (D130). In YOLO mode, the tool `yolo_release_claim` releases a claim too (D148).
@@ -277,7 +286,7 @@ The server reads the server clone of each repository of the project that the cal
 - **Request:** `POST /api/v1/issues/{issueKey}/rank`
 - **Authentication:** S
 - **Body:** [`RankIssueInput`](schemas/inputs.schema.json), `{before, after}`: exactly one, the key of another issue of the same project and category. Example: [fixtures/inputs.rank-issue.json](fixtures/inputs.rank-issue.json).
-- **Success:** 200 [`Issue`](schemas/issue.schema.json). With `before`, the issue takes the place of that issue. With `after`, it takes the place directly after that issue. Under the row lock of the project, the ranks from that place on rise by 1, so the order of every other issue stays (D137). The move writes no entry, sets neither `updatedAt` nor `lastActivityAt`, and publishes the `issue` live update.
+- **Success:** 200 [`IssueWriteResult`](schemas/issue.schema.json). With `before`, the issue takes the place of that issue. With `after`, it takes the place directly after that issue. Under the row lock of the project, the ranks from that place on rise by 1, so the order of every other issue stays (D137). The move writes no entry, sets neither `updatedAt` nor `lastActivityAt`, and publishes the `issue` live update.
 - **Errors**, in this order:
   - 422 `invalid_input` on `before`, for a body with both keys or with none, and on `before` or `after`, for a value that is no `IssueKey`;
   - 404 `not_found`, for a key of the body that the caller cannot see;

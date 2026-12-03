@@ -52,13 +52,14 @@ final class IssueFieldChangesTest extends WebTestCase
         self::mockTime('2026-11-25 10:00:00');
 
         $changed = $this->call('update_issue', ['issue' => 'SM-1', 'category' => 'bug']);
-        $thread = $this->call('get_issue', ['issue' => 'SM-1', 'history' => true])['thread'];
+        $summary = $this->call('list_issues', ['project' => 'SM'])['items'][0];
+        $thread = $this->call('get_issue', ['issue' => 'SM-1', 'history' => true] + self::WHOLE_ISSUE)['thread'];
         $this->call('set_issue_status', ['issue' => 'SM-1', 'status' => 'wont_do', 'note' => 'SM-9 covers it.']);
         $ended = $this->refusal('update_issue', ['issue' => 'SM-1', 'category' => 'change']);
 
-        self::assertSame(['bug', $created['updatedAt'], '2026-11-25T10:00:00Z'], [$changed['category'], $changed['updatedAt'], $changed['lastActivityAt']]);
+        self::assertSame(['bug', $created['updatedAt'], '2026-11-25T10:00:00Z'], [$summary['category'], $changed['updatedAt'], $summary['lastActivityAt']]);
         self::assertSame([['section_changed', 'problem', null], ['field_changed', null, 'category']], array_map(static fn (array $entry): array => [$entry['kind'], $entry['section'], $entry['field']], $thread));
-        self::assertSame(['issue', 'bug'], [$ended['field'], $this->call('get_issue', ['issue' => 'SM-1'])['issue']['category']]);
+        self::assertSame(['issue', 'bug'], [$ended['field'], $this->call('get_issue', ['issue' => 'SM-1'] + self::WHOLE_ISSUE)['issue']['category']]);
     }
 
     #[TestDox('update_issue writes one field_changed entry per changed field, with the values before and after, and none for an equal value')]
@@ -79,7 +80,7 @@ final class IssueFieldChangesTest extends WebTestCase
             ['agent', 'title', 'Round invoice totals', 'Round invoice totals once'],
             ['agent', 'approval', 'self', 'user'],
             ['agent', 'requester', 'agent', 'user'],
-        ], array_map(static fn (array $entry): array => [$entry['actor']['kind'], $entry['field'], $entry['oldValue'], $entry['newValue']], $this->call('get_issue', $issue + ['history' => true])['thread']));
+        ], array_map(static fn (array $entry): array => [$entry['actor']['kind'], $entry['field'], $entry['oldValue'], $entry['newValue']], $this->call('get_issue', $issue + ['history' => true] + self::WHOLE_ISSUE)['thread']));
     }
 
     /**

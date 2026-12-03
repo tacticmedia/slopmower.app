@@ -79,7 +79,7 @@ final class IssueWriteLockTest extends KernelTestCase
         [$first, $second] = [new IssueKey('SM', 1), new IssueKey('SM', 2)];
 
         yield 'creation, project row' => [null, static fn (IssueCommands $commands, User $user): Issue => $commands->create('SM', 'Round each line', IssueCategory::Change, null, null, IssueStatus::Draft, Actor::user($user->getId()))];
-        yield 'comment, project row' => [null, static fn (IssueCommands $commands, User $user): Issue => $commands->comment($first, 'The test is next.', CommentLabel::Comment, Actor::agent($user->getId(), self::AGENT), self::SESSION)];
+        yield 'comment, project row' => [null, static fn (IssueCommands $commands, User $user): Issue => $commands->comment($first, 'The test is next.', CommentLabel::Comment, Actor::agent($user->getId(), self::AGENT), self::SESSION)->getIssue()];
         yield 'section change, project row' => [null, static fn (IssueCommands $commands, User $user): Issue => $commands->update($first, null, null, null, null, null, null, 'Rounds in TaxRounding.', Actor::user($user->getId()), null)];
         yield 'move, project row' => [null, static fn (IssueCommands $commands): Issue => $commands->rank($second, $first, after: false)];
         yield 'claim, issue row' => [1, static fn (IssueCommands $commands, User $user): Issue => $commands->update($first, null, null, null, null, null, null, 'Rounds in TaxRounding.', Actor::agent($user->getId(), self::AGENT), self::SESSION)];

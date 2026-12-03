@@ -58,7 +58,7 @@ final class IssueUpdatesTest extends WebTestCase
         $this->call('comment_on_issue', ['issue' => 'SM-1', 'body' => 'One choice before the work.', 'questions' => [['question' => 'Remove `round()` in 3.0?']]]);
         $this->call('set_issue_status', ['issue' => 'SM-1', 'status' => 'todo', 'waitingFor' => 'requester']);
         $start = $this->call('get_issue_updates', ['project' => 'SM']);
-        $question = $this->call('list_comments', ['project' => 'SM', 'label' => 'question'])['items'][0]['id'];
+        $question = $this->call('list_comments', ['project' => 'SM', 'label' => ['question']])['items'][0]['id'];
 
         $this->userWrites('POST', 'comments', ['body' => 'Use Money for the amounts.']);
         $this->userWrites('POST', 'comments', ['body' => '', 'replaces' => $question, 'questions' => [['question' => 'Remove `round()` in 3.0?', 'answer' => 'Yes']]]);
@@ -205,6 +205,6 @@ final class IssueUpdatesTest extends WebTestCase
     {
         $response = self::apiRequest($this->client, $method, '/api/v1/issues/SM-1'.('' === $path ? '' : "/{$path}"), $body);
 
-        return self::assertApiResponse($response, 'comments' === $path ? 201 : 200, 'issue.schema.json');
+        return self::assertApiResponse($response, 'comments' === $path ? 201 : 200, 'issue.schema.json#/$defs/IssueWriteResult');
     }
 }

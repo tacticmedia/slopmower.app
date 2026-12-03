@@ -57,7 +57,7 @@ final class IssueDefaultThreadTest extends WebTestCase
         $this->call('comment_on_issue', $issue + ['body' => 'The test is next.']);
         $this->call('set_issue_status', $issue + ['status' => 'in_progress']);
         $this->call('set_issue_status', $issue + ['status' => 'todo', 'note' => 'Waits for SM-9.']);
-        $thread = fn (bool $history): array => $this->call('get_issue', $issue + ['history' => $history])['thread'];
+        $thread = fn (bool $history): array => $this->call('get_issue', $issue + ['history' => $history] + self::WHOLE_ISSUE)['thread'];
 
         self::assertSame(
             [['plan_approved', self::REVIEW_NOTE], ['comment', 'The test is next.'], ['status_changed', 'Waits for SM-9.']],
