@@ -236,6 +236,8 @@ export type CreateIssueInput = {
     assignee?: IssuePartyKind | null;
     /** Absent or null: `none`, the last place. */
     priority?: IssuePriority | null;
+    /** The agent session that writes (D130). The first entries of the issue store it (D157), and the server ignores it for a user. */
+    session?: string | null;
 };
 
 /** Exactly one key: an issue of the same project and category. */

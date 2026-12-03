@@ -375,7 +375,7 @@ final class IssueQuery
             $builder->setParameter('callerAgentName', $caller->agentName);
         }
 
-        // An entry of the token without a session, of create_issue or from before the column, stays one of the caller.
+        // An entry of the token without a session stays one of the caller.
         if (null !== $session) {
             $sameActor .= ' AND (entry.session = :callerSession OR entry.session IS NULL)';
             $builder->setParameter('callerSession', $session);

@@ -294,7 +294,7 @@ test.describe('Issues', () => {
         ]);
     });
 
-    test('An entry of an agent shows its session after the actor, and an entry of create_issue shows none', async ({ page, api }) => {
+    test('An entry of an agent shows its session after the actor, and an entry without a session shows none', async ({ page, api }) => {
         await openIssue(page, api);
         const entries = page.getByTestId('issue-entry');
 

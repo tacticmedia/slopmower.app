@@ -5155,7 +5155,7 @@ final class BundledSchemas
                             ['$ref' => '#/$defs/SessionName'],
                             ['type' => 'null'],
                         ],
-                        'description' => 'The agent session that wrote the entry (D130). Null for an entry of a user, of create_issue, or from before the column.',
+                        'description' => 'The agent session that wrote the entry (D130). Null for an entry of a user, of a create_issue without session, or from before the column.',
                     ],
                     'createdAt' => ['$ref' => '#/$defs/DateTime'],
                     'body' => [
@@ -5585,7 +5585,7 @@ final class BundledSchemas
                             ['$ref' => '#/$defs/SessionName'],
                             ['type' => 'null'],
                         ],
-                        'description' => 'The agent session that wrote the entry (D130). Null for an entry of a user, of create_issue, or from before the column.',
+                        'description' => 'The agent session that wrote the entry (D130). Null for an entry of a user, of a create_issue without session, or from before the column.',
                     ],
                     'createdAt' => ['$ref' => '#/$defs/DateTime'],
                     'body' => [
