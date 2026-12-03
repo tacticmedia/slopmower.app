@@ -21,6 +21,7 @@ use App\Repository\ReviewRepository;
 use App\Security\CurrentActor;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
+use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
 
 /**
@@ -45,9 +46,6 @@ final readonly class SuggestRequestTool
     ) {
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function __invoke(
         #[Schema(description: 'Review ID from start_review or list_reviews', pattern: Input::ULID)]
         string $review,
@@ -67,7 +65,7 @@ final readonly class SuggestRequestTool
         ?string $symbol = null,
         #[Schema(description: 'Optional unified diff of the change from `git diff` against the review commit, at most 9 files', minLength: 1, maxLength: 65536, pattern: Input::NO_NUL)]
         ?string $diff = null,
-    ): array {
+    ): CallToolResult {
         return $this->toolCall->run('suggest_request', function () use ($review, $title, $body, $anchorKind, $path, $startLine, $endLine, $symbol, $diff): RequestCommandResult {
             $found = $this->reviewRepository->findFresh(ReviewId::fromString($review, 'review')) ?? throw new NotFound();
             $anchor = $this->anchor($found, $anchorKind, $path, $startLine, $endLine, $symbol);

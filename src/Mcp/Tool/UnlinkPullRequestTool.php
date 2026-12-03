@@ -13,6 +13,7 @@ use App\Mcp\ToolCall;
 use App\Security\CurrentActor;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
+use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
 
 /**
@@ -35,15 +36,12 @@ final readonly class UnlinkPullRequestTool
     ) {
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function __invoke(
         #[Schema(description: 'Pull request URL', maxLength: 2048, pattern: Input::PULL_REQUEST_URL)]
         string $url,
         #[Schema(description: 'Request ID', pattern: Input::ULID)]
         string $requestId,
-    ): array {
+    ): CallToolResult {
         return $this->toolCall->run('unlink_pull_request', function () use ($url, $requestId): RequestCommandResult {
             $id = RequestId::fromString($requestId, 'requestId');
             $actor = $this->currentActor->get();

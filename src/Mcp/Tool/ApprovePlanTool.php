@@ -14,6 +14,7 @@ use App\Mcp\ToolCall;
 use App\Security\CurrentActor;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
+use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
 
 /**
@@ -36,9 +37,6 @@ final readonly class ApprovePlanTool
     ) {
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function __invoke(
         #[Schema(description: 'Issue key, for example SM-12', pattern: Input::ISSUE_KEY)]
         string $issue,
@@ -50,7 +48,7 @@ final readonly class ApprovePlanTool
         string $reviewNote,
         #[Schema(description: 'Name of the agent or subagent that reviewed the plan. Required in the approval agent_review. Never your own name: in the approval self, send none', minLength: 1, maxLength: 64, pattern: Input::NO_NUL)]
         ?string $reviewer = null,
-    ): array {
+    ): CallToolResult {
         return $this->toolCall->run('approve_plan', function () use ($issue, $session, $planRevision, $reviewer, $reviewNote): IssueWriteResult {
             $actor = $this->currentActor->get();
 

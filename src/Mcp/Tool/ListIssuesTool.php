@@ -14,6 +14,7 @@ use App\Mcp\BundledSchemas;
 use App\Mcp\ToolCall;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
+use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
 
 /**
@@ -34,9 +35,6 @@ final readonly class ListIssuesTool
     ) {
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function __invoke(
         #[Schema(description: 'Project key from list_projects, for example SM', pattern: Input::PROJECT_KEY)]
         string $project,
@@ -58,7 +56,7 @@ final readonly class ListIssuesTool
         ?string $cursor = null,
         #[Schema(description: 'Page size', minimum: 1, maximum: 200)]
         int $limit = 50,
-    ): array {
+    ): CallToolResult {
         return $this->toolCall->run('list_issues', fn (): IssuePage => $this->issues->list($project, $status, $category, $limit, $cursor, $waitingForKind, $sort, $activeWithinHours, $idleForHours, $noActivity));
     }
 }

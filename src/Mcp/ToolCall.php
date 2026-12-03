@@ -8,13 +8,16 @@ use App\Application\RateLimits;
 use App\Domain\Error\DomainError;
 use App\Domain\Error\ErrorCode;
 use Mcp\Exception\ToolCallException;
+use Mcp\Schema\Content\TextContent;
+use Mcp\Schema\Result\CallToolResult;
 use Psr\Log\LoggerInterface;
 use Sentry\State\HubInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 /**
- * The adapter of docs/specs/mcp.md section 3 that each tool of `App\Mcp\Tool` runs in: the normalizers of REST, and every
- * failure as an isError result, because the SDK turns any other exception into a bare -32603.
+ * The adapter of docs/specs/mcp.md section 3 that each tool of `App\Mcp\Tool` runs in: the normalizers of REST, the result
+ * without its null members as structuredContent and as compact JSON text (D159), and every failure as an isError
+ * result, because the SDK turns any other exception into a bare -32603.
  */
 final readonly class ToolCall
 {
@@ -32,11 +35,9 @@ final readonly class ToolCall
      *
      * @param \Closure(): (object|array<string, mixed>) $call
      *
-     * @return array<string, mixed> The REST JSON of the result
-     *
      * @throws ToolCallException With the Error JSON as its message
      */
-    public function run(string $tool, \Closure $call): array
+    public function run(string $tool, \Closure $call): CallToolResult
     {
         try {
             $this->rateLimits->consumeCall();
@@ -51,8 +52,33 @@ final readonly class ToolCall
         }
 
         \assert(\is_array($normalized));
+        $result = self::withoutNulls($normalized);
 
-        return $normalized;
+        return new CallToolResult([new TextContent(json_encode($result, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE))], structuredContent: $result);
+    }
+
+    /**
+     * Leaves out each member of an object whose value is null, at any depth. A list keeps each item.
+     *
+     * @param array<mixed> $value A normalized JSON value
+     *
+     * @return array<mixed>|\stdClass An object whose members are all null stays an object
+     */
+    public static function withoutNulls(array $value): array|\stdClass
+    {
+        if (array_is_list($value)) {
+            return array_map(static fn (mixed $item): mixed => \is_array($item) ? self::withoutNulls($item) : $item, $value);
+        }
+
+        $members = [];
+
+        foreach ($value as $name => $member) {
+            if (null !== $member) {
+                $members[$name] = \is_array($member) ? self::withoutNulls($member) : $member;
+            }
+        }
+
+        return [] === $members ? new \stdClass() : $members;
     }
 
     /**

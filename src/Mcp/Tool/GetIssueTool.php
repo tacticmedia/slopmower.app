@@ -16,6 +16,7 @@ use App\Mcp\ToolCall;
 use App\Security\CurrentActor;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
+use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
 
 /**
@@ -42,8 +43,6 @@ final readonly class GetIssueTool
      * @param list<string> $notesSections
      * @param list<string> $label
      * @param list<string> $kind
-     *
-     * @return array<string, mixed>
      */
     public function __invoke(
         #[Schema(description: 'Issue key, for example SM-12', pattern: Input::ISSUE_KEY)]
@@ -64,7 +63,7 @@ final readonly class GetIssueTool
         ?int $limit = null,
         #[Schema(description: 'thread: false: each entry without body, questions, note, and reviewNote, and with chars, the size of its text')]
         bool $bodies = true,
-    ): array {
+    ): CallToolResult {
         return $this->toolCall->run('get_issue', fn (): array => $this->issues->select(
             IssueKey::fromString($issue, 'issue'),
             $this->currentActor->get(),

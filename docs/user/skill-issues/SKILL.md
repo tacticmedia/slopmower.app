@@ -23,6 +23,8 @@ This skill has the workflow. The rules of each call are in three places:
   `claim`, `approval`, and `planRevision`.
 - A refused call names the rule that it breaks, in its message and in
   `details.violations[0].field`.
+- A result leaves out each member that has no value, for example `claim`
+  when no session holds the issue.
 
 ## Tools
 

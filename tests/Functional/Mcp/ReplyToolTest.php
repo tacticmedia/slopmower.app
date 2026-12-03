@@ -79,7 +79,7 @@ final class ReplyToolTest extends WebTestCase
         $result = self::assertToolResult($this->mcp, $this->mcp->callTool('reply_to_request', ['id' => $this->requestId, 'body' => 'Two questions.', 'questions' => $questions]), 'reply_to_request');
         $thread = self::assertToolResult($this->mcp, $this->mcp->callTool('get_request', ['id' => $this->requestId]), 'get_request')['thread'];
 
-        $expected = [['question' => 'Should the tax lines use `Money` too?', 'detail' => 'They use `float` today.', 'answer' => null], ['question' => 'Keep `round()`?', 'detail' => null, 'answer' => null]];
+        $expected = [['question' => 'Should the tax lines use `Money` too?', 'detail' => 'They use `float` today.'], ['question' => 'Keep `round()`?']];
         self::assertSame(['user', true, $expected], [$result['request']['awaiting'], $result['events'][0]['question'], $result['events'][0]['questions']]);
         self::assertSame($expected, end($thread)['questions']);
     }

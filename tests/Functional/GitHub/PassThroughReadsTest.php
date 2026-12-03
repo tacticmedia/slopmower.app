@@ -302,7 +302,7 @@ final class PassThroughReadsTest extends WebTestCase
         $snapshot = $mcp->callTool('get_request', ['id' => $requestId])['structuredContent']['anchor']['snapshot'] ?? null;
 
         self::assertSame(SyncState::Failed, self::storedRepository($repository)->getSyncState());
-        self::assertEquals(['lines' => null, 'before' => null, 'after' => null], array_intersect_key((array) $snapshot, array_flip(['lines', 'before', 'after'])));
+        self::assertSame([], array_intersect_key((array) $snapshot, array_flip(['lines', 'before', 'after'])), 'The tool leaves out the null text.');
     }
 
     #[TestDox('get_request returns the snapshot text rebuilt from the blob, and null text when GitHub no longer serves the blob')]
@@ -328,7 +328,7 @@ final class PassThroughReadsTest extends WebTestCase
         $gone = $mcp->callTool('get_request', ['id' => $requestId])['structuredContent']['anchor']['snapshot'] ?? null;
 
         self::assertSame([['        $base = 0.19;', '        $reduced = 0.07;'], ['{', '    public function rate(): float', '    {'], ['', '        return $base - $reduced;', '    }']], [$rebuilt['lines'] ?? null, $rebuilt['before'] ?? null, $rebuilt['after'] ?? null]);
-        self::assertEquals(['lines' => null, 'before' => null, 'after' => null, 'lineCount' => 2], array_intersect_key((array) $gone, array_flip(['lines', 'before', 'after', 'lineCount'])));
+        self::assertSame(['lineCount' => 2], array_intersect_key((array) $gone, array_flip(['lines', 'before', 'after', 'lineCount'])), 'The tool leaves out the null text.');
     }
 
     /**

@@ -16,6 +16,7 @@ use App\Mcp\ToolCall;
 use App\Security\CurrentActor;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
+use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
 
 /**
@@ -38,9 +39,6 @@ final readonly class UpdateIssueTool
     ) {
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function __invoke(
         #[Schema(description: 'Issue key, for example SM-12', pattern: Input::ISSUE_KEY)]
         string $issue,
@@ -68,7 +66,7 @@ final readonly class UpdateIssueTool
         ?IssuePartyKind $requester = null,
         #[Schema(description: 'user or agent. Null keeps it')]
         ?IssuePartyKind $assignee = null,
-    ): array {
+    ): CallToolResult {
         return $this->toolCall->run('update_issue', function () use ($issue, $session, $title, $category, $problem, $acceptanceCriteria, $plan, $result, $followUps, $notes, $approval, $requester, $assignee): IssueWriteResult {
             $actor = $this->currentActor->get();
 

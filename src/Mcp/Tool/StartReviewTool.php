@@ -15,6 +15,7 @@ use App\Mcp\ToolCall;
 use App\Security\CurrentActor;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
+use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
 
 /**
@@ -38,9 +39,6 @@ final readonly class StartReviewTool
     ) {
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function __invoke(
         #[Schema(description: 'Repository ID, GitHub owner/name, or local directory name', minLength: 1, maxLength: 255, pattern: Input::NO_NUL)]
         string $repository,
@@ -48,7 +46,7 @@ final readonly class StartReviewTool
         ?string $ref = null,
         #[Schema(description: 'Review title; null for "<ref> @ <short SHA>"', minLength: 1, maxLength: 200, pattern: Input::NO_NUL)]
         ?string $title = null,
-    ): array {
+    ): CallToolResult {
         return $this->toolCall->run('start_review', function () use ($repository, $ref, $title): ReviewView {
             $match = $this->repositories->list($repository, null, 1, null)->items[0] ?? throw new NotFound();
             $reviewId = $this->reviewCommands->start($match->repository->getId(), null === $ref ? null : RefName::fromString($ref), $title, $this->currentActor->get());

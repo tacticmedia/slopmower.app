@@ -73,7 +73,7 @@ final class IssueUpdatesTest extends WebTestCase
 
         $requester = ['kind' => 'user', 'userId' => $this->user->getId()->toString(), 'name' => $this->user->getLogin()];
         $assignee = ['kind' => 'agent', 'userId' => null, 'name' => null];
-        self::assertSame(['cursor' => 4, 'hasMore' => false, 'issues' => [['key' => 'SM-1', 'title' => 'Round invoice totals once', 'category' => 'change', 'status' => 'todo', 'approval' => 'user', 'claim' => null, 'requester' => $requester, 'assignee' => $assignee, 'waitingFor' => 'requester', 'updatedAt' => $start['issues'][0]['updatedAt'], 'lastActivityAt' => $start['issues'][0]['updatedAt']]], 'entries' => []], $start);
+        self::assertSame(self::withoutNulls(['cursor' => 4, 'hasMore' => false, 'issues' => [['key' => 'SM-1', 'title' => 'Round invoice totals once', 'category' => 'change', 'status' => 'todo', 'approval' => 'user', 'claim' => null, 'requester' => $requester, 'assignee' => $assignee, 'waitingFor' => 'requester', 'updatedAt' => $start['issues'][0]['updatedAt'], 'lastActivityAt' => $start['issues'][0]['updatedAt']]], 'entries' => []]), $start);
         self::assertSame([
             ['comment', 'comment', 'user', null, \strlen('Use Money for the amounts.'), null],
             ['comment', 'answer', 'user', null, 0, null],
@@ -82,7 +82,7 @@ final class IssueUpdatesTest extends WebTestCase
             ['status_changed', null, 'user', null, 0, 'todo'],
         ], array_map($row, $updates['entries']));
         self::assertSame([[], $question], [$updates['entries'][1]['entry']['questions'], $updates['entries'][1]['entry']['replaces']], 'An entry of the updates has no text.');
-        self::assertSame([$updates['entries'][1]['entry']['id'], [['question' => 'Remove `round()` in 3.0?', 'detail' => null, 'answer' => 'Yes']]], [$answer['id'], $answer['questions']], 'get_issue has the answers.');
+        self::assertSame([$updates['entries'][1]['entry']['id'], [['question' => 'Remove `round()` in 3.0?', 'answer' => 'Yes']]], [$answer['id'], $answer['questions']], 'get_issue has the answers.');
         self::assertSame(['SM-1', 'todo', 'assignee', $approved['updatedAt']], [$updates['entries'][0]['issue']['key'], $updates['entries'][0]['issue']['status'], $updates['entries'][0]['issue']['waitingFor'], $updates['entries'][0]['issue']['updatedAt']], 'The issue as it is now.');
         self::assertSame(['todo', 'assignee'], [$updates['entries'][4]['entry']['from'], $updates['entries'][4]['entry']['waitingFor']], 'The approval hands the issue to the assignee.');
         self::assertSame([11, false, []], [$updates['cursor'], $updates['hasMore'], $updates['issues']]);

@@ -14,6 +14,7 @@ use App\Repository\ReviewRepository;
 use App\Security\CurrentActor;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
+use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
 
 /**
@@ -36,9 +37,6 @@ final readonly class GetUpdatesTool
     ) {
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function __invoke(
         #[Schema(description: 'Review ID from list_reviews', pattern: Input::ULID)]
         string $review,
@@ -46,7 +44,7 @@ final readonly class GetUpdatesTool
         ?int $cursor = null,
         #[Schema(description: 'Maximum events (with a cursor) or requests (without one)', minimum: 1, maximum: 500)]
         int $limit = 100,
-    ): array {
+    ): CallToolResult {
         return $this->toolCall->run('get_updates', function () use ($review, $cursor, $limit): UpdatesPage {
             $reviewId = ReviewId::fromString($review, 'review');
             // An invisible review is not_found before the query checks the cursor.

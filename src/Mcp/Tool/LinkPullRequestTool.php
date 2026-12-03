@@ -12,6 +12,7 @@ use App\Mcp\ToolCall;
 use App\Security\CurrentActor;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
+use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
 
 /**
@@ -35,8 +36,6 @@ final readonly class LinkPullRequestTool
 
     /**
      * @param list<string> $requestIds
-     *
-     * @return array<string, mixed>
      */
     public function __invoke(
         #[Schema(description: 'Pull request URL', maxLength: 2048, pattern: Input::PULL_REQUEST_URL)]
@@ -45,7 +44,7 @@ final readonly class LinkPullRequestTool
         array $requestIds,
         #[Schema(description: 'Optional note shown with the link', maxLength: 65536, pattern: Input::NO_NUL)]
         ?string $note = null,
-    ): array {
+    ): CallToolResult {
         return $this->toolCall->run('link_pull_request', fn (): LinkPullRequestResult => $this->commands->linkPullRequest(
             $url,
             array_map(static fn (string $id): RequestId => RequestId::fromString($id, 'requestIds'), $requestIds),

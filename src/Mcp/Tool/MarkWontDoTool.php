@@ -14,6 +14,7 @@ use App\Mcp\ToolCall;
 use App\Security\CurrentActor;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
+use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
 
 /**
@@ -36,15 +37,12 @@ final readonly class MarkWontDoTool
     ) {
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function __invoke(
         #[Schema(description: 'Request ID', pattern: Input::ULID)]
         string $id,
         #[Schema(description: 'Checkable justification, at least 20 characters', minLength: 20, maxLength: 65536, pattern: Input::NO_NUL)]
         string $reason,
-    ): array {
+    ): CallToolResult {
         return $this->toolCall->run('mark_wont_do', function () use ($id, $reason): RequestCommandResult {
             $requestId = RequestId::fromString($id, 'id');
             $actor = $this->currentActor->get();

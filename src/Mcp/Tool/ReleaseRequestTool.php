@@ -14,6 +14,7 @@ use App\Mcp\ToolCall;
 use App\Security\CurrentActor;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
+use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
 
 /**
@@ -36,15 +37,12 @@ final readonly class ReleaseRequestTool
     ) {
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function __invoke(
         #[Schema(description: 'Request ID', pattern: Input::ULID)]
         string $id,
         #[Schema(description: 'Why you stop, for the user', maxLength: 65536, pattern: Input::NO_NUL)]
         ?string $note = null,
-    ): array {
+    ): CallToolResult {
         return $this->toolCall->run('release_request', function () use ($id, $note): RequestCommandResult {
             $requestId = RequestId::fromString($id, 'id');
             $actor = $this->currentActor->get();

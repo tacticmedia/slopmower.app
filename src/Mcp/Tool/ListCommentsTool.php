@@ -13,6 +13,7 @@ use App\Mcp\BundledSchemas;
 use App\Mcp\ToolCall;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
+use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
 
 /**
@@ -35,8 +36,6 @@ final readonly class ListCommentsTool
 
     /**
      * @param list<string> $label
-     *
-     * @return array<string, mixed>
      */
     public function __invoke(
         #[Schema(description: 'Project key from list_projects, for example SM', pattern: Input::PROJECT_KEY)]
@@ -53,7 +52,7 @@ final readonly class ListCommentsTool
         ?string $since = null,
         #[Schema(description: 'false: each comment without body and questions, and with chars, the size of its body')]
         bool $bodies = true,
-    ): array {
+    ): CallToolResult {
         return $this->toolCall->run('list_comments', fn (): IssueCommentPage => $this->issues->comments($project, null === $issue ? null : IssueKey::fromString($issue, 'issue'), array_map(CommentLabel::from(...), $label), $limit, $cursor, null === $since ? null : IssueEntryId::fromString($since, 'since'), $bodies));
     }
 }

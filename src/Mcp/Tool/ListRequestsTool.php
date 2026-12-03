@@ -19,6 +19,7 @@ use App\Mcp\ToolCall;
 use App\Repository\ReviewRepository;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
+use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
 use Symfony\Component\Validator\ConstraintViolationInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
@@ -43,9 +44,6 @@ final readonly class ListRequestsTool
     ) {
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function __invoke(
         #[Schema(description: 'Review ID from list_reviews', pattern: Input::ULID)]
         string $review,
@@ -65,7 +63,7 @@ final readonly class ListRequestsTool
         ?string $cursor = null,
         #[Schema(description: 'Page size', minimum: 1, maximum: 200)]
         int $limit = 50,
-    ): array {
+    ): CallToolResult {
         return $this->toolCall->run('list_requests', function () use ($review, $status, $awaiting, $path, $outdated, $suggestion, $group, $cursor, $limit): RequestPage {
             $found = $this->reviewRepository->findFresh(ReviewId::fromString($review, 'review')) ?? throw new NotFound();
             $query = new RequestListQuery($status?->value, $awaiting?->value, $path, $outdated, $suggestion, RequestSort::Created, $limit, $cursor, $group);

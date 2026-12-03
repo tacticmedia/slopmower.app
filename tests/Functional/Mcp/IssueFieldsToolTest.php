@@ -72,12 +72,12 @@ final class IssueFieldsToolTest extends WebTestCase
         $thread = $this->call('get_issue', ['issue' => 'SM-1', 'fields' => ['thread']])['thread'];
 
         foreach ($this->writes as $tool => $result) {
-            self::assertSame(self::WRITE_MEMBERS, array_keys($result), $tool);
+            self::assertSame([], array_diff(array_keys($result), self::WRITE_MEMBERS), $tool);
         }
 
         self::assertSame(['SM-1', 'SM-1', 'SM-1', 'SM-1', 'SM-1', 'SM-2'], array_column($this->writes, 'key'));
         self::assertSame([false, false, true, true, true, false], array_column($this->writes, 'planApproved'));
-        self::assertSame([null, null, null, null, array_last($thread)['id'], null], array_column($this->writes, 'entryId'));
+        self::assertSame([null, null, null, null, array_last($thread)['id'], null], array_values(array_map(static fn (array $write): ?string => $write['entryId'] ?? null, $this->writes)));
         self::assertSame(['comment', 'The test is next.'], [array_last($thread)['kind'], array_last($thread)['body']]);
     }
 
@@ -102,8 +102,8 @@ final class IssueFieldsToolTest extends WebTestCase
         $thread = $this->call('get_issue', ['issue' => 'SM-1', 'fields' => ['thread']]);
 
         self::assertSame(['issue', 'links'], array_keys($read));
-        self::assertSame([...self::STATE_MEMBERS, 'plan', 'result', 'planApproval'], array_keys($read['issue']));
-        self::assertSame([self::PLAN, null, 'plan-reviewer', self::REVIEW_NOTE], [$read['issue']['plan'], $read['issue']['result'], $read['issue']['planApproval']['reviewer'], $read['issue']['planApproval']['reviewNote']]);
+        self::assertSame([...self::STATE_MEMBERS, 'plan', 'planApproval'], array_keys($read['issue']), 'result is null, so the tool leaves it out.');
+        self::assertSame([self::PLAN, 'plan-reviewer', self::REVIEW_NOTE], [$read['issue']['plan'], $read['issue']['planApproval']['reviewer'], $read['issue']['planApproval']['reviewNote']]);
         self::assertSame([['SM-2', 'relates']], array_map(static fn (array $link): array => [$link['issue']['key'], $link['kind']], $read['links']));
         self::assertSame([['issue', 'thread'], self::STATE_MEMBERS], [array_keys($thread), array_keys($thread['issue'])]);
     }
@@ -137,7 +137,7 @@ final class IssueFieldsToolTest extends WebTestCase
         foreach ($selections as [$arguments, $query]) {
             $rest = self::assertApiResponse(self::bearerRequest($this->client, $this->secret, 'GET', "/api/v1/issues/SM-1?fields={$query}"), 200, 'issue.schema.json#/$defs/IssueSelection');
 
-            self::assertSame($rest, $this->call('get_issue', ['issue' => 'SM-1'] + $arguments), $query);
+            self::assertSame(self::withoutNulls($rest), $this->call('get_issue', ['issue' => 'SM-1'] + $arguments), $query);
         }
     }
 

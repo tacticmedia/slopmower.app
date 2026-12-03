@@ -12,7 +12,6 @@ final class BundledSchemas
     /** lists.schema.json#/$defs/RepositoryPage */
     public const array REPOSITORY_PAGE = [
         'type' => 'object',
-        'required' => ['items', 'nextCursor'],
         'properties' => [
             'items' => [
                 'type' => 'array',
@@ -43,7 +42,6 @@ final class BundledSchemas
             'Repository' => [
                 'title' => 'Repository',
                 'type' => 'object',
-                'required' => ['id', 'source', 'codeAccess', 'name', 'github', 'local', 'defaultBranch', 'access', 'sync', 'openReviewCount', 'createdAt'],
                 'properties' => [
                     'id' => ['$ref' => '#/$defs/Ulid'],
                     'source' => ['$ref' => '#/$defs/RepositorySource'],
@@ -54,7 +52,6 @@ final class BundledSchemas
                             ['type' => 'null'],
                             [
                                 'type' => 'object',
-                                'required' => ['repositoryId', 'installationId', 'owner', 'private', 'htmlUrl', 'checkEveryPullRequest'],
                                 'properties' => [
                                     'repositoryId' => ['type' => 'integer'],
                                     'installationId' => ['type' => 'integer'],
@@ -71,7 +68,6 @@ final class BundledSchemas
                             ['type' => 'null'],
                             [
                                 'type' => 'object',
-                                'required' => ['directory'],
                                 'properties' => [
                                     'directory' => ['$ref' => '#/$defs/LocalDirectory'],
                                 ],
@@ -144,7 +140,6 @@ final class BundledSchemas
             ],
             'Sync' => [
                 'type' => 'object',
-                'required' => ['state', 'lastFetchedAt', 'lastError', 'defaultBranchHead'],
                 'properties' => [
                     'state' => [
                         'description' => 'cloning: first clone queued or running, or a codeAccess change in progress; failed: first clone failed, no clone, or for pass_through and browser the last sync failed the access or suspension check; idle: clone ready, or for pass_through and browser the last sync passed; fetching: fetch queued or running; unavailable: access removed, clone deleted. For pass_through and browser a clone or fetch is a head sync: the checks and the default branch head, without code.',
@@ -180,7 +175,6 @@ final class BundledSchemas
     /** lists.schema.json#/$defs/ReviewPage */
     public const array REVIEW_PAGE = [
         'type' => 'object',
-        'required' => ['repository', 'items', 'nextCursor'],
         'properties' => [
             'repository' => ['$ref' => '#/$defs/Repository'],
             'items' => [
@@ -193,7 +187,6 @@ final class BundledSchemas
             'Actor' => [
                 'title' => 'Actor',
                 'type' => 'object',
-                'required' => ['kind', 'userId', 'agentName', 'name', 'avatarUrl'],
                 'properties' => [
                     'kind' => ['$ref' => '#/$defs/ActorKind'],
                     'userId' => [
@@ -268,7 +261,6 @@ final class BundledSchemas
             ],
             'Capabilities' => [
                 'type' => 'object',
-                'required' => ['pullRequests'],
                 'properties' => [
                     'pullRequests' => ['type' => 'boolean', 'description' => 'The repository host has pull requests (D83).'],
                 ],
@@ -288,7 +280,6 @@ final class BundledSchemas
             'DateTime' => ['type' => 'string', 'format' => 'date-time', 'description' => 'RFC 3339, UTC, \'Z\' suffix, second precision.'],
             'Delivery' => [
                 'type' => 'object',
-                'required' => ['workspace', 'pullRequest'],
                 'properties' => [
                     'workspace' => [
                         'anyOf' => [
@@ -315,7 +306,6 @@ final class BundledSchemas
             ],
             'IndexStatus' => [
                 'type' => 'object',
-                'required' => ['state', 'filesTotal', 'filesDone', 'symbolsTotal', 'startedAt', 'finishedAt', 'error'],
                 'properties' => [
                     'state' => ['$ref' => '#/$defs/IndexState'],
                     'filesTotal' => [
@@ -351,7 +341,6 @@ final class BundledSchemas
             'Repository' => [
                 'title' => 'Repository',
                 'type' => 'object',
-                'required' => ['id', 'source', 'codeAccess', 'name', 'github', 'local', 'defaultBranch', 'access', 'sync', 'openReviewCount', 'createdAt'],
                 'properties' => [
                     'id' => ['$ref' => '#/$defs/Ulid'],
                     'source' => ['$ref' => '#/$defs/RepositorySource'],
@@ -362,7 +351,6 @@ final class BundledSchemas
                             ['type' => 'null'],
                             [
                                 'type' => 'object',
-                                'required' => ['repositoryId', 'installationId', 'owner', 'private', 'htmlUrl', 'checkEveryPullRequest'],
                                 'properties' => [
                                     'repositoryId' => ['type' => 'integer'],
                                     'installationId' => ['type' => 'integer'],
@@ -379,7 +367,6 @@ final class BundledSchemas
                             ['type' => 'null'],
                             [
                                 'type' => 'object',
-                                'required' => ['directory'],
                                 'properties' => [
                                     'directory' => ['$ref' => '#/$defs/LocalDirectory'],
                                 ],
@@ -452,12 +439,10 @@ final class BundledSchemas
             ],
             'RequestCounts' => [
                 'type' => 'object',
-                'required' => ['total', 'byStatus', 'byAwaiting', 'outdated'],
                 'properties' => [
                     'total' => ['type' => 'integer'],
                     'byStatus' => [
                         'type' => 'object',
-                        'required' => ['open', 'in_progress', 'ready_for_review', 'verified', 'reopened', 'wont_do'],
                         'properties' => [
                             'open' => ['type' => 'integer'],
                             'in_progress' => ['type' => 'integer'],
@@ -469,7 +454,6 @@ final class BundledSchemas
                     ],
                     'byAwaiting' => [
                         'type' => 'object',
-                        'required' => ['agent', 'user', 'none'],
                         'properties' => [
                             'agent' => ['type' => 'integer'],
                             'user' => ['type' => 'integer'],
@@ -482,7 +466,6 @@ final class BundledSchemas
             'Review' => [
                 'title' => 'Review',
                 'type' => 'object',
-                'required' => ['id', 'repositoryId', 'repositoryName', 'title', 'ref', 'commitSha', 'state', 'startedBy', 'createdAt', 'closedAt', 'closedBy', 'closeNote', 'delivery', 'capabilities', 'index', 'counts', 'lastEventSeq'],
                 'properties' => [
                     'id' => ['$ref' => '#/$defs/Ulid'],
                     'repositoryId' => ['$ref' => '#/$defs/Ulid'],
@@ -547,7 +530,6 @@ final class BundledSchemas
             ],
             'Sync' => [
                 'type' => 'object',
-                'required' => ['state', 'lastFetchedAt', 'lastError', 'defaultBranchHead'],
                 'properties' => [
                     'state' => [
                         'description' => 'cloning: first clone queued or running, or a codeAccess change in progress; failed: first clone failed, no clone, or for pass_through and browser the last sync failed the access or suspension check; idle: clone ready, or for pass_through and browser the last sync passed; fetching: fetch queued or running; unavailable: access removed, clone deleted. For pass_through and browser a clone or fetch is a head sync: the checks and the default branch head, without code.',
@@ -592,7 +574,6 @@ final class BundledSchemas
     /** lists.schema.json#/$defs/RequestPage */
     public const array REQUEST_PAGE = [
         'type' => 'object',
-        'required' => ['reviewId', 'reviewState', 'total', 'items', 'nextCursor'],
         'properties' => [
             'reviewId' => ['$ref' => '#/$defs/Ulid'],
             'reviewState' => ['$ref' => '#/$defs/ReviewState'],
@@ -607,7 +588,6 @@ final class BundledSchemas
             'Actor' => [
                 'title' => 'Actor',
                 'type' => 'object',
-                'required' => ['kind', 'userId', 'agentName', 'name', 'avatarUrl'],
                 'properties' => [
                     'kind' => ['$ref' => '#/$defs/ActorKind'],
                     'userId' => [
@@ -690,7 +670,6 @@ final class BundledSchemas
             ],
             'AnchorSummary' => [
                 'type' => 'object',
-                'required' => ['kind', 'path', 'range', 'symbol'],
                 'properties' => [
                     'kind' => ['$ref' => '#/$defs/AnchorKind'],
                     'path' => ['$ref' => '#/$defs/RepoPath'],
@@ -721,7 +700,6 @@ final class BundledSchemas
             ],
             'CarriedFrom' => [
                 'type' => 'object',
-                'required' => ['reviewId', 'requestId'],
                 'properties' => [
                     'reviewId' => ['$ref' => '#/$defs/Ulid'],
                     'requestId' => ['$ref' => '#/$defs/Ulid'],
@@ -729,7 +707,6 @@ final class BundledSchemas
             ],
             'ContentSnapshot' => [
                 'type' => 'object',
-                'required' => ['truncated', 'lineCount', 'normalizedHash'],
                 'description' => 'D113: a new anchor stores no code text, so lines, before, and after are absent. Q3 and get_request rebuild them from blobSha and the range, and give null when the rebuild fails. Anchors stored before D113 keep their text.',
                 'properties' => [
                     'lines' => [
@@ -814,7 +791,6 @@ final class BundledSchemas
             ],
             'LineRange' => [
                 'type' => 'object',
-                'required' => ['startLine', 'endLine'],
                 'description' => '1-based, inclusive; endLine >= startLine.',
                 'properties' => [
                     'startLine' => ['type' => 'integer'],
@@ -829,7 +805,6 @@ final class BundledSchemas
             ],
             'Proposal' => [
                 'type' => 'object',
-                'required' => ['eventId', 'state'],
                 'properties' => [
                     'eventId' => ['$ref' => '#/$defs/Ulid', 'description' => 'The request.proposed event.'],
                     'state' => ['$ref' => '#/$defs/ProposalState'],
@@ -855,10 +830,6 @@ final class BundledSchemas
             'RequestSummary' => [
                 'title' => 'RequestSummary',
                 'type' => 'object',
-                'required' => [
-                    'id', 'reviewId', 'repositoryId', 'status', 'awaiting', 'resolution', 'closed', 'anchor', 'title', 'summary', 'author', 'claimedBy', 'claimedAt', 'commentCount', 'commitCount', 'pendingCommitCount', 'outdated', 'createdAt', 'updatedAt', 'lastEventSeq',
-                    'carriedFrom', 'requireApproval', 'type', 'group', 'suggestion', 'proposal',
-                ],
                 'properties' => [
                     'id' => ['$ref' => '#/$defs/Ulid'],
                     'reviewId' => ['$ref' => '#/$defs/Ulid'],
@@ -1020,7 +991,6 @@ final class BundledSchemas
             ],
             'SymbolRef' => [
                 'type' => 'object',
-                'required' => ['language', 'kind', 'fqn'],
                 'properties' => [
                     'language' => ['type' => 'string', 'description' => 'The `language` of V9, for example \'php\' or \'typescript\'. Open set.'],
                     'kind' => ['$ref' => '#/$defs/SymbolKind'],
@@ -1040,7 +1010,6 @@ final class BundledSchemas
     public const array UPDATES_PAGE = [
         'title' => 'UpdatesPage',
         'type' => 'object',
-        'required' => ['reviewId', 'reviewState', 'cursor', 'hasMore', 'awaitingTotal', 'requests', 'reviewEvents'],
         'properties' => [
             'reviewId' => ['$ref' => '#/$defs/Ulid'],
             'reviewState' => ['$ref' => '#/$defs/ReviewState'],
@@ -1061,7 +1030,6 @@ final class BundledSchemas
             'Actor' => [
                 'title' => 'Actor',
                 'type' => 'object',
-                'required' => ['kind', 'userId', 'agentName', 'name', 'avatarUrl'],
                 'properties' => [
                     'kind' => ['$ref' => '#/$defs/ActorKind'],
                     'userId' => [
@@ -1144,7 +1112,6 @@ final class BundledSchemas
             ],
             'AnchorSummary' => [
                 'type' => 'object',
-                'required' => ['kind', 'path', 'range', 'symbol'],
                 'properties' => [
                     'kind' => ['$ref' => '#/$defs/AnchorKind'],
                     'path' => ['$ref' => '#/$defs/RepoPath'],
@@ -1175,7 +1142,6 @@ final class BundledSchemas
             ],
             'CarriedFrom' => [
                 'type' => 'object',
-                'required' => ['reviewId', 'requestId'],
                 'properties' => [
                     'reviewId' => ['$ref' => '#/$defs/Ulid'],
                     'requestId' => ['$ref' => '#/$defs/Ulid'],
@@ -1184,7 +1150,6 @@ final class BundledSchemas
             'CommitSha' => ['type' => 'string', 'description' => 'Full SHA-1 or SHA-256 commit ID, lower case.'],
             'ContentSnapshot' => [
                 'type' => 'object',
-                'required' => ['truncated', 'lineCount', 'normalizedHash'],
                 'description' => 'D113: a new anchor stores no code text, so lines, before, and after are absent. Q3 and get_request rebuild them from blobSha and the range, and give null when the rebuild fails. Anchors stored before D113 keep their text.',
                 'properties' => [
                     'lines' => [
@@ -1210,7 +1175,6 @@ final class BundledSchemas
                 'title' => 'Event',
                 'description' => 'An entry of the review event log as returned by get_updates, the updates endpoint, and command results.',
                 'type' => 'object',
-                'required' => ['seq', 'eventId', 'type', 'reviewId', 'requestId', 'requestIds', 'actor', 'occurredAt', 'body', 'diff', 'commentId', 'question', 'questions', 'batchId', 'commitSha', 'pullRequestUrl', 'statusAfter'],
                 'properties' => [
                     'seq' => ['$ref' => '#/$defs/EventSeq'],
                     'eventId' => ['$ref' => '#/$defs/Ulid'],
@@ -1357,7 +1321,6 @@ final class BundledSchemas
             ],
             'LineRange' => [
                 'type' => 'object',
-                'required' => ['startLine', 'endLine'],
                 'description' => '1-based, inclusive; endLine >= startLine.',
                 'properties' => [
                     'startLine' => ['type' => 'integer'],
@@ -1366,7 +1329,6 @@ final class BundledSchemas
             ],
             'Proposal' => [
                 'type' => 'object',
-                'required' => ['eventId', 'state'],
                 'properties' => [
                     'eventId' => ['$ref' => '#/$defs/Ulid', 'description' => 'The request.proposed event.'],
                     'state' => ['$ref' => '#/$defs/ProposalState'],
@@ -1383,7 +1345,6 @@ final class BundledSchemas
             'PullRequestUrl' => ['type' => 'string', 'description' => 'An https URL without whitespace. For a GitHub repository: https://github.com/{owner}/{name}/pull/{number} of the review\'s repository.'],
             'Question' => [
                 'type' => 'object',
-                'required' => ['question', 'detail', 'answer'],
                 'properties' => [
                     'question' => ['$ref' => '#/$defs/QuestionText'],
                     'detail' => [
@@ -1414,10 +1375,6 @@ final class BundledSchemas
             'RequestSummary' => [
                 'title' => 'RequestSummary',
                 'type' => 'object',
-                'required' => [
-                    'id', 'reviewId', 'repositoryId', 'status', 'awaiting', 'resolution', 'closed', 'anchor', 'title', 'summary', 'author', 'claimedBy', 'claimedAt', 'commentCount', 'commitCount', 'pendingCommitCount', 'outdated', 'createdAt', 'updatedAt', 'lastEventSeq',
-                    'carriedFrom', 'requireApproval', 'type', 'group', 'suggestion', 'proposal',
-                ],
                 'properties' => [
                     'id' => ['$ref' => '#/$defs/Ulid'],
                     'reviewId' => ['$ref' => '#/$defs/Ulid'],
@@ -1579,7 +1536,6 @@ final class BundledSchemas
             ],
             'SymbolRef' => [
                 'type' => 'object',
-                'required' => ['language', 'kind', 'fqn'],
                 'properties' => [
                     'language' => ['type' => 'string', 'description' => 'The `language` of V9, for example \'php\' or \'typescript\'. Open set.'],
                     'kind' => ['$ref' => '#/$defs/SymbolKind'],
@@ -1595,7 +1551,6 @@ final class BundledSchemas
             'UnifiedDiff' => ['type' => 'string', 'description' => 'Unified diff in git format, as `git diff` writes it, with 1 to 9 lines that start with `diff --git `.'],
             'UpdatedRequest' => [
                 'type' => 'object',
-                'required' => ['request', 'newEvents', 'omittedEvents'],
                 'properties' => [
                     'request' => ['$ref' => '#/$defs/RequestSummary'],
                     'newEvents' => [
@@ -1613,10 +1568,6 @@ final class BundledSchemas
         'title' => 'Request',
         'description' => 'A request in full. Same fields as RequestSummary, with the full anchor and more.',
         'type' => 'object',
-        'required' => [
-            'id', 'reviewId', 'repositoryId', 'status', 'awaiting', 'resolution', 'closed', 'anchor', 'title', 'summary', 'author', 'claimedBy', 'claimedAt', 'commentCount', 'commitCount', 'pendingCommitCount', 'outdated', 'createdAt', 'updatedAt', 'lastEventSeq',
-            'carriedFrom', 'requireApproval', 'type', 'group', 'suggestion', 'proposal', 'body', 'reviewState', 'reviewCommitSha', 'location', 'excerpt', 'thread', 'commits', 'pullRequestUrls', 'pullRequests', 'allowedActions', 'delivery', 'capabilities',
-        ],
         'properties' => [
             'id' => ['$ref' => '#/$defs/Ulid'],
             'reviewId' => ['$ref' => '#/$defs/Ulid'],
@@ -1788,7 +1739,6 @@ final class BundledSchemas
             'Actor' => [
                 'title' => 'Actor',
                 'type' => 'object',
-                'required' => ['kind', 'userId', 'agentName', 'name', 'avatarUrl'],
                 'properties' => [
                     'kind' => ['$ref' => '#/$defs/ActorKind'],
                     'userId' => [
@@ -1865,7 +1815,6 @@ final class BundledSchemas
                 'title' => 'Anchor',
                 'description' => 'Where a request points at the review commit. Never changes.',
                 'type' => 'object',
-                'required' => ['kind', 'path', 'commitSha', 'blobSha', 'range', 'symbol', 'snapshot'],
                 'properties' => [
                     'kind' => ['$ref' => '#/$defs/AnchorKind'],
                     'path' => ['$ref' => '#/$defs/RepoPath'],
@@ -1912,7 +1861,6 @@ final class BundledSchemas
             ],
             'Capabilities' => [
                 'type' => 'object',
-                'required' => ['pullRequests'],
                 'properties' => [
                     'pullRequests' => ['type' => 'boolean', 'description' => 'The repository host has pull requests (D83).'],
                 ],
@@ -1920,7 +1868,6 @@ final class BundledSchemas
             ],
             'CarriedFrom' => [
                 'type' => 'object',
-                'required' => ['reviewId', 'requestId'],
                 'properties' => [
                     'reviewId' => ['$ref' => '#/$defs/Ulid'],
                     'requestId' => ['$ref' => '#/$defs/Ulid'],
@@ -1928,7 +1875,6 @@ final class BundledSchemas
             ],
             'CodeExcerpt' => [
                 'type' => 'object',
-                'required' => ['targetSha', 'path', 'startLine', 'endLine', 'lines', 'truncated'],
                 'properties' => [
                     'targetSha' => ['$ref' => '#/$defs/CommitSha'],
                     'path' => ['$ref' => '#/$defs/RepoPath'],
@@ -1945,7 +1891,6 @@ final class BundledSchemas
             'CommitLink' => [
                 'title' => 'CommitLink',
                 'type' => 'object',
-                'required' => ['commitSha', 'state', 'linkedBy', 'linkedAt', 'note', 'foundAt', 'subject', 'committedAt', 'otherRequestIds'],
                 'properties' => [
                     'commitSha' => ['$ref' => '#/$defs/CommitSha'],
                     'state' => ['$ref' => '#/$defs/CommitLinkState', 'description' => 'pending until the commit is in the server clone after a fetch from the source.'],
@@ -2012,7 +1957,6 @@ final class BundledSchemas
             'CommitSha' => ['type' => 'string', 'description' => 'Full SHA-1 or SHA-256 commit ID, lower case.'],
             'ContentSnapshot' => [
                 'type' => 'object',
-                'required' => ['truncated', 'lineCount', 'normalizedHash'],
                 'description' => 'D113: a new anchor stores no code text, so lines, before, and after are absent. Q3 and get_request rebuild them from blobSha and the range, and give null when the rebuild fails. Anchors stored before D113 keep their text.',
                 'properties' => [
                     'lines' => [
@@ -2036,7 +1980,6 @@ final class BundledSchemas
             'DateTime' => ['type' => 'string', 'format' => 'date-time', 'description' => 'RFC 3339, UTC, \'Z\' suffix, second precision.'],
             'Delivery' => [
                 'type' => 'object',
-                'required' => ['workspace', 'pullRequest'],
                 'properties' => [
                     'workspace' => [
                         'anyOf' => [
@@ -2114,7 +2057,6 @@ final class BundledSchemas
             ],
             'LineRange' => [
                 'type' => 'object',
-                'required' => ['startLine', 'endLine'],
                 'description' => '1-based, inclusive; endLine >= startLine.',
                 'properties' => [
                     'startLine' => ['type' => 'integer'],
@@ -2125,7 +2067,6 @@ final class BundledSchemas
                 'title' => 'Location',
                 'description' => 'Where the anchor is found at another commit. Computed and cached, never an event.',
                 'type' => 'object',
-                'required' => ['target', 'targetSha', 'status', 'path', 'range', 'confidence', 'reason'],
                 'properties' => [
                     'target' => [
                         'description' => 'default_branch: head at the last fetch; requested: the `at` commit; linked_commit: in a commit diff.',
@@ -2230,7 +2171,6 @@ final class BundledSchemas
             ],
             'Proposal' => [
                 'type' => 'object',
-                'required' => ['eventId', 'state'],
                 'properties' => [
                     'eventId' => ['$ref' => '#/$defs/Ulid', 'description' => 'The request.proposed event.'],
                     'state' => ['$ref' => '#/$defs/ProposalState'],
@@ -2246,7 +2186,6 @@ final class BundledSchemas
             ],
             'PullRequest' => [
                 'type' => 'object',
-                'required' => ['url', 'state', 'title'],
                 'properties' => [
                     'url' => ['$ref' => '#/$defs/PullRequestUrl'],
                     'state' => ['$ref' => '#/$defs/PullRequestState'],
@@ -2284,7 +2223,6 @@ final class BundledSchemas
             'PullRequestUrl' => ['type' => 'string', 'description' => 'An https URL without whitespace. For a GitHub repository: https://github.com/{owner}/{name}/pull/{number} of the review\'s repository.'],
             'Question' => [
                 'type' => 'object',
-                'required' => ['question', 'detail', 'answer'],
                 'properties' => [
                     'question' => ['$ref' => '#/$defs/QuestionText'],
                     'detail' => [
@@ -2356,7 +2294,6 @@ final class BundledSchemas
             ],
             'SymbolRef' => [
                 'type' => 'object',
-                'required' => ['language', 'kind', 'fqn'],
                 'properties' => [
                     'language' => ['type' => 'string', 'description' => 'The `language` of V9, for example \'php\' or \'typescript\'. Open set.'],
                     'kind' => ['$ref' => '#/$defs/SymbolKind'],
@@ -2367,7 +2304,6 @@ final class BundledSchemas
                 'title' => 'ThreadEntry',
                 'description' => 'One event in a request\'s timeline: comments, status changes, commit and pull request links.',
                 'type' => 'object',
-                'required' => ['seq', 'eventId', 'type', 'actor', 'occurredAt', 'body', 'diff', 'commentId', 'question', 'questions', 'batchId', 'commitSha', 'pullRequestUrl', 'statusAfter'],
                 'properties' => [
                     'seq' => ['$ref' => '#/$defs/EventSeq'],
                     'eventId' => ['$ref' => '#/$defs/Ulid'],
@@ -2456,7 +2392,6 @@ final class BundledSchemas
     public const array REQUEST_COMMAND_RESULT = [
         'title' => 'RequestCommandResult',
         'type' => 'object',
-        'required' => ['request', 'allowedActions', 'events'],
         'properties' => [
             'request' => ['$ref' => '#/$defs/RequestSummary'],
             'allowedActions' => [
@@ -2483,7 +2418,6 @@ final class BundledSchemas
             'Actor' => [
                 'title' => 'Actor',
                 'type' => 'object',
-                'required' => ['kind', 'userId', 'agentName', 'name', 'avatarUrl'],
                 'properties' => [
                     'kind' => ['$ref' => '#/$defs/ActorKind'],
                     'userId' => [
@@ -2566,7 +2500,6 @@ final class BundledSchemas
             ],
             'AnchorSummary' => [
                 'type' => 'object',
-                'required' => ['kind', 'path', 'range', 'symbol'],
                 'properties' => [
                     'kind' => ['$ref' => '#/$defs/AnchorKind'],
                     'path' => ['$ref' => '#/$defs/RepoPath'],
@@ -2597,7 +2530,6 @@ final class BundledSchemas
             ],
             'CarriedFrom' => [
                 'type' => 'object',
-                'required' => ['reviewId', 'requestId'],
                 'properties' => [
                     'reviewId' => ['$ref' => '#/$defs/Ulid'],
                     'requestId' => ['$ref' => '#/$defs/Ulid'],
@@ -2606,7 +2538,6 @@ final class BundledSchemas
             'CommitSha' => ['type' => 'string', 'description' => 'Full SHA-1 or SHA-256 commit ID, lower case.'],
             'ContentSnapshot' => [
                 'type' => 'object',
-                'required' => ['truncated', 'lineCount', 'normalizedHash'],
                 'description' => 'D113: a new anchor stores no code text, so lines, before, and after are absent. Q3 and get_request rebuild them from blobSha and the range, and give null when the rebuild fails. Anchors stored before D113 keep their text.',
                 'properties' => [
                     'lines' => [
@@ -2632,7 +2563,6 @@ final class BundledSchemas
                 'title' => 'Event',
                 'description' => 'An entry of the review event log as returned by get_updates, the updates endpoint, and command results.',
                 'type' => 'object',
-                'required' => ['seq', 'eventId', 'type', 'reviewId', 'requestId', 'requestIds', 'actor', 'occurredAt', 'body', 'diff', 'commentId', 'question', 'questions', 'batchId', 'commitSha', 'pullRequestUrl', 'statusAfter'],
                 'properties' => [
                     'seq' => ['$ref' => '#/$defs/EventSeq'],
                     'eventId' => ['$ref' => '#/$defs/Ulid'],
@@ -2779,7 +2709,6 @@ final class BundledSchemas
             ],
             'LineRange' => [
                 'type' => 'object',
-                'required' => ['startLine', 'endLine'],
                 'description' => '1-based, inclusive; endLine >= startLine.',
                 'properties' => [
                     'startLine' => ['type' => 'integer'],
@@ -2788,7 +2717,6 @@ final class BundledSchemas
             ],
             'Proposal' => [
                 'type' => 'object',
-                'required' => ['eventId', 'state'],
                 'properties' => [
                     'eventId' => ['$ref' => '#/$defs/Ulid', 'description' => 'The request.proposed event.'],
                     'state' => ['$ref' => '#/$defs/ProposalState'],
@@ -2805,7 +2733,6 @@ final class BundledSchemas
             'PullRequestUrl' => ['type' => 'string', 'description' => 'An https URL without whitespace. For a GitHub repository: https://github.com/{owner}/{name}/pull/{number} of the review\'s repository.'],
             'Question' => [
                 'type' => 'object',
-                'required' => ['question', 'detail', 'answer'],
                 'properties' => [
                     'question' => ['$ref' => '#/$defs/QuestionText'],
                     'detail' => [
@@ -2836,10 +2763,6 @@ final class BundledSchemas
             'RequestSummary' => [
                 'title' => 'RequestSummary',
                 'type' => 'object',
-                'required' => [
-                    'id', 'reviewId', 'repositoryId', 'status', 'awaiting', 'resolution', 'closed', 'anchor', 'title', 'summary', 'author', 'claimedBy', 'claimedAt', 'commentCount', 'commitCount', 'pendingCommitCount', 'outdated', 'createdAt', 'updatedAt', 'lastEventSeq',
-                    'carriedFrom', 'requireApproval', 'type', 'group', 'suggestion', 'proposal',
-                ],
                 'properties' => [
                     'id' => ['$ref' => '#/$defs/Ulid'],
                     'reviewId' => ['$ref' => '#/$defs/Ulid'],
@@ -2993,7 +2916,6 @@ final class BundledSchemas
             ],
             'SymbolRef' => [
                 'type' => 'object',
-                'required' => ['language', 'kind', 'fqn'],
                 'properties' => [
                     'language' => ['type' => 'string', 'description' => 'The `language` of V9, for example \'php\' or \'typescript\'. Open set.'],
                     'kind' => ['$ref' => '#/$defs/SymbolKind'],
@@ -3014,7 +2936,6 @@ final class BundledSchemas
     public const array LINK_COMMITS_RESULT = [
         'title' => 'LinkCommitsResult',
         'type' => 'object',
-        'required' => ['commitSha', 'state', 'requests', 'events'],
         'properties' => [
             'commitSha' => ['$ref' => '#/$defs/CommitSha'],
             'state' => ['$ref' => '#/$defs/CommitLinkState'],
@@ -3031,7 +2952,6 @@ final class BundledSchemas
             'Actor' => [
                 'title' => 'Actor',
                 'type' => 'object',
-                'required' => ['kind', 'userId', 'agentName', 'name', 'avatarUrl'],
                 'properties' => [
                     'kind' => ['$ref' => '#/$defs/ActorKind'],
                     'userId' => [
@@ -3114,7 +3034,6 @@ final class BundledSchemas
             ],
             'AnchorSummary' => [
                 'type' => 'object',
-                'required' => ['kind', 'path', 'range', 'symbol'],
                 'properties' => [
                     'kind' => ['$ref' => '#/$defs/AnchorKind'],
                     'path' => ['$ref' => '#/$defs/RepoPath'],
@@ -3145,7 +3064,6 @@ final class BundledSchemas
             ],
             'CarriedFrom' => [
                 'type' => 'object',
-                'required' => ['reviewId', 'requestId'],
                 'properties' => [
                     'reviewId' => ['$ref' => '#/$defs/Ulid'],
                     'requestId' => ['$ref' => '#/$defs/Ulid'],
@@ -3162,7 +3080,6 @@ final class BundledSchemas
             'CommitSha' => ['type' => 'string', 'description' => 'Full SHA-1 or SHA-256 commit ID, lower case.'],
             'ContentSnapshot' => [
                 'type' => 'object',
-                'required' => ['truncated', 'lineCount', 'normalizedHash'],
                 'description' => 'D113: a new anchor stores no code text, so lines, before, and after are absent. Q3 and get_request rebuild them from blobSha and the range, and give null when the rebuild fails. Anchors stored before D113 keep their text.',
                 'properties' => [
                     'lines' => [
@@ -3188,7 +3105,6 @@ final class BundledSchemas
                 'title' => 'Event',
                 'description' => 'An entry of the review event log as returned by get_updates, the updates endpoint, and command results.',
                 'type' => 'object',
-                'required' => ['seq', 'eventId', 'type', 'reviewId', 'requestId', 'requestIds', 'actor', 'occurredAt', 'body', 'diff', 'commentId', 'question', 'questions', 'batchId', 'commitSha', 'pullRequestUrl', 'statusAfter'],
                 'properties' => [
                     'seq' => ['$ref' => '#/$defs/EventSeq'],
                     'eventId' => ['$ref' => '#/$defs/Ulid'],
@@ -3335,7 +3251,6 @@ final class BundledSchemas
             ],
             'LineRange' => [
                 'type' => 'object',
-                'required' => ['startLine', 'endLine'],
                 'description' => '1-based, inclusive; endLine >= startLine.',
                 'properties' => [
                     'startLine' => ['type' => 'integer'],
@@ -3344,7 +3259,6 @@ final class BundledSchemas
             ],
             'Proposal' => [
                 'type' => 'object',
-                'required' => ['eventId', 'state'],
                 'properties' => [
                     'eventId' => ['$ref' => '#/$defs/Ulid', 'description' => 'The request.proposed event.'],
                     'state' => ['$ref' => '#/$defs/ProposalState'],
@@ -3361,7 +3275,6 @@ final class BundledSchemas
             'PullRequestUrl' => ['type' => 'string', 'description' => 'An https URL without whitespace. For a GitHub repository: https://github.com/{owner}/{name}/pull/{number} of the review\'s repository.'],
             'Question' => [
                 'type' => 'object',
-                'required' => ['question', 'detail', 'answer'],
                 'properties' => [
                     'question' => ['$ref' => '#/$defs/QuestionText'],
                     'detail' => [
@@ -3392,10 +3305,6 @@ final class BundledSchemas
             'RequestSummary' => [
                 'title' => 'RequestSummary',
                 'type' => 'object',
-                'required' => [
-                    'id', 'reviewId', 'repositoryId', 'status', 'awaiting', 'resolution', 'closed', 'anchor', 'title', 'summary', 'author', 'claimedBy', 'claimedAt', 'commentCount', 'commitCount', 'pendingCommitCount', 'outdated', 'createdAt', 'updatedAt', 'lastEventSeq',
-                    'carriedFrom', 'requireApproval', 'type', 'group', 'suggestion', 'proposal',
-                ],
                 'properties' => [
                     'id' => ['$ref' => '#/$defs/Ulid'],
                     'reviewId' => ['$ref' => '#/$defs/Ulid'],
@@ -3549,7 +3458,6 @@ final class BundledSchemas
             ],
             'SymbolRef' => [
                 'type' => 'object',
-                'required' => ['language', 'kind', 'fqn'],
                 'properties' => [
                     'language' => ['type' => 'string', 'description' => 'The `language` of V9, for example \'php\' or \'typescript\'. Open set.'],
                     'kind' => ['$ref' => '#/$defs/SymbolKind'],
@@ -3570,7 +3478,6 @@ final class BundledSchemas
     public const array LINK_PULL_REQUEST_RESULT = [
         'title' => 'LinkPullRequestResult',
         'type' => 'object',
-        'required' => ['url', 'requests', 'events'],
         'properties' => [
             'url' => ['$ref' => '#/$defs/PullRequestUrl'],
             'requests' => [
@@ -3586,7 +3493,6 @@ final class BundledSchemas
             'Actor' => [
                 'title' => 'Actor',
                 'type' => 'object',
-                'required' => ['kind', 'userId', 'agentName', 'name', 'avatarUrl'],
                 'properties' => [
                     'kind' => ['$ref' => '#/$defs/ActorKind'],
                     'userId' => [
@@ -3669,7 +3575,6 @@ final class BundledSchemas
             ],
             'AnchorSummary' => [
                 'type' => 'object',
-                'required' => ['kind', 'path', 'range', 'symbol'],
                 'properties' => [
                     'kind' => ['$ref' => '#/$defs/AnchorKind'],
                     'path' => ['$ref' => '#/$defs/RepoPath'],
@@ -3700,7 +3605,6 @@ final class BundledSchemas
             ],
             'CarriedFrom' => [
                 'type' => 'object',
-                'required' => ['reviewId', 'requestId'],
                 'properties' => [
                     'reviewId' => ['$ref' => '#/$defs/Ulid'],
                     'requestId' => ['$ref' => '#/$defs/Ulid'],
@@ -3709,7 +3613,6 @@ final class BundledSchemas
             'CommitSha' => ['type' => 'string', 'description' => 'Full SHA-1 or SHA-256 commit ID, lower case.'],
             'ContentSnapshot' => [
                 'type' => 'object',
-                'required' => ['truncated', 'lineCount', 'normalizedHash'],
                 'description' => 'D113: a new anchor stores no code text, so lines, before, and after are absent. Q3 and get_request rebuild them from blobSha and the range, and give null when the rebuild fails. Anchors stored before D113 keep their text.',
                 'properties' => [
                     'lines' => [
@@ -3735,7 +3638,6 @@ final class BundledSchemas
                 'title' => 'Event',
                 'description' => 'An entry of the review event log as returned by get_updates, the updates endpoint, and command results.',
                 'type' => 'object',
-                'required' => ['seq', 'eventId', 'type', 'reviewId', 'requestId', 'requestIds', 'actor', 'occurredAt', 'body', 'diff', 'commentId', 'question', 'questions', 'batchId', 'commitSha', 'pullRequestUrl', 'statusAfter'],
                 'properties' => [
                     'seq' => ['$ref' => '#/$defs/EventSeq'],
                     'eventId' => ['$ref' => '#/$defs/Ulid'],
@@ -3882,7 +3784,6 @@ final class BundledSchemas
             ],
             'LineRange' => [
                 'type' => 'object',
-                'required' => ['startLine', 'endLine'],
                 'description' => '1-based, inclusive; endLine >= startLine.',
                 'properties' => [
                     'startLine' => ['type' => 'integer'],
@@ -3891,7 +3792,6 @@ final class BundledSchemas
             ],
             'Proposal' => [
                 'type' => 'object',
-                'required' => ['eventId', 'state'],
                 'properties' => [
                     'eventId' => ['$ref' => '#/$defs/Ulid', 'description' => 'The request.proposed event.'],
                     'state' => ['$ref' => '#/$defs/ProposalState'],
@@ -3908,7 +3808,6 @@ final class BundledSchemas
             'PullRequestUrl' => ['type' => 'string', 'description' => 'An https URL without whitespace. For a GitHub repository: https://github.com/{owner}/{name}/pull/{number} of the review\'s repository.'],
             'Question' => [
                 'type' => 'object',
-                'required' => ['question', 'detail', 'answer'],
                 'properties' => [
                     'question' => ['$ref' => '#/$defs/QuestionText'],
                     'detail' => [
@@ -3939,10 +3838,6 @@ final class BundledSchemas
             'RequestSummary' => [
                 'title' => 'RequestSummary',
                 'type' => 'object',
-                'required' => [
-                    'id', 'reviewId', 'repositoryId', 'status', 'awaiting', 'resolution', 'closed', 'anchor', 'title', 'summary', 'author', 'claimedBy', 'claimedAt', 'commentCount', 'commitCount', 'pendingCommitCount', 'outdated', 'createdAt', 'updatedAt', 'lastEventSeq',
-                    'carriedFrom', 'requireApproval', 'type', 'group', 'suggestion', 'proposal',
-                ],
                 'properties' => [
                     'id' => ['$ref' => '#/$defs/Ulid'],
                     'reviewId' => ['$ref' => '#/$defs/Ulid'],
@@ -4096,7 +3991,6 @@ final class BundledSchemas
             ],
             'SymbolRef' => [
                 'type' => 'object',
-                'required' => ['language', 'kind', 'fqn'],
                 'properties' => [
                     'language' => ['type' => 'string', 'description' => 'The `language` of V9, for example \'php\' or \'typescript\'. Open set.'],
                     'kind' => ['$ref' => '#/$defs/SymbolKind'],
@@ -4117,7 +4011,6 @@ final class BundledSchemas
     public const array REVIEW = [
         'title' => 'Review',
         'type' => 'object',
-        'required' => ['id', 'repositoryId', 'repositoryName', 'title', 'ref', 'commitSha', 'state', 'startedBy', 'createdAt', 'closedAt', 'closedBy', 'closeNote', 'delivery', 'capabilities', 'index', 'counts', 'lastEventSeq'],
         'properties' => [
             'id' => ['$ref' => '#/$defs/Ulid'],
             'repositoryId' => ['$ref' => '#/$defs/Ulid'],
@@ -4175,7 +4068,6 @@ final class BundledSchemas
             'Actor' => [
                 'title' => 'Actor',
                 'type' => 'object',
-                'required' => ['kind', 'userId', 'agentName', 'name', 'avatarUrl'],
                 'properties' => [
                     'kind' => ['$ref' => '#/$defs/ActorKind'],
                     'userId' => [
@@ -4250,7 +4142,6 @@ final class BundledSchemas
             ],
             'Capabilities' => [
                 'type' => 'object',
-                'required' => ['pullRequests'],
                 'properties' => [
                     'pullRequests' => ['type' => 'boolean', 'description' => 'The repository host has pull requests (D83).'],
                 ],
@@ -4260,7 +4151,6 @@ final class BundledSchemas
             'DateTime' => ['type' => 'string', 'format' => 'date-time', 'description' => 'RFC 3339, UTC, \'Z\' suffix, second precision.'],
             'Delivery' => [
                 'type' => 'object',
-                'required' => ['workspace', 'pullRequest'],
                 'properties' => [
                     'workspace' => [
                         'anyOf' => [
@@ -4287,7 +4177,6 @@ final class BundledSchemas
             ],
             'IndexStatus' => [
                 'type' => 'object',
-                'required' => ['state', 'filesTotal', 'filesDone', 'symbolsTotal', 'startedAt', 'finishedAt', 'error'],
                 'properties' => [
                     'state' => ['$ref' => '#/$defs/IndexState'],
                     'filesTotal' => [
@@ -4315,12 +4204,10 @@ final class BundledSchemas
             ],
             'RequestCounts' => [
                 'type' => 'object',
-                'required' => ['total', 'byStatus', 'byAwaiting', 'outdated'],
                 'properties' => [
                     'total' => ['type' => 'integer'],
                     'byStatus' => [
                         'type' => 'object',
-                        'required' => ['open', 'in_progress', 'ready_for_review', 'verified', 'reopened', 'wont_do'],
                         'properties' => [
                             'open' => ['type' => 'integer'],
                             'in_progress' => ['type' => 'integer'],
@@ -4332,7 +4219,6 @@ final class BundledSchemas
                     ],
                     'byAwaiting' => [
                         'type' => 'object',
-                        'required' => ['agent', 'user', 'none'],
                         'properties' => [
                             'agent' => ['type' => 'integer'],
                             'user' => ['type' => 'integer'],
@@ -4366,7 +4252,6 @@ final class BundledSchemas
     /** lists.schema.json#/$defs/ProjectPage */
     public const array PROJECT_PAGE = [
         'type' => 'object',
-        'required' => ['items', 'nextCursor'],
         'properties' => [
             'items' => [
                 'type' => 'array',
@@ -4405,7 +4290,6 @@ final class BundledSchemas
                 'title' => 'Project',
                 'description' => 'A project of the issue tracker. A repository belongs to at most one project (D116).',
                 'type' => 'object',
-                'required' => ['key', 'name', 'approvalMode', 'approvalGuidelines', 'notMaterialApproval', 'unsureApproval', 'yoloMode', 'repositories'],
                 'properties' => [
                     'key' => ['$ref' => '#/$defs/ProjectKey'],
                     'name' => ['type' => 'string'],
@@ -4431,7 +4315,6 @@ final class BundledSchemas
     /** lists.schema.json#/$defs/IssuePage */
     public const array ISSUE_PAGE = [
         'type' => 'object',
-        'required' => ['items', 'nextCursor'],
         'properties' => [
             'items' => [
                 'type' => 'array',
@@ -4444,7 +4327,6 @@ final class BundledSchemas
             'Actor' => [
                 'title' => 'Actor',
                 'type' => 'object',
-                'required' => ['kind', 'userId', 'agentName', 'name', 'avatarUrl'],
                 'properties' => [
                     'kind' => ['$ref' => '#/$defs/ActorKind'],
                     'userId' => [
@@ -4539,7 +4421,6 @@ final class BundledSchemas
             ],
             'IssueClaim' => [
                 'type' => 'object',
-                'required' => ['holder', 'session', 'since', 'until'],
                 'description' => 'A lease of one agent session on the issue (D130). A write of the holder renews it, and a write of another session is refused. It ends at until, with a status change that passes the issue on, or with the release by a user.',
                 'properties' => [
                     'holder' => ['$ref' => '#/$defs/Actor', 'description' => 'The agent of the token that wrote.'],
@@ -4551,7 +4432,6 @@ final class BundledSchemas
             'IssueKey' => ['type' => 'string', 'description' => 'The name of an issue: the key of its project, a hyphen, and its number in the project, for example SM-12.'],
             'IssueParty' => [
                 'type' => 'object',
-                'required' => ['kind', 'userId', 'name'],
                 'description' => 'The requester or the assignee of an issue (D134).',
                 'properties' => [
                     'kind' => ['$ref' => '#/$defs/IssuePartyKind'],
@@ -4588,7 +4468,6 @@ final class BundledSchemas
             ],
             'IssueSummary' => [
                 'type' => 'object',
-                'required' => ['key', 'title', 'category', 'status', 'approval', 'claim', 'requester', 'assignee', 'waitingFor', 'updatedAt', 'lastActivityAt'],
                 'properties' => [
                     'key' => ['$ref' => '#/$defs/IssueKey'],
                     'title' => ['type' => 'string'],
@@ -4644,7 +4523,6 @@ final class BundledSchemas
     /** lists.schema.json#/$defs/IssueCommentPage */
     public const array ISSUE_COMMENT_PAGE = [
         'type' => 'object',
-        'required' => ['items', 'nextCursor'],
         'properties' => [
             'items' => [
                 'type' => 'array',
@@ -4657,7 +4535,6 @@ final class BundledSchemas
             'Actor' => [
                 'title' => 'Actor',
                 'type' => 'object',
-                'required' => ['kind', 'userId', 'agentName', 'name', 'avatarUrl'],
                 'properties' => [
                     'kind' => ['$ref' => '#/$defs/ActorKind'],
                     'userId' => [
@@ -4761,7 +4638,6 @@ final class BundledSchemas
             ],
             'IssueClaim' => [
                 'type' => 'object',
-                'required' => ['holder', 'session', 'since', 'until'],
                 'description' => 'A lease of one agent session on the issue (D130). A write of the holder renews it, and a write of another session is refused. It ends at until, with a status change that passes the issue on, or with the release by a user.',
                 'properties' => [
                     'holder' => ['$ref' => '#/$defs/Actor', 'description' => 'The agent of the token that wrote.'],
@@ -4772,7 +4648,6 @@ final class BundledSchemas
             ],
             'IssueComment' => [
                 'type' => 'object',
-                'required' => ['id', 'issue', 'label', 'actor', 'session', 'createdAt', 'body', 'chars', 'questions'],
                 'description' => 'A comment entry with its issue: an item of I5 and list_comments.',
                 'properties' => [
                     'id' => ['$ref' => '#/$defs/Ulid', 'description' => 'The ID of the entry in the thread of its issue.'],
@@ -4805,7 +4680,6 @@ final class BundledSchemas
             'IssueKey' => ['type' => 'string', 'description' => 'The name of an issue: the key of its project, a hyphen, and its number in the project, for example SM-12.'],
             'IssueParty' => [
                 'type' => 'object',
-                'required' => ['kind', 'userId', 'name'],
                 'description' => 'The requester or the assignee of an issue (D134).',
                 'properties' => [
                     'kind' => ['$ref' => '#/$defs/IssuePartyKind'],
@@ -4842,7 +4716,6 @@ final class BundledSchemas
             ],
             'IssueSummary' => [
                 'type' => 'object',
-                'required' => ['key', 'title', 'category', 'status', 'approval', 'claim', 'requester', 'assignee', 'waitingFor', 'updatedAt', 'lastActivityAt'],
                 'properties' => [
                     'key' => ['$ref' => '#/$defs/IssueKey'],
                     'title' => ['type' => 'string'],
@@ -4883,7 +4756,6 @@ final class BundledSchemas
             ],
             'Question' => [
                 'type' => 'object',
-                'required' => ['question', 'detail', 'answer'],
                 'properties' => [
                     'question' => ['$ref' => '#/$defs/QuestionText'],
                     'detail' => [
@@ -4919,12 +4791,10 @@ final class BundledSchemas
     /** issue.schema.json#/$defs/IssueSelection */
     public const array ISSUE_SELECTION = [
         'type' => 'object',
-        'required' => ['issue'],
         'description' => 'The result of get_issue, and of I2 with fields: the state of the issue, and the parts that fields names. A part that fields does not name is absent.',
         'properties' => [
             'issue' => [
                 'type' => 'object',
-                'required' => ['key', 'title', 'category', 'status', 'waitingFor', 'approval', 'claim', 'requester', 'assignee', 'planRevision', 'planApproved', 'allowedStatuses', 'updatedAt', 'sectionChars'],
                 'properties' => [
                     'key' => ['$ref' => '#/$defs/IssueKey'],
                     'title' => ['type' => 'string'],
@@ -4964,7 +4834,6 @@ final class BundledSchemas
                     'updatedAt' => ['$ref' => '#/$defs/DateTime'],
                     'sectionChars' => [
                         'type' => 'object',
-                        'required' => ['problem', 'acceptanceCriteria', 'plan', 'result', 'followUps', 'notes'],
                         'description' => 'The size of each section in characters. 0 for a section without text.',
                         'properties' => [
                             'problem' => ['type' => 'integer'],
@@ -4998,7 +4867,6 @@ final class BundledSchemas
                         'type' => 'array',
                         'items' => [
                             'type' => 'object',
-                            'required' => ['heading', 'level', 'chars'],
                             'properties' => [
                                 'heading' => ['type' => 'string', 'description' => 'The text of the heading. Empty for the text before the first heading.'],
                                 'level' => ['type' => 'integer', 'description' => '1 to 6. 0 for the text before the first heading.'],
@@ -5031,7 +4899,6 @@ final class BundledSchemas
             'Actor' => [
                 'title' => 'Actor',
                 'type' => 'object',
-                'required' => ['kind', 'userId', 'agentName', 'name', 'avatarUrl'],
                 'properties' => [
                     'kind' => ['$ref' => '#/$defs/ActorKind'],
                     'userId' => [
@@ -5134,7 +5001,6 @@ final class BundledSchemas
             ],
             'IssueClaim' => [
                 'type' => 'object',
-                'required' => ['holder', 'session', 'since', 'until'],
                 'description' => 'A lease of one agent session on the issue (D130). A write of the holder renews it, and a write of another session is refused. It ends at until, with a status change that passes the issue on, or with the release by a user.',
                 'properties' => [
                     'holder' => ['$ref' => '#/$defs/Actor', 'description' => 'The agent of the token that wrote.'],
@@ -5145,10 +5011,6 @@ final class BundledSchemas
             ],
             'IssueEntry' => [
                 'type' => 'object',
-                'required' => [
-                    'id', 'kind', 'label', 'actor', 'session', 'createdAt', 'body', 'chars', 'questions', 'section', 'from', 'to', 'waitingFor', 'note', 'reviewer', 'reviewNote', 'planRevision', 'field', 'oldValue', 'newValue',
-                    'replaces', 'replacedBy',
-                ],
                 'description' => 'One entry of the thread of an issue. The thread only grows: a new version replaces an entry, and the replaced entry stays.',
                 'properties' => [
                     'id' => ['$ref' => '#/$defs/Ulid'],
@@ -5281,7 +5143,6 @@ final class BundledSchemas
             'IssueKey' => ['type' => 'string', 'description' => 'The name of an issue: the key of its project, a hyphen, and its number in the project, for example SM-12.'],
             'IssueLink' => [
                 'type' => 'object',
-                'required' => ['issue', 'kind', 'note', 'createdBy', 'createdAt'],
                 'description' => 'A link of two issues, as one of them reads it. Both issues show it.',
                 'properties' => [
                     'issue' => ['$ref' => '#/$defs/IssueSummary', 'description' => 'The other issue of the link.'],
@@ -5302,7 +5163,6 @@ final class BundledSchemas
             ],
             'IssueParty' => [
                 'type' => 'object',
-                'required' => ['kind', 'userId', 'name'],
                 'description' => 'The requester or the assignee of an issue (D134).',
                 'properties' => [
                     'kind' => ['$ref' => '#/$defs/IssuePartyKind'],
@@ -5347,7 +5207,6 @@ final class BundledSchemas
             ],
             'IssueSummary' => [
                 'type' => 'object',
-                'required' => ['key', 'title', 'category', 'status', 'approval', 'claim', 'requester', 'assignee', 'waitingFor', 'updatedAt', 'lastActivityAt'],
                 'properties' => [
                     'key' => ['$ref' => '#/$defs/IssueKey'],
                     'title' => ['type' => 'string'],
@@ -5382,7 +5241,6 @@ final class BundledSchemas
             ],
             'PlanApproval' => [
                 'type' => 'object',
-                'required' => ['approvedBy', 'approvedAt', 'reviewer', 'reviewNote'],
                 'properties' => [
                     'approvedBy' => ['$ref' => '#/$defs/Actor'],
                     'approvedAt' => ['$ref' => '#/$defs/DateTime'],
@@ -5398,7 +5256,6 @@ final class BundledSchemas
             ],
             'Question' => [
                 'type' => 'object',
-                'required' => ['question', 'detail', 'answer'],
                 'properties' => [
                     'question' => ['$ref' => '#/$defs/QuestionText'],
                     'detail' => [
@@ -5434,7 +5291,6 @@ final class BundledSchemas
     /** issue.schema.json#/$defs/IssueUpdatesPage */
     public const array ISSUE_UPDATES_PAGE = [
         'type' => 'object',
-        'required' => ['cursor', 'hasMore', 'issues', 'entries'],
         'description' => 'The result of I10 and get_issue_updates (D128): what changed in a project since a cursor, without the entries of the caller.',
         'properties' => [
             'cursor' => ['type' => 'integer', 'description' => 'Pass as cursor next time. A number of the entry sequence of the project.'],
@@ -5448,7 +5304,6 @@ final class BundledSchemas
                 'type' => 'array',
                 'items' => [
                     'type' => 'object',
-                    'required' => ['issue', 'entry'],
                     'properties' => [
                         'issue' => ['$ref' => '#/$defs/IssueSummary'],
                         'entry' => ['$ref' => '#/$defs/IssueEntry'],
@@ -5461,7 +5316,6 @@ final class BundledSchemas
             'Actor' => [
                 'title' => 'Actor',
                 'type' => 'object',
-                'required' => ['kind', 'userId', 'agentName', 'name', 'avatarUrl'],
                 'properties' => [
                     'kind' => ['$ref' => '#/$defs/ActorKind'],
                     'userId' => [
@@ -5564,7 +5418,6 @@ final class BundledSchemas
             ],
             'IssueClaim' => [
                 'type' => 'object',
-                'required' => ['holder', 'session', 'since', 'until'],
                 'description' => 'A lease of one agent session on the issue (D130). A write of the holder renews it, and a write of another session is refused. It ends at until, with a status change that passes the issue on, or with the release by a user.',
                 'properties' => [
                     'holder' => ['$ref' => '#/$defs/Actor', 'description' => 'The agent of the token that wrote.'],
@@ -5575,10 +5428,6 @@ final class BundledSchemas
             ],
             'IssueEntry' => [
                 'type' => 'object',
-                'required' => [
-                    'id', 'kind', 'label', 'actor', 'session', 'createdAt', 'body', 'chars', 'questions', 'section', 'from', 'to', 'waitingFor', 'note', 'reviewer', 'reviewNote', 'planRevision', 'field', 'oldValue', 'newValue',
-                    'replaces', 'replacedBy',
-                ],
                 'description' => 'One entry of the thread of an issue. The thread only grows: a new version replaces an entry, and the replaced entry stays.',
                 'properties' => [
                     'id' => ['$ref' => '#/$defs/Ulid'],
@@ -5711,7 +5560,6 @@ final class BundledSchemas
             'IssueKey' => ['type' => 'string', 'description' => 'The name of an issue: the key of its project, a hyphen, and its number in the project, for example SM-12.'],
             'IssueParty' => [
                 'type' => 'object',
-                'required' => ['kind', 'userId', 'name'],
                 'description' => 'The requester or the assignee of an issue (D134).',
                 'properties' => [
                     'kind' => ['$ref' => '#/$defs/IssuePartyKind'],
@@ -5756,7 +5604,6 @@ final class BundledSchemas
             ],
             'IssueSummary' => [
                 'type' => 'object',
-                'required' => ['key', 'title', 'category', 'status', 'approval', 'claim', 'requester', 'assignee', 'waitingFor', 'updatedAt', 'lastActivityAt'],
                 'properties' => [
                     'key' => ['$ref' => '#/$defs/IssueKey'],
                     'title' => ['type' => 'string'],
@@ -5791,7 +5638,6 @@ final class BundledSchemas
             ],
             'Question' => [
                 'type' => 'object',
-                'required' => ['question', 'detail', 'answer'],
                 'properties' => [
                     'question' => ['$ref' => '#/$defs/QuestionText'],
                     'detail' => [
@@ -5827,7 +5673,6 @@ final class BundledSchemas
     /** issue.schema.json#/$defs/IssueWriteResult */
     public const array ISSUE_WRITE_RESULT = [
         'type' => 'object',
-        'required' => ['key', 'status', 'waitingFor', 'approval', 'claim', 'planRevision', 'planApproved', 'allowedStatuses', 'updatedAt', 'entryId'],
         'description' => 'The result of every issue write: the state of the issue, without its text.',
         'properties' => [
             'key' => ['$ref' => '#/$defs/IssueKey'],
@@ -5874,7 +5719,6 @@ final class BundledSchemas
             'Actor' => [
                 'title' => 'Actor',
                 'type' => 'object',
-                'required' => ['kind', 'userId', 'agentName', 'name', 'avatarUrl'],
                 'properties' => [
                     'kind' => ['$ref' => '#/$defs/ActorKind'],
                     'userId' => [
@@ -5959,7 +5803,6 @@ final class BundledSchemas
             ],
             'IssueClaim' => [
                 'type' => 'object',
-                'required' => ['holder', 'session', 'since', 'until'],
                 'description' => 'A lease of one agent session on the issue (D130). A write of the holder renews it, and a write of another session is refused. It ends at until, with a status change that passes the issue on, or with the release by a user.',
                 'properties' => [
                     'holder' => ['$ref' => '#/$defs/Actor', 'description' => 'The agent of the token that wrote.'],

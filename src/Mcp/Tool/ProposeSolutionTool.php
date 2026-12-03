@@ -14,6 +14,7 @@ use App\Mcp\ToolCall;
 use App\Security\CurrentActor;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
+use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
 
 /**
@@ -36,9 +37,6 @@ final readonly class ProposeSolutionTool
     ) {
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function __invoke(
         #[Schema(description: 'Request ID', pattern: Input::ULID)]
         string $id,
@@ -46,7 +44,7 @@ final readonly class ProposeSolutionTool
         string $plan,
         #[Schema(description: 'Optional unified diff of the change from `git diff`, at most 9 files', minLength: 1, maxLength: 65536, pattern: Input::NO_NUL)]
         ?string $diff = null,
-    ): array {
+    ): CallToolResult {
         return $this->toolCall->run('propose_solution', function () use ($id, $plan, $diff): RequestCommandResult {
             $requestId = RequestId::fromString($id, 'id');
             $actor = $this->currentActor->get();

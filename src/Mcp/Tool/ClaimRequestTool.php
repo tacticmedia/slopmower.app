@@ -14,6 +14,7 @@ use App\Mcp\ToolCall;
 use App\Security\CurrentActor;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
+use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
 
 /**
@@ -36,13 +37,10 @@ final readonly class ClaimRequestTool
     ) {
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function __invoke(
         #[Schema(description: 'Request ID', pattern: Input::ULID)]
         string $id,
-    ): array {
+    ): CallToolResult {
         return $this->toolCall->run('claim_request', function () use ($id): RequestCommandResult {
             $requestId = RequestId::fromString($id, 'id');
             $actor = $this->currentActor->get();

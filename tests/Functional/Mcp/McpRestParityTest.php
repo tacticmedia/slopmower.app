@@ -50,6 +50,41 @@ final class McpRestParityTest extends WebTestCase
     use ReviewApiFixtures;
     use TemporaryDirectories;
 
+    /** The schema file of the REST twin of each tool, docs/specs/mcp.md section 4. */
+    private const array TOOL_SCHEMAS = [
+        'list_repositories' => 'lists.schema.json#/$defs/RepositoryPage',
+        'list_reviews' => 'lists.schema.json#/$defs/ReviewPage',
+        'list_requests' => 'lists.schema.json#/$defs/RequestPage',
+        'get_updates' => 'updates-page.schema.json',
+        'get_request' => 'request.schema.json',
+        'claim_request' => 'request-command-result.schema.json',
+        'release_request' => 'request-command-result.schema.json',
+        'reply_to_request' => 'request-command-result.schema.json',
+        'link_commits' => 'link-commits-result.schema.json',
+        'link_pull_request' => 'link-pull-request-result.schema.json',
+        'unlink_pull_request' => 'request-command-result.schema.json',
+        'unlink_commit' => 'request-command-result.schema.json',
+        'mark_ready_for_review' => 'request-command-result.schema.json',
+        'mark_wont_do' => 'request-command-result.schema.json',
+        'propose_solution' => 'request-command-result.schema.json',
+        'start_review' => 'review.schema.json',
+        'suggest_request' => 'request-command-result.schema.json',
+        'set_request_title' => 'request-command-result.schema.json',
+        'list_projects' => 'lists.schema.json#/$defs/ProjectPage',
+        'list_issues' => 'lists.schema.json#/$defs/IssuePage',
+        'get_issue' => 'issue.schema.json#/$defs/IssueSelection',
+        'create_issue' => 'issue.schema.json#/$defs/IssueWriteResult',
+        'update_issue' => 'issue.schema.json#/$defs/IssueWriteResult',
+        'set_issue_status' => 'issue.schema.json#/$defs/IssueWriteResult',
+        'comment_on_issue' => 'issue.schema.json#/$defs/IssueWriteResult',
+        'link_issues' => 'issue.schema.json#/$defs/IssueWriteResult',
+        'approve_plan' => 'issue.schema.json#/$defs/IssueWriteResult',
+        'list_comments' => 'lists.schema.json#/$defs/IssueCommentPage',
+        'get_issue_updates' => 'issue.schema.json#/$defs/IssueUpdatesPage',
+        'yolo_set_approval' => 'issue.schema.json#/$defs/IssueWriteResult',
+        'yolo_release_claim' => 'issue.schema.json#/$defs/IssueWriteResult',
+    ];
+
     private const string PULL_REQUEST = 'https://github.com/acme/billing/pull/42';
 
     private KernelBrowser $client;
@@ -92,7 +127,7 @@ final class McpRestParityTest extends WebTestCase
 
         $mcp = self::assertToolResult($this->mcp, $this->mcp->callTool('list_repositories'), 'list_repositories');
 
-        self::assertSame($rest, $mcp);
+        self::assertSame(self::withoutNulls($rest), $mcp);
         self::assertIsArray($mcp['items']);
         self::assertCount(1, $mcp['items']);
     }
@@ -107,7 +142,7 @@ final class McpRestParityTest extends WebTestCase
 
         $mcp = self::assertToolResult($this->mcp, $this->mcp->callTool('list_reviews', ['repository' => 'billing']), 'list_reviews');
 
-        self::assertSame($rest, $mcp);
+        self::assertSame(self::withoutNulls($rest), $mcp);
         self::assertIsArray($mcp['items']);
         self::assertSame([$this->reviewId], array_column($mcp['items'], 'id'));
     }
@@ -123,7 +158,7 @@ final class McpRestParityTest extends WebTestCase
 
             $mcp = self::assertToolResult($this->mcp, $this->mcp->callTool('get_updates', ['review' => $this->reviewId, ...$cursor]), 'get_updates');
 
-            self::assertSame($rest, $mcp, "updates{$query}");
+            self::assertSame(self::withoutNulls($rest), $mcp, "updates{$query}");
             self::assertIsArray($mcp['requests']);
             self::assertCount(2, $mcp['requests'], "updates{$query}");
         }
@@ -137,7 +172,7 @@ final class McpRestParityTest extends WebTestCase
 
             $mcp = self::assertToolResult($this->mcp, $this->mcp->callTool('get_request', ['id' => $requestId]), 'get_request');
 
-            self::assertSame($rest, $mcp, $requestId);
+            self::assertSame(self::withoutNulls($rest), $mcp, $requestId);
         }
 
         self::assertNull($mcp['anchor']);
@@ -150,7 +185,7 @@ final class McpRestParityTest extends WebTestCase
 
         $mcp = self::assertToolResult($this->mcp, $this->mcp->callTool('list_requests', ['review' => $this->reviewId]), 'list_requests');
 
-        self::assertSame($rest, $mcp);
+        self::assertSame(self::withoutNulls($rest), $mcp);
         self::assertSame(2, $mcp['total']);
     }
 
@@ -162,7 +197,7 @@ final class McpRestParityTest extends WebTestCase
 
         $mcp = self::assertToolResult($this->mcp, $this->mcp->callTool('list_requests', ['review' => $this->reviewId, 'suggestion' => 'pending']), 'list_requests');
 
-        self::assertSame($rest, $mcp);
+        self::assertSame(self::withoutNulls($rest), $mcp);
         self::assertSame(1, $mcp['total']);
     }
 
@@ -175,7 +210,7 @@ final class McpRestParityTest extends WebTestCase
 
         $mcp = self::assertToolResult($this->mcp, $this->mcp->callTool('list_requests', ['review' => $this->reviewId, 'group' => 'Money']), 'list_requests');
 
-        self::assertSame($rest, $mcp);
+        self::assertSame(self::withoutNulls($rest), $mcp);
         self::assertIsArray($mcp['items']);
         self::assertSame($grouped, array_column($mcp['items'], 'id'));
         self::assertSame(2, $mcp['total']);
@@ -294,7 +329,7 @@ final class McpRestParityTest extends WebTestCase
 
             $mcp = self::assertToolResult($this->mcp, $this->mcp->callTool($tool, $arguments), $tool);
 
-            self::assertSame($rest, $mcp, $tool);
+            self::assertSame(self::withoutNulls($rest), $mcp, $tool);
         }
 
         $this->assertIssueWriteParity('update_issue', ['issue' => 'SM-1'], 'PATCH', '/api/v1/issues/SM-2', ['session' => 'parity', 'title' => 'Round invoice totals per invoice', 'result' => '`TaxRounding::perInvoice()` is in.'], 200);
@@ -307,13 +342,13 @@ final class McpRestParityTest extends WebTestCase
         $restComments = self::assertApiResponse(self::bearerRequest($this->client, $this->secret, 'GET', '/api/v1/projects/SM/comments?label=finding'), 200, self::TOOL_SCHEMAS['list_comments']);
         $mcpComments = self::assertToolResult($this->mcp, $this->mcp->callTool('list_comments', ['project' => 'SM', 'label' => ['finding']]), 'list_comments');
 
-        self::assertSame($restComments, $mcpComments);
+        self::assertSame(self::withoutNulls($restComments), $mcpComments);
         self::assertSame([['SM-2', 'finding'], ['SM-1', 'finding']], array_map(static fn (array $item): array => [$item['issue']['key'], $item['label']], $mcpComments['items']), 'The label of I3 and of the tool.');
 
         $restIssueComments = self::assertApiResponse(self::bearerRequest($this->client, $this->secret, 'GET', '/api/v1/projects/SM/comments?issue=SM-2'), 200, self::TOOL_SCHEMAS['list_comments']);
         $mcpIssueComments = self::assertToolResult($this->mcp, $this->mcp->callTool('list_comments', ['project' => 'SM', 'issue' => 'SM-2']), 'list_comments');
 
-        self::assertSame($restIssueComments, $mcpIssueComments);
+        self::assertSame(self::withoutNulls($restIssueComments), $mcpIssueComments);
         self::assertSame(['SM-2'], array_values(array_unique(array_map(static fn (array $item): string => $item['issue']['key'], $mcpIssueComments['items']))));
 
         $this->client->loginUser($this->user, 'web');
@@ -323,7 +358,7 @@ final class McpRestParityTest extends WebTestCase
             $restUpdates = self::assertApiResponse(self::bearerRequest($this->client, $this->secret, 'GET', "/api/v1/projects/SM/updates{$query}"), 200, self::TOOL_SCHEMAS['get_issue_updates']);
             $mcpUpdates = self::assertToolResult($this->mcp, $this->mcp->callTool('get_issue_updates', ['project' => 'SM', ...$arguments]), 'get_issue_updates');
 
-            self::assertSame($restUpdates, $mcpUpdates, $query);
+            self::assertSame(self::withoutNulls($restUpdates), $mcpUpdates, $query);
         }
 
         self::assertSame([['user', \strlen('Keep `round()` as deprecated.')]], array_map(static fn (array $item): array => [$item['entry']['actor']['kind'], $item['entry']['chars']], $mcpUpdates['entries']), 'Only the comment of the user, without its text.');
@@ -361,12 +396,12 @@ final class McpRestParityTest extends WebTestCase
     /**
      * @param array<string, mixed> $body
      *
-     * @return array<string, mixed> The body with $id as $asId, and the event numbers, the event IDs, and the ID of a new issue comment masked
+     * @return array<string, mixed> The body without its null members, with $id as $asId, and the event numbers, the event IDs, and the ID of a new issue comment masked
      */
     private static function canonical(array $body, string $id, string $asId): array
     {
         /** @var array<string, mixed> $canonical */
-        $canonical = json_decode(str_replace($id, $asId, json_encode($body, \JSON_THROW_ON_ERROR)), true, flags: \JSON_THROW_ON_ERROR);
+        $canonical = json_decode(str_replace($id, $asId, json_encode(self::withoutNulls($body), \JSON_THROW_ON_ERROR)), true, flags: \JSON_THROW_ON_ERROR);
         array_walk_recursive($canonical, static function (mixed &$value, int|string $key): void {
             $value = \in_array($key, ['seq', 'eventId', 'commentId', 'lastEventSeq', 'entryId'], true) ? "<{$key}>" : $value;
         });

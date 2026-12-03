@@ -209,7 +209,7 @@ final class IssueRankingToolsTest extends WebTestCase
     {
         $issue = self::assertApiResponse(self::apiRequest($this->client, 'GET', '/api/v1/issues/SM-1'), 200, 'issue.schema.json#/$defs/IssueDetail')['issue'];
         $summary = $this->call('list_issues', ['project' => 'SM', 'status' => $issue['status']])['items'];
-        self::assertSame([$issue['lastActivityAt']], array_column(array_filter($summary, static fn (array $item): bool => 'SM-1' === $item['key']), 'lastActivityAt'), 'The summary has the time of the issue.');
+        self::assertSame([$issue['lastActivityAt']], array_values(array_map(static fn (array $item): ?string => $item['lastActivityAt'] ?? null, array_filter($summary, static fn (array $item): bool => 'SM-1' === $item['key']))), 'The summary has the time of the issue.');
 
         return $issue['lastActivityAt'];
     }

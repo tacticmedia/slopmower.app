@@ -17,6 +17,7 @@ use App\Mcp\ToolCall;
 use App\Security\CurrentActor;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
+use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
 
 /**
@@ -41,8 +42,6 @@ final readonly class CommentOnIssueTool
 
     /**
      * @param list<array{question: string, detail?: ?string}> $questions
-     *
-     * @return array<string, mixed>
      */
     public function __invoke(
         #[Schema(description: 'Issue key, for example SM-12', pattern: Input::ISSUE_KEY)]
@@ -59,7 +58,7 @@ final readonly class CommentOnIssueTool
         array $questions = [],
         #[Schema(description: 'requester or assignee: hand the issue to this party with the comment, in the status that it has. Null: no hand-over')]
         ?WaitingFor $waitingFor = null,
-    ): array {
+    ): CallToolResult {
         $asked = array_map(static fn (array $item): CommentQuestion => new CommentQuestion($item['question'], $item['detail'] ?? null), $questions);
 
         return $this->toolCall->run('comment_on_issue', function () use ($issue, $session, $body, $label, $replaces, $asked, $waitingFor): IssueWriteResult {

@@ -15,7 +15,7 @@ can be open at the same time, and they stay separate.
 You talk to the user in the request's thread, or you do the work. The user then
 verifies or reopens the request. When the user asks you to review the code, you
 suggest changes instead, as section 6 describes. All calls go to the
-`slopmower` MCP server.
+`slopmower` MCP server. A result leaves out each member that has no value.
 
 To track work as issues of the Slopmower issue tracker, use the skill
 `slopmower-issues`.

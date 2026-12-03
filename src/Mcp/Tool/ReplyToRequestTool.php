@@ -15,6 +15,7 @@ use App\Mcp\ToolCall;
 use App\Security\CurrentActor;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
+use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
 
 /**
@@ -39,8 +40,6 @@ final readonly class ReplyToRequestTool
 
     /**
      * @param list<array{question: string, detail?: ?string}> $questions
-     *
-     * @return array<string, mixed>
      */
     public function __invoke(
         #[Schema(description: 'Request ID', pattern: Input::ULID)]
@@ -51,7 +50,7 @@ final readonly class ReplyToRequestTool
         bool $question = false,
         #[Schema(description: 'Questions for the user, each answered with Yes, No, or text. A comment with questions is a question.', items: Input::QUESTION, maxItems: 10)]
         array $questions = [],
-    ): array {
+    ): CallToolResult {
         $asked = array_map(static fn (array $item): CommentQuestion => new CommentQuestion($item['question'], $item['detail'] ?? null), $questions);
 
         return $this->toolCall->run('reply_to_request', function () use ($id, $body, $question, $asked): RequestCommandResult {

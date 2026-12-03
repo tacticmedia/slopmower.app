@@ -13,6 +13,7 @@ use App\Mcp\ToolCall;
 use App\Security\CurrentActor;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
+use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
 
 /**
@@ -35,13 +36,10 @@ final readonly class YoloReleaseClaimTool
     ) {
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function __invoke(
         #[Schema(description: 'Issue key, for example SM-12', pattern: Input::ISSUE_KEY)]
         string $issue,
-    ): array {
+    ): CallToolResult {
         return $this->toolCall->run('yolo_release_claim', function () use ($issue): IssueWriteResult {
             $actor = $this->currentActor->get();
 

@@ -14,6 +14,7 @@ use App\Mcp\ToolCall;
 use App\Security\CurrentActor;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
+use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
 
 /**
@@ -37,8 +38,6 @@ final readonly class LinkCommitsTool
 
     /**
      * @param list<string> $requestIds
-     *
-     * @return array<string, mixed>
      */
     public function __invoke(
         #[Schema(description: 'Full commit SHA', pattern: Input::COMMIT_SHA)]
@@ -47,7 +46,7 @@ final readonly class LinkCommitsTool
         array $requestIds,
         #[Schema(description: 'Optional note shown with the link', maxLength: 65536, pattern: Input::NO_NUL)]
         ?string $note = null,
-    ): array {
+    ): CallToolResult {
         return $this->toolCall->run('link_commits', fn (): LinkCommitsResult => $this->commands->linkCommits(
             new LinkCommits(
                 CommitSha::fromString($commitSha),

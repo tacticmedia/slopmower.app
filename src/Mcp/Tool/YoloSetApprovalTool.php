@@ -14,6 +14,7 @@ use App\Mcp\ToolCall;
 use App\Security\CurrentActor;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
+use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
 
 /**
@@ -36,9 +37,6 @@ final readonly class YoloSetApprovalTool
     ) {
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function __invoke(
         #[Schema(description: 'Issue key, for example SM-12', pattern: Input::ISSUE_KEY)]
         string $issue,
@@ -46,7 +44,7 @@ final readonly class YoloSetApprovalTool
         string $session,
         #[Schema(description: 'Who approves the plan and ends this issue: user, agent_review, or self', enum: ['user', 'agent_review', 'self'])]
         ApprovalMode $approval,
-    ): array {
+    ): CallToolResult {
         return $this->toolCall->run('yolo_set_approval', function () use ($issue, $session, $approval): IssueWriteResult {
             $actor = $this->currentActor->get();
 

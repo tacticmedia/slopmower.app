@@ -117,7 +117,7 @@ final class IssueApiTest extends WebTestCase
         $thread = $this->agent('get_issue', ['issue' => 'SM-1'] + self::WHOLE_ISSUE)['thread'];
         $comments = self::assertApiResponse(self::apiRequest($this->client, 'GET', '/api/v1/projects/SM/comments'), 200, 'lists.schema.json#/$defs/IssueCommentPage')['items'];
         $pairs = [['question' => 'Remove `round()` in 3.0?', 'detail' => 'BILL-9 still calls it.', 'answer' => 'Yes'], ['question' => 'Which type holds the amounts?', 'detail' => null, 'answer' => 'Money']];
-        self::assertSame([['answer', 'user', '', $asked, $pairs]], array_map(static fn (array $entry): array => [$entry['label'], $entry['actor']['kind'], $entry['body'], $entry['replaces'], $entry['questions']], $thread));
+        self::assertSame([['answer', 'user', '', $asked, self::withoutNulls($pairs)]], array_map(static fn (array $entry): array => [$entry['label'], $entry['actor']['kind'], $entry['body'], $entry['replaces'], $entry['questions']], $thread));
         self::assertSame([[$thread[0]['id'], 'answer', $pairs]], array_map(static fn (array $comment): array => [$comment['id'], $comment['label'], $comment['questions']], $comments));
         $again = self::assertApiError(self::apiRequest($this->client, 'POST', '/api/v1/issues/SM-1/comments', ['body' => '', 'replaces' => $thread[0]['id'], 'questions' => $answers]), 422, 'invalid_input');
         self::assertSame(['replaces'], array_column($again['details']['violations'] ?? [], 'field'));
@@ -157,7 +157,7 @@ final class IssueApiTest extends WebTestCase
 
         self::assertApiResponse(self::apiRequest($this->client, 'POST', '/api/v1/issues/SM-1/comments', ['body' => ' ', 'label' => 'decision', 'replaces' => $asked, 'dismiss' => true]), 201, self::ISSUE);
 
-        $questions = [['question' => 'Remove `round()` in 3.0?', 'detail' => 'BILL-9 still calls it.', 'answer' => null], ['question' => 'Which type holds the amounts?', 'detail' => null, 'answer' => null]];
+        $questions = [['question' => 'Remove `round()` in 3.0?', 'detail' => 'BILL-9 still calls it.'], ['question' => 'Which type holds the amounts?']];
         self::assertSame(
             [['dismissal', 'user', 'Dismissed.', $asked, $questions]],
             array_map(static fn (array $entry): array => [$entry['label'], $entry['actor']['kind'], $entry['body'], $entry['replaces'], $entry['questions']], $this->agent('get_issue', ['issue' => 'SM-1'] + self::WHOLE_ISSUE)['thread']),

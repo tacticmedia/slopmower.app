@@ -14,6 +14,7 @@ use App\Mcp\ToolCall;
 use App\Security\CurrentActor;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
+use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
 
 /**
@@ -36,9 +37,6 @@ final readonly class LinkIssuesTool
     ) {
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function __invoke(
         #[Schema(description: 'Issue key, for example SM-12', pattern: Input::ISSUE_KEY)]
         string $issue,
@@ -48,7 +46,7 @@ final readonly class LinkIssuesTool
         string $note,
         #[Schema(description: 'relates: no dependency. blocked_by: issue waits for target.')]
         IssueLinkKind $kind = IssueLinkKind::Relates,
-    ): array {
+    ): CallToolResult {
         return $this->toolCall->run('link_issues', function () use ($issue, $target, $note, $kind): IssueWriteResult {
             $actor = $this->currentActor->get();
 

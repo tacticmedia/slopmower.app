@@ -232,7 +232,7 @@ final class ProjectApiTest extends WebTestCase
         $this->change('BILL', ['repositoryIds' => [$alpha->getId()->toString()]]);
         $after = self::assertToolResult($scoped, $scoped->callTool('list_projects'), 'list_projects');
 
-        self::assertSame([[], [self::BILLING_PROJECT + ['repositories' => ['alpha']]]], [$before['items'], $after['items']]);
+        self::assertSame([[], [self::withoutNulls(self::BILLING_PROJECT + ['repositories' => ['alpha']])]], [$before['items'], $after['items']]);
     }
 
     #[TestDox('P2 and P3 refuse a token with 403, so no agent sets the approval mode or YOLO mode')]

@@ -13,6 +13,7 @@ use App\Mcp\ToolCall;
 use App\Security\CurrentActor;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
+use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
 
 /**
@@ -34,9 +35,6 @@ final readonly class GetRequestTool
     ) {
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function __invoke(
         #[Schema(description: 'Request ID', pattern: Input::ULID)]
         string $id,
@@ -44,7 +42,7 @@ final readonly class GetRequestTool
         ?string $at = null,
         #[Schema(description: 'Lines of context around the located code to include as excerpt', minimum: 0, maximum: 50)]
         ?int $context = null,
-    ): array {
+    ): CallToolResult {
         return $this->toolCall->run('get_request', fn (): RequestView => $this->requests->get(
             RequestId::fromString($id, 'id'),
             $this->currentActor->get(),

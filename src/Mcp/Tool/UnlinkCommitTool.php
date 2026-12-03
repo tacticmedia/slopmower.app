@@ -15,6 +15,7 @@ use App\Mcp\ToolCall;
 use App\Security\CurrentActor;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
+use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
 
 /**
@@ -37,15 +38,12 @@ final readonly class UnlinkCommitTool
     ) {
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function __invoke(
         #[Schema(description: 'Full commit SHA', pattern: Input::COMMIT_SHA)]
         string $commitSha,
         #[Schema(description: 'Request ID', pattern: Input::ULID)]
         string $requestId,
-    ): array {
+    ): CallToolResult {
         return $this->toolCall->run('unlink_commit', function () use ($commitSha, $requestId): RequestCommandResult {
             $id = RequestId::fromString($requestId, 'requestId');
             $actor = $this->currentActor->get();

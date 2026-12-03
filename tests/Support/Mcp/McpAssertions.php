@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Support\Mcp;
 
 use App\Mcp\Tool\Input;
+use App\Mcp\ToolCall;
 use App\Tests\Support\Contract\SchemaValidator;
 
 /**
@@ -13,46 +14,12 @@ use App\Tests\Support\Contract\SchemaValidator;
  */
 trait McpAssertions
 {
-    /** The schema file behind the outputSchema of each tool, docs/specs/mcp.md section 4. */
-    private const array TOOL_SCHEMAS = [
-        'list_repositories' => 'lists.schema.json#/$defs/RepositoryPage',
-        'list_reviews' => 'lists.schema.json#/$defs/ReviewPage',
-        'list_requests' => 'lists.schema.json#/$defs/RequestPage',
-        'get_updates' => 'updates-page.schema.json',
-        'get_request' => 'request.schema.json',
-        'claim_request' => 'request-command-result.schema.json',
-        'release_request' => 'request-command-result.schema.json',
-        'reply_to_request' => 'request-command-result.schema.json',
-        'link_commits' => 'link-commits-result.schema.json',
-        'link_pull_request' => 'link-pull-request-result.schema.json',
-        'unlink_pull_request' => 'request-command-result.schema.json',
-        'unlink_commit' => 'request-command-result.schema.json',
-        'mark_ready_for_review' => 'request-command-result.schema.json',
-        'mark_wont_do' => 'request-command-result.schema.json',
-        'propose_solution' => 'request-command-result.schema.json',
-        'start_review' => 'review.schema.json',
-        'suggest_request' => 'request-command-result.schema.json',
-        'set_request_title' => 'request-command-result.schema.json',
-        'list_projects' => 'lists.schema.json#/$defs/ProjectPage',
-        'list_issues' => 'lists.schema.json#/$defs/IssuePage',
-        'get_issue' => 'issue.schema.json#/$defs/IssueSelection',
-        'create_issue' => 'issue.schema.json#/$defs/IssueWriteResult',
-        'update_issue' => 'issue.schema.json#/$defs/IssueWriteResult',
-        'set_issue_status' => 'issue.schema.json#/$defs/IssueWriteResult',
-        'comment_on_issue' => 'issue.schema.json#/$defs/IssueWriteResult',
-        'link_issues' => 'issue.schema.json#/$defs/IssueWriteResult',
-        'approve_plan' => 'issue.schema.json#/$defs/IssueWriteResult',
-        'list_comments' => 'lists.schema.json#/$defs/IssueCommentPage',
-        'get_issue_updates' => 'issue.schema.json#/$defs/IssueUpdatesPage',
-        'yolo_set_approval' => 'issue.schema.json#/$defs/IssueWriteResult',
-        'yolo_release_claim' => 'issue.schema.json#/$defs/IssueWriteResult',
-    ];
-
     /** The arguments of get_issue that return every part of the issue. */
     private const array WHOLE_ISSUE = ['fields' => Input::ISSUE_PARTS];
 
     /**
-     * Reads the outputSchema through tools/list, so call it right after the tools/call.
+     * Reads the outputSchema through tools/list, so call it right after the tools/call. The REST twin checks the result
+     * against its schema file, which requires the null members that the tool leaves out (D159).
      *
      * @param array<string, mixed> $result The last tools/call result of $mcp
      *
@@ -64,11 +31,27 @@ trait McpAssertions
         self::assertIsArray($result['structuredContent'] ?? null);
         $structuredContent = $mcp->lastResultMemberJson('structuredContent');
         $outputSchema = json_encode($mcp->tool($tool)->outputSchema, \JSON_THROW_ON_ERROR);
+        $text = $result['content'][0]['text'] ?? null;
+        self::assertIsString($text);
 
         self::assertSame([], SchemaValidator::errorsAgainst($structuredContent, $outputSchema), "structuredContent does not match the outputSchema of {$tool}: {$structuredContent}");
-        self::assertSame([], SchemaValidator::errors($structuredContent, self::TOOL_SCHEMAS[$tool]), 'structuredContent does not match '.self::TOOL_SCHEMAS[$tool].": {$structuredContent}");
+        self::assertSame($result['structuredContent'], self::withoutNulls($result['structuredContent']), "structuredContent of {$tool} has a null member.");
+        self::assertSame([['type' => 'text', 'text' => $text]], $result['content']);
+        self::assertStringNotContainsString("\n", $text, 'The text copy is compact JSON.');
+        self::assertSame($structuredContent, json_encode(json_decode($text, flags: \JSON_THROW_ON_ERROR), \JSON_THROW_ON_ERROR), 'The text copy is the JSON of structuredContent.');
 
         return $result['structuredContent'];
+    }
+
+    /**
+     * @param array<mixed> $body A REST body, or a part of one
+     *
+     * @return array<mixed> The body as a tool returns it (D159)
+     */
+    private static function withoutNulls(array $body): array
+    {
+        /* @var array<mixed> */
+        return json_decode(json_encode(ToolCall::withoutNulls($body), \JSON_THROW_ON_ERROR), true, flags: \JSON_THROW_ON_ERROR);
     }
 
     /**

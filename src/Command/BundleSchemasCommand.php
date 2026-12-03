@@ -22,7 +22,7 @@ final class BundleSchemasCommand
     private const string OUTPUT_FILE = 'src/Mcp/BundledSchemas.php';
 
     /** Constant name => schema file with an optional JSON pointer. */
-    private const array ROOTS = [
+    public const array ROOTS = [
         'REPOSITORY_PAGE' => 'lists.schema.json#/$defs/RepositoryPage',
         'REVIEW_PAGE' => 'lists.schema.json#/$defs/ReviewPage',
         'REQUEST_PAGE' => 'lists.schema.json#/$defs/RequestPage',
@@ -83,7 +83,7 @@ final class BundleSchemasCommand
         $constants = [];
 
         foreach (self::ROOTS as $constant => $root) {
-            $exported = str_replace("\n", "\n    ", VarExporter::export(self::openSets($this->bundle($root))));
+            $exported = str_replace("\n", "\n    ", VarExporter::export(self::loosen($this->bundle($root))));
             $constants[] = "    /** {$root} */\n    public const array {$constant} = {$exported};";
         }
 
@@ -108,11 +108,12 @@ final class BundleSchemasCommand
 
     /**
      * Each `enum` becomes `anyOf` of the `enum` and any string, and each value limit goes, so a client that validates
-     * against an older tools/list accepts a new value (D135) and a value within a raised limit (D146). A node under `if`
-     * or `not` stays, because a change there tightens the check, as does the `enum` of an open set. A limit keyword with
-     * an array value is a property.
+     * against an older tools/list accepts a new value (D135) and a value within a raised limit (D146). Each `required`
+     * goes, because a tool result leaves out its null members (D159). A node under `if` or `not` stays, because a
+     * change there tightens the check, as does the `enum` of an open set. A limit keyword with an array value is a
+     * property, and so is a `required` that is no list.
      */
-    private static function openSets(mixed $node, bool $openSetMember = false): mixed
+    private static function loosen(mixed $node, bool $openSetMember = false): mixed
     {
         if (!\is_array($node)) {
             return $node;
@@ -129,14 +130,14 @@ final class BundleSchemasCommand
                 continue;
             }
 
-            if (\in_array($key, self::VALUE_LIMITS, true) && \is_scalar($value)) {
+            if ((\in_array($key, self::VALUE_LIMITS, true) && \is_scalar($value)) || ('required' === $key && \is_array($value) && array_is_list($value))) {
                 unset($node[$key]);
                 continue;
             }
 
             $node[$key] = 'anyOf' === $key && $isOpenSet && \is_array($value)
-                ? array_map(static fn (mixed $member): mixed => self::openSets($member, true), $value)
-                : self::openSets($value);
+                ? array_map(static fn (mixed $member): mixed => self::loosen($member, true), $value)
+                : self::loosen($value);
         }
 
         $enum = $node['enum'] ?? null;

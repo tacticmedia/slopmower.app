@@ -15,6 +15,7 @@ use App\Mcp\ToolCall;
 use App\Security\CurrentActor;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
+use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
 
 /**
@@ -37,9 +38,6 @@ final readonly class SetIssueStatusTool
     ) {
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function __invoke(
         #[Schema(description: 'Issue key, for example SM-12', pattern: Input::ISSUE_KEY)]
         string $issue,
@@ -53,7 +51,7 @@ final readonly class SetIssueStatusTool
         ?string $note = null,
         #[Schema(description: 'Name of the agent or subagent that reviewed the result. Required in approvalMode agent_review for approved, wont_do, and done from another status than approved', minLength: 1, maxLength: 64, pattern: Input::NO_NUL)]
         ?string $reviewer = null,
-    ): array {
+    ): CallToolResult {
         return $this->toolCall->run('set_issue_status', function () use ($issue, $session, $status, $waitingFor, $note, $reviewer): IssueWriteResult {
             $actor = $this->currentActor->get();
 

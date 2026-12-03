@@ -14,6 +14,7 @@ use App\Mcp\ToolCall;
 use App\Security\CurrentActor;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
+use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
 
 /**
@@ -36,15 +37,12 @@ final readonly class SetRequestTitleTool
     ) {
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function __invoke(
         #[Schema(description: 'Request ID', pattern: Input::ULID)]
         string $id,
         #[Schema(description: 'One line of at most 80 characters that summarizes the body', minLength: 1, maxLength: 200, pattern: Input::NO_NUL)]
         string $title,
-    ): array {
+    ): CallToolResult {
         return $this->toolCall->run('set_request_title', function () use ($id, $title): RequestCommandResult {
             $requestId = RequestId::fromString($id, 'id');
             $actor = $this->currentActor->get();

@@ -13,6 +13,7 @@ use App\Mcp\BundledSchemas;
 use App\Mcp\ToolCall;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
+use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
 
 /**
@@ -34,9 +35,6 @@ final readonly class ListReviewsTool
     ) {
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function __invoke(
         #[Schema(description: 'Repository ID, GitHub owner/name, or local directory name', minLength: 1, maxLength: 255, pattern: Input::NO_NUL)]
         string $repository,
@@ -46,7 +44,7 @@ final readonly class ListReviewsTool
         ?string $cursor = null,
         #[Schema(description: 'Page size', minimum: 1, maximum: 100)]
         int $limit = 50,
-    ): array {
+    ): CallToolResult {
         return $this->toolCall->run('list_reviews', function () use ($repository, $includeClosed, $cursor, $limit): ReviewPage {
             $match = $this->repositories->list($repository, null, 1, null)->items[0] ?? throw new NotFound();
 

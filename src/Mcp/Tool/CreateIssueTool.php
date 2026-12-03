@@ -18,6 +18,7 @@ use App\Mcp\ToolCall;
 use App\Security\CurrentActor;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
+use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ToolAnnotations;
 
 /**
@@ -40,9 +41,6 @@ final readonly class CreateIssueTool
     ) {
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     public function __invoke(
         #[Schema(description: 'Project key from list_projects, for example SM', pattern: Input::PROJECT_KEY)]
         string $project,
@@ -70,7 +68,7 @@ final readonly class CreateIssueTool
         ?IssuePriority $priority = null,
         #[Schema(description: Input::SESSION, minLength: 1, maxLength: 64, pattern: Input::NO_NUL)]
         ?string $session = null,
-    ): array {
+    ): CallToolResult {
         return $this->toolCall->run('create_issue', function () use ($project, $title, $category, $problem, $acceptanceCriteria, $status, $approval, $requester, $assignee, $priority, $session, $material, $materialReason): IssueWriteResult {
             $actor = $this->currentActor->get();
 
