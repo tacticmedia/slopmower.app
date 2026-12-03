@@ -5,6 +5,8 @@
       "name": "Billing",
       "approvalMode": "agent_review",
       "approvalGuidelines": null,
+      "notMaterialApproval": "agent_review",
+      "unsureApproval": "agent_review",
       "yoloMode": false,
       "repositories": [
         "acme/billing",

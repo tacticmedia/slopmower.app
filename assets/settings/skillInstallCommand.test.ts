@@ -15,8 +15,8 @@ function specifiedCommand(skillPath: string, skillUrl: string): string {
 
 describe('SkillInstallTest', () => {
     it.each([
-        ['slopmower', '/docs/skill/SKILL.md', meFixture.links.skillUrl],
-        ['slopmower-issues', '/docs/skill-issues/SKILL.md', meFixture.links.issuesSkillUrl],
+        ['slopmower', '/docs/skill/install/SKILL.md', meFixture.links.skillUrl],
+        ['slopmower-issues', '/docs/skill-issues/install/SKILL.md', meFixture.links.issuesSkillUrl],
     ])('Builds the curl install command of %s from its URL', (skillName, skillPath, skillUrl) => {
         const command = skillInstallCommand(skillName, skillUrl);
 

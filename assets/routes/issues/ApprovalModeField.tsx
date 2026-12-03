@@ -12,8 +12,8 @@ export const APPROVAL_MODE_NAMES: Record<ApprovalMode, string> = {
 export const APPROVAL_MODE_SUMMARIES: Record<ApprovalMode, string> = {
     user: 'You approve the plan and accept the work. An agent cannot end the issue without you.',
     agent_review: 'A second agent reviews the plan and the work. Then the agent approves the plan and ends the issue, with the review on record.',
-    self: 'The agent starts without a plan approval. It checks its own work and ends the issue.',
-    by_issue: 'Each issue has one of these three. An agent chooses it by your guidelines when it creates the issue, and you change it on the issue.',
+    self: 'The agent approves its own plan, and the approval is on record. It checks its own work and ends the issue.',
+    by_issue: 'Each issue has one of these three. An agent says whether a new issue is material by your guidelines, and the project sets the approval. You change it on the issue.',
 };
 
 /** The form field `approvalMode` of a project. */

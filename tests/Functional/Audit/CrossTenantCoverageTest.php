@@ -49,6 +49,7 @@ final class CrossTenantCoverageTest extends WebTestCase
         'docs_schema' => 'docs',
         'docs_search' => 'docs',
         'docs_skill' => 'docs',
+        'docs_skill_install' => 'docs',
         'shell_home' => 'shell',
         'shell_issue' => 'shell',
         'shell_issue_new' => 'shell',
@@ -308,6 +309,7 @@ final class CrossTenantCoverageTest extends WebTestCase
             'docs_schema' => array_map(static fn (string $name): array => ['name' => $name], $schemaNames),
             'docs_search' => [[], ['q' => 'token']],
             'docs_skill' => [['skill' => 'skill'], ['skill' => 'skill', 'download' => '1'], ['skill' => 'skill-issues'], ['skill' => 'skill-issues', 'download' => '1']],
+            'docs_skill_install' => [['skill' => 'skill'], ['skill' => 'skill-issues']],
         ];
         $docsRoutes = [];
 

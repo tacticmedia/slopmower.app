@@ -1,7 +1,7 @@
 import { type ActionFunctionArgs, type LoaderFunctionArgs, type Params, redirect } from 'react-router';
 import { actionError, type ActionResult, type InputFailure, inputFailure, refusalReasons, writeResult } from '../../api/actionResult';
 import { ApiError, apiGet, apiGetAllPages, apiWrite } from '../../api/client';
-import { type ApprovalMode, COMMENT_LABELS, type CommentLabel, ISSUE_CATEGORIES, ISSUE_PARTY_KINDS, ISSUE_STATUSES, type IssueCategory, type IssuePartyKind, type IssueStatus } from '../../api/types/common';
+import { type ApprovalMode, COMMENT_LABELS, type CommentLabel, ISSUE_CATEGORIES, ISSUE_PARTY_KINDS, ISSUE_STATUSES, type IssueApproval, type IssueCategory, type IssuePartyKind, type IssueStatus } from '../../api/types/common';
 import type { ApprovePlanInput, CreateIssueInput, CreateProjectInput, IssueCommentInput, IssueStatusInput, RankIssueInput, UpdateIssueInput, UpdateProjectInput } from '../../api/types/inputs';
 import type { IssueComment, IssueCommits, IssueDetail, IssueGraph, IssueSummary, IssueWriteResult } from '../../api/types/issue';
 import type { NextCursor, ProjectPage } from '../../api/types/lists';
@@ -119,14 +119,18 @@ export async function projectSettingsLoader({ request, params }: LoaderFunctionA
     return { project: projectOf(projects, params), projects, repositories };
 }
 
-/** P3 with the whole form: the name, the mode, the guidelines while they show, YOLO mode, and the checked repositories. */
+/** P3 with the whole form: the name, the mode, the guidelines and the two approvals by material while they show, YOLO mode, and the checked repositories. */
 export async function projectSettingsAction({ request, params }: ActionFunctionArgs): Promise<ActionResult> {
     const form = await request.formData();
     const guidelines = form.get('approvalGuidelines');
+    const notMaterialApproval = form.get('notMaterialApproval');
+    const unsureApproval = form.get('unsureApproval');
     const input: UpdateProjectInput = {
         name: String(form.get('name')),
         approvalMode: String(form.get('approvalMode')) as ApprovalMode,
         ...(null === guidelines ? {} : { approvalGuidelines: String(guidelines) }),
+        ...(null === notMaterialApproval ? {} : { notMaterialApproval: String(notMaterialApproval) as IssueApproval }),
+        ...(null === unsureApproval ? {} : { unsureApproval: String(unsureApproval) as IssueApproval }),
         yoloMode: null !== form.get('yoloMode'),
         repositoryIds: form.getAll('repositoryIds').map(String),
     };

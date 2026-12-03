@@ -19,6 +19,8 @@ final readonly class ProjectView
         public string $name,
         public ApprovalMode $approvalMode,
         public ?string $approvalGuidelines,
+        public ApprovalMode $notMaterialApproval,
+        public ApprovalMode $unsureApproval,
         public bool $yoloMode,
         public array $repositories,
     ) {

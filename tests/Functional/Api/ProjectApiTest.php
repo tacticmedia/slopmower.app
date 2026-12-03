@@ -39,7 +39,7 @@ final class ProjectApiTest extends WebTestCase
     private const string PROJECT = 'project.schema.json';
     private const string PROJECTS = '/api/v1/projects';
     private const array BILLING = ['key' => 'BILL', 'name' => 'Billing', 'approvalMode' => 'user'];
-    private const array BILLING_PROJECT = self::BILLING + ['approvalGuidelines' => null, 'yoloMode' => false];
+    private const array BILLING_PROJECT = self::BILLING + ['approvalGuidelines' => null, 'notMaterialApproval' => 'agent_review', 'unsureApproval' => 'agent_review', 'yoloMode' => false];
     private const string GUIDELINES = "- A change of an API: `user`.\n- A fix of a typo: `self`.";
 
     private KernelBrowser $client;
@@ -135,6 +135,19 @@ final class ProjectApiTest extends WebTestCase
 
         self::assertSame([['by_issue', self::GUIDELINES], ['by_issue', self::GUIDELINES], ['by_issue', null]], array_map(static fn (array $project): array => [$project['approvalMode'], $project['approvalGuidelines']], [$saved, $kept, $removed]));
         self::assertSame(['approvalGuidelines'], array_column($tooLong['details']['violations'] ?? [], 'field'));
+    }
+
+    #[TestDox('P3 saves the approval of an issue that is not material and of one that the agent is not sure about, keeps them without the fields, and refuses by_issue')]
+    public function testApprovalsByMaterial(): void
+    {
+        self::storeProject($this->user->getTenantId(), 'BILL');
+
+        $saved = $this->change('BILL', ['notMaterialApproval' => 'self', 'unsureApproval' => 'user']);
+        $kept = $this->change('BILL', ['name' => 'Billing']);
+        $refused = self::assertApiError(self::apiRequest($this->client, 'PATCH', self::PROJECTS.'/BILL', ['notMaterialApproval' => 'by_issue', 'unsureApproval' => 'by_issue']), 422, 'invalid_input');
+
+        self::assertSame([['self', 'user'], ['self', 'user']], array_map(static fn (array $project): array => [$project['notMaterialApproval'], $project['unsureApproval']], [$saved, $kept]));
+        self::assertSame(['notMaterialApproval', 'unsureApproval'], array_column($refused['details']['violations'] ?? [], 'field'));
     }
 
     #[TestDox('P3 turns YOLO mode on and off, and keeps it without the field')]

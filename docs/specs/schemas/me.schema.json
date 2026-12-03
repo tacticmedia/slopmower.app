@@ -97,11 +97,13 @@
         },
         "skillUrl": {
           "type": "string",
-          "format": "uri"
+          "format": "uri",
+          "description": "The file that a repository installs for the skill slopmower. It tells the agent where to read the text of the skill (D158)."
         },
         "issuesSkillUrl": {
           "type": "string",
-          "format": "uri"
+          "format": "uri",
+          "description": "The file that a repository installs for the skill slopmower-issues, as skillUrl."
         }
       }
     },

@@ -80,23 +80,34 @@ test.describe('Issue projects', () => {
         expect(issues.projects[0]).toEqual(project({ approvalMode: 'user', repositories: ['beta'] }));
     });
 
-    test('The project settings show the guidelines below the mode "Per issue" only, with their help text as the description, and save them with the mode', async ({ page, api }) => {
+    test('The project settings show the guidelines and the two approvals by material below the mode "Per issue" only, with their help texts as the descriptions, and save them with the mode', async ({ page, api }) => {
         new FakeRepositories(api);
         const issues = new FakeIssues(api);
         issues.projects = [project({ repositories: [] })];
         const guidelines = '- A fix of a typo: `self`.';
         await page.goto('/projects/BILL/settings');
         const field = page.getByRole('textbox', { name: 'Guidelines for the agent' });
+        const notMaterial = page.getByRole('combobox', { name: 'Approval of an issue that is not material' });
+        const unsure = page.getByRole('combobox', { name: 'Approval of an issue when the agent is not sure' });
         await expect(field).toBeHidden();
+        await expect(notMaterial).toBeHidden();
+        await expect(unsure).toBeHidden();
 
         await page.getByRole('radio', { name: 'Per issue' }).check();
-        await expect(field).toHaveAccessibleDescription('An agent reads them when it creates an issue, and chooses User approval where they do not cover it.');
+        await expect(field).toHaveAccessibleDescription('An agent reads them when it creates an issue, and says whether the issue is material. A material issue gets User approval.');
+        await expect(notMaterial).toHaveAccessibleDescription('For a new issue that the agent states as not material by your guidelines.');
+        await expect(unsure).toHaveAccessibleDescription('For a new issue when the agent cannot tell from your guidelines whether it is material.');
+        await expect(notMaterial).toHaveValue('agent_review');
+        await expect(unsure).toHaveValue('agent_review');
         await field.fill(guidelines);
+        await notMaterial.selectOption({ label: 'No approval' });
         await page.getByRole('button', { name: 'Save' }).click();
 
         await expect(page.getByTestId('settings-saved')).toBeVisible();
-        expect(api.bodies('PATCH', '/api/v1/projects/:projectKey')).toEqual([{ name: 'Billing', approvalMode: 'by_issue', approvalGuidelines: guidelines, yoloMode: false, repositoryIds: [] }]);
-        expect(issues.projects[0]).toEqual(project({ approvalMode: 'by_issue', approvalGuidelines: guidelines, repositories: [] }));
+        expect(api.bodies('PATCH', '/api/v1/projects/:projectKey')).toEqual([
+            { name: 'Billing', approvalMode: 'by_issue', approvalGuidelines: guidelines, notMaterialApproval: 'self', unsureApproval: 'agent_review', yoloMode: false, repositoryIds: [] },
+        ]);
+        expect(issues.projects[0]).toEqual(project({ approvalMode: 'by_issue', approvalGuidelines: guidelines, notMaterialApproval: 'self', repositories: [] }));
     });
 
     test('The project settings turn YOLO mode on and off with P3', async ({ page, api }) => {

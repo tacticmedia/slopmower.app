@@ -101,6 +101,7 @@ final class IssueClaimsTest extends WebTestCase
     public function testAnotherSessionTakesTheIssueAfterTheEnd(): void
     {
         $this->call('update_issue', self::of(self::HOLDER) + ['plan' => self::PLAN]);
+        self::approveOwnPlan($this->mcp, 'SM-1', self::HOLDER);
         self::at('11:00');
 
         $ended = $this->call('get_issue', ['issue' => 'SM-1'] + self::WHOLE_ISSUE)['issue']['claim'];
@@ -115,6 +116,7 @@ final class IssueClaimsTest extends WebTestCase
     public function testStatusChangeThatPassesTheIssueOnEndsTheClaim(string $status, bool $fromInProgress): void
     {
         $this->call('update_issue', self::of(self::HOLDER) + ['plan' => self::PLAN, 'result' => self::RESULT]);
+        self::approveOwnPlan($this->mcp, 'SM-1', self::HOLDER);
 
         if ($fromInProgress) {
             self::assertSame(self::HOLDER, $this->call('set_issue_status', self::of(self::HOLDER) + ['status' => 'in_progress'])['claim']['session'], 'todo to in_progress keeps it.');
@@ -224,6 +226,7 @@ final class IssueClaimsTest extends WebTestCase
     public function testUserPassesAndReleasesTheClaim(): void
     {
         $this->call('update_issue', self::of(self::HOLDER) + ['plan' => self::PLAN]);
+        self::approveOwnPlan($this->mcp, 'SM-1', self::HOLDER);
         self::at('09:30');
 
         $byUser = self::assertApiResponse(self::apiRequest($this->client, 'PATCH', '/api/v1/issues/SM-1', ['result' => self::RESULT]), 200, self::ISSUE);

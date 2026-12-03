@@ -81,21 +81,31 @@ export function SectionEditor({ issue, section, write }: { issue: Issue; section
     );
 }
 
-/** A user approves the plan of the page while the issue is open. An approval of an agent does not count in the mode `user`. */
-export function canApprove(issue: Issue): issue is Issue & { planRevision: string } {
+/** The issue is open, its plan has text, and no user approved it: the user can still answer, ask for changes, or approve. */
+export function hasPlanWithoutUserApproval(issue: Issue): issue is Issue & { planRevision: string } {
     return null !== issue.planRevision && hasText(issue, 'plan') && 'done' !== issue.status && 'wont_do' !== issue.status && 'user' !== issue.planApproval?.approvedBy.kind;
 }
 
+/** The approval of an agent that the approval of the issue accepts: any in `self`, one with a reviewer in `agent_review`, none in `user` (D158). */
+function hasAcceptedAgentApproval({ approval, planApproval }: Issue): boolean {
+    return null !== planApproval && ('self' === approval || ('agent_review' === approval && null !== planApproval.reviewer));
+}
+
+/** A user approves the plan of the page while it does not have the approval that the issue needs. */
+export function canApprove(issue: Issue): issue is Issue & { planRevision: string } {
+    return hasPlanWithoutUserApproval(issue) && !hasAcceptedAgentApproval(issue);
+}
+
 /**
- * While the issue waits for its requester, and the assignee is another party (D136): beside "Approve plan" before the
- * review, and on the result in review, so a request for changes in `in_review` is about the result.
+ * While the issue waits for its requester, and the assignee is another party (D136): on a plan that no user approved,
+ * before the review, and on the result in review, so a request for changes in `in_review` is about the result.
  */
 export function canRequestChanges(issue: Issue, section: Section): boolean {
     if ('assignee' !== handOverTo(issue)) {
         return false;
     }
 
-    return 'plan' === section ? canApprove(issue) && 'in_review' !== issue.status && 'approved' !== issue.status : 'result' === section && 'in_review' === issue.status;
+    return 'plan' === section ? hasPlanWithoutUserApproval(issue) && 'in_review' !== issue.status && 'approved' !== issue.status : 'result' === section && 'in_review' === issue.status;
 }
 
 /** The request for changes of the plan revision that the page shows (D136). A new revision ends it. */

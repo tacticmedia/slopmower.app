@@ -153,7 +153,7 @@ test.describe('Issue hand-back', () => {
 
     test('While a question is open, the plan shows "Answer the questions first." in the place of its buttons, and the answers bring them back with the next step', async ({ page, api }) => {
         const issues = new FakeIssues(api);
-        issues.add(issueDetail({ waitingFor: 'requester' }));
+        issues.add(issueDetail({ waitingFor: 'requester', approval: 'user' }));
         issues.agentAsks(ISSUE_KEY, 'Two choices before the test.', QUESTIONS);
         await page.goto(`/issues/${ISSUE_KEY}`);
         const plan = section(page, 'plan');
@@ -176,7 +176,7 @@ test.describe('Issue hand-back', () => {
 
     test('After "Send answers and hand over", the plan says "Approve the plan with your answers." without "Request changes"', async ({ page, api }) => {
         const issues = new FakeIssues(api);
-        issues.add(issueDetail({ waitingFor: 'requester' }));
+        issues.add(issueDetail({ waitingFor: 'requester', approval: 'user' }));
         issues.agentAsks(ISSUE_KEY, 'Two choices before the test.', QUESTIONS);
         await page.goto(`/issues/${ISSUE_KEY}`);
         const plan = section(page, 'plan');
@@ -215,10 +215,10 @@ test.describe('Issue hand-back', () => {
 
     test('The plan has no "Request changes" while the issue waits for the agent, and in backlog, in review, or approved', async ({ page, api }) => {
         const issues = new FakeIssues(api);
-        issues.add(issueDetail());
-        issues.add(issueDetail({ key: 'BILL-13', status: 'backlog', waitingFor: null }));
-        issues.add(withResult({ key: 'BILL-14', status: 'in_review', waitingFor: 'requester' }));
-        issues.add(withResult({ key: 'BILL-15', status: 'approved', waitingFor: 'requester' }));
+        issues.add(issueDetail({ approval: 'user' }));
+        issues.add(issueDetail({ key: 'BILL-13', approval: 'user', status: 'backlog', waitingFor: null }));
+        issues.add(withResult({ key: 'BILL-14', approval: 'user', status: 'in_review', waitingFor: 'requester' }));
+        issues.add(withResult({ key: 'BILL-15', approval: 'user', status: 'approved', waitingFor: 'requester' }));
 
         for (const key of [ISSUE_KEY, 'BILL-13', 'BILL-14', 'BILL-15']) {
             await page.goto(`/issues/${key}`);

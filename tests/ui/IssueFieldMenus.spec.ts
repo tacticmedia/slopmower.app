@@ -72,7 +72,7 @@ test.describe('IssueFieldMenus', () => {
         await expect(modes.nth(0)).toHaveAttribute('aria-checked', 'true');
         await expect(modes.nth(0)).toHaveAccessibleDescription('You approve the plan and accept the work. An agent cannot end the issue without you.');
         await expect(modes.nth(1)).toHaveAccessibleDescription('A second agent reviews the plan and the work. Then the agent approves the plan and ends the issue, with the review on record.');
-        await expect(modes.nth(2)).toHaveAccessibleDescription('The agent starts without a plan approval. It checks its own work and ends the issue.');
+        await expect(modes.nth(2)).toHaveAccessibleDescription('The agent approves its own plan, and the approval is on record. It checks its own work and ends the issue.');
     });
 
     test('The approval menu sends I7 only for a mode other than the current one', async ({ page, api }) => {

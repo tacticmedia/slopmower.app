@@ -1,10 +1,9 @@
 # Distribute the skill as a Claude Code plugin
 
-Status: backlog. In the proof of concept the user installs the skill with one `curl` command from `/docs/skill/SKILL.md` and writes `.mcp.json` by hand, by decision D9.
+Status: backlog. In the proof of concept the user installs the install file of the skill with one `curl` command from `/docs/skill/install/SKILL.md` and writes `.mcp.json` by hand, by decisions D9 and D158.
 
 ## Why
 
-- The `curl` install does not update. A user keeps an old skill after the contract gets new tools.
 - The skill and the MCP server configuration are two manual steps.
 
 ## What

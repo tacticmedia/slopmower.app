@@ -66,7 +66,7 @@ final class IssueFieldChangesTest extends WebTestCase
     public function testFieldChangedEntries(): void
     {
         self::storeProject($this->user->getTenantId(), 'SM', ApprovalMode::ByIssue);
-        $this->call('create_issue', ['project' => 'SM', 'title' => 'Round invoice totals', 'category' => 'change', 'approval' => 'self']);
+        $this->call('create_issue', ['project' => 'SM', 'title' => 'Round invoice totals', 'category' => 'change', 'material' => 'no', 'materialReason' => 'A typo.']);
         $issue = ['issue' => 'SM-1'];
 
         $this->call('update_issue', $issue + ['title' => 'Round invoice totals once', 'category' => 'bug', 'requester' => 'agent', 'assignee' => 'user']);
@@ -78,9 +78,9 @@ final class IssueFieldChangesTest extends WebTestCase
             ['agent', 'assignee', 'agent', 'user'],
             ['agent', 'category', 'change', 'bug'],
             ['agent', 'title', 'Round invoice totals', 'Round invoice totals once'],
-            ['agent', 'approval', 'self', 'user'],
+            ['agent', 'approval', 'agent_review', 'user'],
             ['agent', 'requester', 'agent', 'user'],
-        ], array_map(static fn (array $entry): array => [$entry['actor']['kind'], $entry['field'], $entry['oldValue'], $entry['newValue']], $this->call('get_issue', $issue + ['history' => true] + self::WHOLE_ISSUE)['thread']));
+        ], array_map(static fn (array $entry): array => [$entry['actor']['kind'], $entry['field'], $entry['oldValue'], $entry['newValue']], $this->call('get_issue', $issue + ['history' => true, 'kind' => ['field_changed']] + self::WHOLE_ISSUE)['thread']));
     }
 
     /**

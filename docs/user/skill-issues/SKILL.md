@@ -31,13 +31,13 @@ This skill has the workflow. The rules of each call are in three places:
 | `list_projects` | `cursor?`, `limit?` | Find the project of this repository |
 | `list_issues` | `project`, `sort?`, `status?`, `category?`, `waitingForKind?`, `activeWithinHours?`, `idleForHours?`, `noActivity?`, `cursor?`, `limit?` | List the issues in the order of the user, with filters |
 | `get_issue` | `issue`, `fields?`, `notesSections?`, `history?`, `label?`, `kind?`, `since?`, `limit?`, `bodies?` | Read the state of one issue, and the parts that `fields` names |
-| `create_issue` | `project`, `title`, `category`, `problem?`, `acceptanceCriteria?`, `status?`, `approval?`, `requester?`, `assignee?`, `priority?`, `session?` | Start an issue |
+| `create_issue` | `project`, `title`, `category`, `problem?`, `acceptanceCriteria?`, `status?`, `approval?`, `material?`, `materialReason?`, `requester?`, `assignee?`, `priority?`, `session?` | Start an issue |
 | `update_issue` | `issue`, `session`, `title?`, `category?`, `problem?`, `acceptanceCriteria?`, `plan?`, `result?`, `followUps?`, `notes?`, `approval?`, `requester?`, `assignee?` | Write the title, the category, a section, or a party |
 | `set_issue_status` | `issue`, `session`, `status`, `waitingFor?`, `note?`, `reviewer?` | Move an issue, or hand it to the other party |
 | `comment_on_issue` | `issue`, `session`, `body`, `label?`, `replaces?`, `questions?`, `waitingFor?` | Record a decision or a finding, ask the user, or replace a comment |
 | `list_comments` | `project`, `issue?`, `label?`, `cursor?`, `limit?`, `since?`, `bodies?` | Read the comments of a project or of one issue, by label |
 | `link_issues` | `issue`, `target`, `note`, `kind?` | Link two issues, or say that one waits for the other |
-| `approve_plan` | `issue`, `session`, `planRevision`, `reviewer`, `reviewNote` | Record the plan review of another agent |
+| `approve_plan` | `issue`, `session`, `planRevision`, `reviewNote`, `reviewer?` | Record the approval of a plan |
 | `get_issue_updates` | `project`, `cursor?`, `limit?`, `session?` | Learn what others wrote since your last cursor |
 | `yolo_set_approval` | `issue`, `session`, `approval` | In YOLO mode: set any approval of an issue |
 | `yolo_release_claim` | `issue` | In YOLO mode: remove the claim of any session |
@@ -115,14 +115,15 @@ The statuses are `draft`, `backlog` or `todo`, `in_progress`, `in_review`,
 
 | `approval` | Plan | Result |
 |---|---|---|
-| `self` | No approval | Review the work yourself, then set `approved` |
+| `self` | Check that `plan` solves `problem` and meets `acceptanceCriteria`. Then call `approve_plan` with `planRevision`, and with what you checked as `reviewNote`. Send no `reviewer` | Review the work yourself, then set `approved` |
 | `agent_review` | Another agent or subagent reads `plan` and `notes`. It checks that `plan` solves `problem`, and that `notes` does nothing that `plan` does not say. Then call `approve_plan` with the `planRevision` that it read, its name, and its findings | Another agent or subagent reviews the work. Then set `approved` with its name as `reviewer` and its findings as `note` |
 | `user` | Only the user approves, with the button "Approve plan". Hand the issue over and wait, as the section "Ask the user and wait" says | Leave `in_review` and tell the user. Only the user sets `approved` |
 
-- In a project with the `approvalMode` `by_issue`, choose `approval` in
-  `create_issue` by `approvalGuidelines`: `self` or `agent_review` only where
-  a guideline says so, else `user`. Name the guideline in `notes`. Later you
-  can only raise `approval` to `user`.
+- In a project with the `approvalMode` `by_issue`, the project sets
+  `approval`, not you. In `create_issue`, say in `material` whether the issue
+  is material by `approvalGuidelines`: `yes`, `no`, or `unsure` when no
+  guideline covers it. Name the guideline in `materialReason`. The result of
+  the call has `approval`. Later you can only raise `approval` to `user`.
 - The requester asks for changes in a comment with the label `review`, and
   hands the issue back. For a plan, change it and get it approved again. In
   `in_progress` or a later status, set `todo` first. For the work, change

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Docs;
 
+use App\Docs\DocsCatalog;
 use App\Tests\Support\Api\ApiFixtures;
 use App\Tests\Support\Database\ResetDatabase;
 use App\Tests\Support\Fixtures\TenantFixtures;
@@ -65,11 +66,13 @@ final class SkillMatchesToolsTest extends WebTestCase
         }
     }
 
-    #[TestDox('Each skill of this repository equals its source in docs/user')]
-    public function testProjectSkillsEqualThePublicSkills(): void
+    #[TestDox('Each skill of this repository equals the install file of its source in docs/user')]
+    public function testProjectSkillsEqualTheInstallFiles(): void
     {
+        $catalog = self::getContainer()->get(DocsCatalog::class);
+
         foreach (self::SKILLS as $name => $path) {
-            self::assertSame(self::skill($path), (string) file_get_contents(dirname(__DIR__, 3)."/.claude/skills/{$name}/SKILL.md"), $name);
+            self::assertSame($catalog->skillInstallMarkdown(basename(\dirname($path))), (string) file_get_contents(dirname(__DIR__, 3)."/.claude/skills/{$name}/SKILL.md"), $name);
         }
     }
 

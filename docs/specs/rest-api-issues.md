@@ -20,7 +20,7 @@ The endpoints are the issue tracker for the web UI and for agents without MCP (D
 
 - **Request:** `GET /api/v1/projects`
 - **Authentication:** S, B
-- **Success:** 200 [`ProjectPage`](schemas/lists.schema.json): the projects that the caller sees, each with its `approvalGuidelines`, its `yoloMode`, and the names of its repositories that the caller sees, in name order. Example: [fixtures/lists.project-page.json](fixtures/lists.project-page.json).
+- **Success:** 200 [`ProjectPage`](schemas/lists.schema.json): the projects that the caller sees, each with its `approvalGuidelines`, its `notMaterialApproval` and `unsureApproval`, its `yoloMode`, and the names of its repositories that the caller sees, in name order. Example: [fixtures/lists.project-page.json](fixtures/lists.project-page.json).
 - **Errors:** common errors only.
 
 | Query | Type | Default | Notes |
@@ -48,10 +48,10 @@ The key never changes, because the issue keys hold it. The server stores the nam
 
 - **Request:** `PATCH /api/v1/projects/{projectKey}`
 - **Authentication:** S
-- **Body:** [`UpdateProjectInput`](schemas/inputs.schema.json), `{name, approvalMode, approvalGuidelines, yoloMode, repositoryIds}`. Absent or null keeps a value, and a body without a field changes nothing. Example: [fixtures/inputs.update-project.json](fixtures/inputs.update-project.json).
+- **Body:** [`UpdateProjectInput`](schemas/inputs.schema.json), `{name, approvalMode, approvalGuidelines, notMaterialApproval, unsureApproval, yoloMode, repositoryIds}`. Absent or null keeps a value, and a body without a field changes nothing. Example: [fixtures/inputs.update-project.json](fixtures/inputs.update-project.json).
 - **Success:** 200 [`Project`](schemas/project.schema.json).
 - **Errors**, in this order:
-  - 422 `invalid_input` on `name`, `approvalMode`, `approvalGuidelines`, `yoloMode`, or `repositoryIds`, for a malformed value;
+  - 422 `invalid_input` on `name`, `approvalMode`, `approvalGuidelines`, `notMaterialApproval`, `unsureApproval`, `yoloMode`, or `repositoryIds`, for a malformed value;
   - 404 `not_found`, for an ID of `repositoryIds` that the caller cannot see;
   - 422 `invalid_input` on `repositoryIds`, for a repository of another project. The message names the repository and that project.
 
@@ -62,6 +62,8 @@ A new `approvalMode` holds for each later write. After a change to `user`, an is
 `yoloMode` true lets the agents of the project use the YOLO features, as "YOLO mode" of the [issue tools](mcp.md#yolo-mode) says (D148). A new project has it false. No tool changes it.
 
 Whitespace only in `approvalGuidelines` removes the guidelines. They stay when the mode changes.
+
+`notMaterialApproval` and `unsureApproval` are `user`, `agent_review`, or `self`: the approval that a `by_issue` project gives a new issue of an agent, by the `material` that the agent states, as "Approval mode" of the [issue tools](mcp.md#issue-tools) says (D158). A new project has `agent_review` for both. They stay when the mode changes.
 
 ### I1 List issues
 
@@ -146,7 +148,7 @@ A token call gives the same result as the MCP tool `comment_on_issue`.
 
 The approval of a user is valid in every approval mode. An approval of an issue in `draft`, `todo`, or `in_progress` that waits for its requester hands it to the assignee and writes a `status_changed` entry (D134). An issue in `draft` with a `problem` moves to `todo` with it. Another issue keeps its status, and an issue in `draft` without a `problem` stays in `draft`, because `todo` needs one. In `in_review` and `approved`, the approval writes no `status_changed` entry, and the issue keeps its `waitingFor`. An issue in `done` or `wont_do` has no own error.
 
-An agent does not call I4. Its approval is the MCP tool `approve_plan`, which records the review of another agent.
+An agent does not call I4. Its approval is the MCP tool `approve_plan`, which records the review of another agent, or in `self` the approval of the agent of its own plan (D158).
 
 ### I5 List the comments of a project
 
@@ -170,7 +172,7 @@ The list is sorted by the entry `id` descending, which is newest first. The MCP 
 
 - **Request:** `POST /api/v1/projects/{projectKey}/issues`
 - **Authentication:** S, B
-- **Body:** [`CreateIssueInput`](schemas/inputs.schema.json), `{title, category, problem, acceptanceCriteria, status, approval, requester, assignee, priority, session}`. `category` is `bug` or `change`, with no default (D133). `status` is `draft`, `backlog`, or `todo`, by default `draft`. `approval` is `user`, `agent_review`, or `self`, only in a project with the approval mode `by_issue`. Without it the issue reads as `user`. `requester` and `assignee` are `user` or `agent`, by default `user` and `agent`; `user` is the user of the caller (D134). `priority` is an `IssuePriority` of [common.schema.json](schemas/common.schema.json), by default `none`. `session` is the optional session of a token, 1 to 64 characters: the first entries of the issue store it (D157), and the call takes no claim. The server ignores it for a user. Example: [fixtures/inputs.create-issue.json](fixtures/inputs.create-issue.json).
+- **Body:** [`CreateIssueInput`](schemas/inputs.schema.json), `{title, category, problem, acceptanceCriteria, status, approval, requester, assignee, priority, session, material, materialReason}`. `category` is `bug` or `change`, with no default (D133). `status` is `draft`, `backlog`, or `todo`, by default `draft`. `approval` is `user`, `agent_review`, or `self`, only in a project with the approval mode `by_issue`. Without it the issue of a user reads as `user`. A token sends `material`, which is `yes`, `no`, or `unsure`, with `materialReason` of 1 to 1,000 characters, and the project sets the approval, as "Approval mode" of the [issue tools](mcp.md#issue-tools) says (D158). The server ignores both for a user. `requester` and `assignee` are `user` or `agent`, by default `user` and `agent`; `user` is the user of the caller (D134). `priority` is an `IssuePriority` of [common.schema.json](schemas/common.schema.json), by default `none`. `session` is the optional session of a token, 1 to 64 characters: the first entries of the issue store it (D157), and the call takes no claim. The server ignores it for a user. Example: [fixtures/inputs.create-issue.json](fixtures/inputs.create-issue.json).
 - **Success:** 201 [`IssueWriteResult`](schemas/issue.schema.json) with `Location: /api/v1/issues/{issueKey}`. The issue has the next number of the project, and `waitingFor` is the default of its status. A `problem` and an `acceptanceCriteria` each write a `section_changed` entry, which is no activity. The server stores the title trimmed.
 - **Priority:** `priority` places the issue among the n open issues of its category, in rank order (D137). `top`: first. `urgent`, `high`, `normal`, and `low`: directly after the first ceil(n x p) issues, with p 10, 25, 50, and 75 percent, so it is the last issue of that share. `none`: last. The server stores no priority.
 - **Errors:** 422 `invalid_input`:
@@ -178,7 +180,8 @@ The list is sorted by the entry `id` descending, which is newest first. The MCP 
   - on `category`, for a body without it, and for a value outside `IssueCategory`;
   - on `priority`, for a value outside `IssuePriority`;
   - on `status`, for a status other than `draft`, `backlog`, and `todo`;
-  - on `approval`, for `by_issue`, and for a project of another approval mode;
+  - on `approval`, for `by_issue`, for a project of another approval mode, and for a token in a `by_issue` project with a value other than `user` (D158);
+  - on `material`, for a token in a `by_issue` project without `material` and without `approval` `user`, and on `materialReason`, without a reason;
   - on `requester`, for `agent` when the approval of the issue is `user`;
   - on `problem`, for `backlog` or `todo` without a problem, and for a problem of a token of more than 1,500 characters (D144);
   - on `acceptanceCriteria`, for a text of a token of more than 1,500 characters (D147).

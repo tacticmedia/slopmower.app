@@ -113,7 +113,7 @@ final class IssueUpdatesTest extends WebTestCase
     public function testApprovalChangeOfTheUserReachesTheAgent(): void
     {
         self::storeProject($this->user->getTenantId(), 'SM', ApprovalMode::ByIssue);
-        $this->call('create_issue', ['project' => 'SM', 'title' => 'Round invoice totals once', 'category' => 'change', 'problem' => self::PROBLEM, 'status' => 'todo']);
+        $this->call('create_issue', ['project' => 'SM', 'title' => 'Round invoice totals once', 'category' => 'change', 'problem' => self::PROBLEM, 'status' => 'todo', 'approval' => 'user']);
         $start = $this->call('get_issue_updates', ['project' => 'SM'])['cursor'];
 
         $this->userWrites('PATCH', '', ['approval' => 'self']);
@@ -178,15 +178,16 @@ final class IssueUpdatesTest extends WebTestCase
         $this->call('set_issue_status', ['issue' => 'SM-3', 'status' => 'wont_do', 'note' => 'SM-2 covers it.']);
         $this->call('create_issue', ['project' => 'SM', 'title' => 'Show the rounding mode', 'category' => 'change', 'problem' => self::PROBLEM, 'status' => 'todo']);
         $this->call('update_issue', ['issue' => 'SM-4', 'plan' => 'Show it in the footer.', 'result' => 'Shown in the footer.']);
+        self::approveOwnPlan($this->mcp, 'SM-4', self::SESSION);
         $this->call('set_issue_status', ['issue' => 'SM-4', 'status' => 'approved']);
 
         $first = $this->call('get_issue_updates', ['project' => 'SM']);
         $empty = $this->call('get_issue_updates', ['project' => 'DOC']);
-        $ahead = self::assertToolError($this->mcp->callTool('get_issue_updates', ['project' => 'SM', 'cursor' => 7]), 'invalid_input');
+        $ahead = self::assertToolError($this->mcp->callTool('get_issue_updates', ['project' => 'SM', 'cursor' => 8]), 'invalid_input');
 
-        self::assertSame([6, false, [['SM-4', 'approved'], ['SM-2', 'todo']], []], [$first['cursor'], $first['hasMore'], array_map(static fn (array $issue): array => [$issue['key'], $issue['status']], $first['issues']), $first['entries']]);
+        self::assertSame([7, false, [['SM-4', 'approved'], ['SM-2', 'todo']], []], [$first['cursor'], $first['hasMore'], array_map(static fn (array $issue): array => [$issue['key'], $issue['status']], $first['issues']), $first['entries']]);
         self::assertSame(['cursor' => 0, 'hasMore' => false, 'issues' => [], 'entries' => []], $empty);
-        self::assertSame([['field' => 'cursor', 'message' => 'Is ahead of the server, whose newest entry of the project is 6.']], $ahead['details']['violations'] ?? null);
+        self::assertSame([['field' => 'cursor', 'message' => 'Is ahead of the server, whose newest entry of the project is 7.']], $ahead['details']['violations'] ?? null);
     }
 
     /**

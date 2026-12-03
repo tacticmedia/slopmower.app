@@ -256,6 +256,10 @@ export type ApprovalMode = (typeof APPROVAL_MODES)[number];
 export const ISSUE_APPROVALS = ['user', 'agent_review', 'self'] as const;
 export type IssueApproval = (typeof ISSUE_APPROVALS)[number];
 
+/** What an agent states about a new issue of a `by_issue` project. The project sets the approval from it (D158). */
+export const MATERIALS = ['yes', 'no', 'unsure'] as const;
+export type Material = (typeof MATERIALS)[number];
+
 export const ISSUE_SECTIONS = ['problem', 'acceptanceCriteria', 'plan', 'result', 'followUps', 'notes'] as const;
 export type IssueSection = (typeof ISSUE_SECTIONS)[number];
 

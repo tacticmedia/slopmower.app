@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Live;
 
 use App\Application\IssueCommands;
+use App\Application\Query\IssueQuery;
 use App\Domain\Actor\Actor;
 use App\Domain\Error\InvalidInput;
+use App\Domain\Identity\IssueEntryId;
 use App\Domain\Issue\CommentLabel;
 use App\Domain\Issue\IssueCategory;
 use App\Domain\Issue\IssueKey;
@@ -41,7 +43,9 @@ final class IssueUpdateTest extends KernelTestCase
 
         $commands->create('SM', 'Round invoice totals once', IssueCategory::Change, 'Invoice totals round each line.', null, IssueStatus::Todo, $agent);
         $commands->create('DOC', 'Describe the rounding', IssueCategory::Change, null, null, IssueStatus::Draft, $agent);
-        $commands->update($issue, null, null, null, '1. Add `TaxRounding::perInvoice()`.', null, null, null, $agent, 'billing-3f9a');
+        $planned = $commands->update($issue, null, null, null, '1. Add `TaxRounding::perInvoice()`.', null, null, null, $agent, 'billing-3f9a');
+        $planRevision = self::getContainer()->get(IssueQuery::class)->state($planned)->planRevision ?? self::fail('The issue has a plan.');
+        $commands->approvePlan($issue, IssueEntryId::fromString($planRevision), null, 'The plan solves the problem.', $agent, 'billing-3f9a');
         $commands->comment($issue, 'The test is next.', CommentLabel::Comment, $agent, 'billing-3f9a');
         $commands->setStatus($issue, IssueStatus::InProgress, null, null, $agent, 'billing-3f9a');
         $commands->link($issue, $other, IssueLinkKind::Relates, 'DOC-1 describes it.', $agent);
@@ -52,7 +56,7 @@ final class IssueUpdateTest extends KernelTestCase
         } catch (InvalidInput) {
         }
 
-        self::assertSame(array_fill(0, 5, ['type' => 'issue', 'issueKey' => 'SM-1']), self::projectTopicUpdates($tenantId, 'SM'));
+        self::assertSame(array_fill(0, 6, ['type' => 'issue', 'issueKey' => 'SM-1']), self::projectTopicUpdates($tenantId, 'SM'));
         self::assertSame(array_fill(0, 2, ['type' => 'issue', 'issueKey' => 'DOC-1']), self::projectTopicUpdates($tenantId, 'DOC'));
     }
 

@@ -34,6 +34,7 @@ final class ToolsListContractTest extends WebTestCase
         'group' => 'common.schema.json#/$defs/NoNulText',
         'id' => 'common.schema.json#/$defs/Ulid',
         'issue' => 'common.schema.json#/$defs/IssueKey',
+        'materialReason' => 'common.schema.json#/$defs/NoNulText',
         'note' => 'common.schema.json#/$defs/NoNulText',
         'notes' => 'common.schema.json#/$defs/NoNulText',
         'notesSections' => 'common.schema.json#/$defs/NoNulText',

@@ -4,7 +4,7 @@
   "title": "Project",
   "description": "A project of the issue tracker. A repository belongs to at most one project (D116).",
   "type": "object",
-  "required": ["key", "name", "approvalMode", "approvalGuidelines", "yoloMode", "repositories"],
+  "required": ["key", "name", "approvalMode", "approvalGuidelines", "notMaterialApproval", "unsureApproval", "yoloMode", "repositories"],
   "properties": {
     "key": {
       "$ref": "common.schema.json#/$defs/ProjectKey"
@@ -20,7 +20,15 @@
     "approvalGuidelines": {
       "type": ["string", "null"],
       "maxLength": 10000,
-      "description": "Markdown of the user: which issue needs the approval of the user, and which one an agent works on its own. In by_issue, an agent chooses the approval of a new issue by it (D129)."
+      "description": "Markdown of the user: which issue needs the approval of the user, and which one an agent works on its own. In by_issue, an agent says by it whether a new issue is material (D129, D158)."
+    },
+    "notMaterialApproval": {
+      "$ref": "common.schema.json#/$defs/IssueApproval",
+      "description": "In by_issue: the approval of a new issue that an agent states as not material. agent_review for a new project (D158)."
+    },
+    "unsureApproval": {
+      "$ref": "common.schema.json#/$defs/IssueApproval",
+      "description": "In by_issue: the approval of a new issue when the agent is not sure whether it is material. agent_review for a new project (D158)."
     },
     "yoloMode": {
       "type": "boolean",

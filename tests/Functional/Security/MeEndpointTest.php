@@ -54,8 +54,8 @@ final class MeEndpointTest extends WebTestCase
                 'links' => [
                     'mcpUrl' => 'http://slopmower.example:8443/_mcp',
                     'docsUrl' => 'http://slopmower.example:8443/docs',
-                    'skillUrl' => 'http://slopmower.example:8443/docs/skill/SKILL.md',
-                    'issuesSkillUrl' => 'http://slopmower.example:8443/docs/skill-issues/SKILL.md',
+                    'skillUrl' => 'http://slopmower.example:8443/docs/skill/install/SKILL.md',
+                    'issuesSkillUrl' => 'http://slopmower.example:8443/docs/skill-issues/install/SKILL.md',
                 ],
                 'preferences' => ['completedTours' => []],
                 'projectKeys' => [],

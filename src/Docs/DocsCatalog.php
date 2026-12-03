@@ -123,6 +123,39 @@ final readonly class DocsCatalog
         return null === $path ? null : self::read($this->docsDirectory.$path);
     }
 
+    /**
+     * The file that the install command of a skill writes: the frontmatter and the title of the skill, and where the
+     * agent reads its text. So a change of the skill needs no new install (D158).
+     */
+    public function skillInstallMarkdown(string $skill): ?string
+    {
+        $markdown = $this->skillMarkdown($skill);
+        if (null === $markdown) {
+            return null;
+        }
+
+        if (1 !== preg_match('/\A---\n.*?\n---\n/s', $markdown, $frontmatter) || 1 !== preg_match('/^name: (\S+)$/m', $frontmatter[0], $name)) {
+            throw new \RuntimeException("The skill {$skill} has no frontmatter with a name.");
+        }
+
+        $title = self::title($markdown) ?? $name[1];
+
+        return <<<MARKDOWN
+            {$frontmatter[0]}
+            # {$title}
+
+            The Slopmower server has the current text of this skill. This file only says where the text is, so it stays the same when the skill changes.
+
+            Before you use this skill in a session, read the text and follow it:
+
+            1. Read the resource `slopmower://skills/{$name[1]}` of the `slopmower` MCP server.
+            2. If your client cannot read an MCP resource, get the text from the host of the `slopmower` MCP server. For the server `https://<host>/_mcp`, the text is at `https://<host>/docs/{$skill}/SKILL.md`.
+
+            If you cannot get the text, tell the user and stop. Do not work from an older text.
+
+            MARKDOWN;
+    }
+
     public function schemaPath(string $name): ?string
     {
         return self::listing($this->docsDirectory.'/specs/schemas', '.schema.json')[$name] ?? null;

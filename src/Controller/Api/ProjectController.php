@@ -134,6 +134,14 @@ final class ProjectController extends AbstractController
                 $project->setApprovalGuidelines($input->approvalGuidelines);
             }
 
+            if (null !== $input->notMaterialApproval) {
+                $project->setNotMaterialApproval($input->notMaterialApproval);
+            }
+
+            if (null !== $input->unsureApproval) {
+                $project->setUnsureApproval($input->unsureApproval);
+            }
+
             if (null !== $input->yoloMode) {
                 $project->setYoloMode($input->yoloMode);
             }

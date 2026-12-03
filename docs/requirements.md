@@ -154,7 +154,7 @@ These two principles control all decisions.
 ### FR14 Public documentation
 
 - The application renders the user documentation from `docs/user/*.md` at `/docs`, without sign-in.
-- It serves the two Agent Skills raw, `slopmower` at `/docs/skill/SKILL.md` and `slopmower-issues` at `/docs/skill-issues/SKILL.md`, so that one `curl` command per skill installs it into `.claude/skills/<name>/SKILL.md` of the user's repository.
+- It serves the two Agent Skills raw, `slopmower` at `/docs/skill/SKILL.md` and `slopmower-issues` at `/docs/skill-issues/SKILL.md`, and as MCP resources. One `curl` command per skill installs a short file into `.claude/skills/<name>/SKILL.md` of the user's repository. That file tells the agent to read the text of the skill from the server, so a change of a skill needs no new install.
 - Settings links to the documentation and shows the install command of each skill.
 
 ### FR15 Storage and safety
@@ -169,7 +169,7 @@ These two principles control all decisions.
 - A project holds the issues of its repositories. A repository belongs to at most one project.
 - An issue is a bug report or a change request. It records one bug or one change in six sections, the problem, the acceptance criteria, the plan, the result, the follow-ups, and the notes, and in a thread of comments, status changes, section changes, and plan approvals. Issues can be linked, each link with its reason.
 - An agent creates, plans, works, discusses, links, and ends issues through the MCP server. A second Agent Skill and the server instructions make it track each user request that changes code, documentation, or configuration, without being asked.
-- A project has one approval mode: only the user approves a plan and ends an issue, an agent does both with the review of another agent on record, no approval, or one of these three per issue. Per issue, the agent chooses the approval of a new issue by the guidelines of the user, and the user can change it (D129).
+- A project has one approval mode: only the user approves a plan and ends an issue, an agent does both with the review of another agent on record, an agent does both and approves its own plan on record, or one of these three per issue. Per issue, the agent says whether a new issue is material by the guidelines of the user, the project sets the approval from that, and the user can change it (D129, D158).
 - A project has YOLO mode, off by default, which only the user changes. With it on, the agents of the project change the approval of an issue and release the claim of another session (D148).
 - The agent uses the MCP tools (D116 to D118). The user reads, writes, approves, and ends issues in the web interface, which uses the REST endpoints. The search follows as the issue SM-4 of the tracker (D119).
 

@@ -143,7 +143,7 @@ Example response for a bearer call, [fixtures/me.agent.json](fixtures/me.agent.j
   "features": {"localRepositories":true,"githubApp":{"slug":"slopmower","installUrl":"https://github.com/apps/slopmower/installations/new"}},
   "plan": {"name":"Pro","trialEndsAt":"2026-10-13T00:00:00Z","pendingChange":{"name":"Team","effectiveAt":"2026-11-13T00:00:00Z"},"listingUrl":"https://github.com/marketplace/slopmower"},
   "usage": [{"limit":"repositories","max":100,"current":3},{"limit":"open_reviews","max":100,"current":2},{"limit":"requests_per_review","max":5000,"current":14},{"limit":"repository_size","max":4294967296,"current":48234496},{"limit":"tenant_storage","max":53687091200,"current":61865984}],
-  "links": {"mcpUrl":"https://slopmower.example/_mcp","docsUrl":"https://slopmower.example/docs","skillUrl":"https://slopmower.example/docs/skill/SKILL.md","issuesSkillUrl":"https://slopmower.example/docs/skill-issues/SKILL.md"},
+  "links": {"mcpUrl":"https://slopmower.example/_mcp","docsUrl":"https://slopmower.example/docs","skillUrl":"https://slopmower.example/docs/skill/install/SKILL.md","issuesSkillUrl":"https://slopmower.example/docs/skill-issues/install/SKILL.md"},
   "preferences": {"completedTours":["code_browser"]},
   "projectKeys": ["BILL"]
 }

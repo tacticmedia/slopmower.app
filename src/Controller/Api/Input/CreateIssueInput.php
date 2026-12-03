@@ -9,6 +9,7 @@ use App\Domain\Issue\IssueCategory;
 use App\Domain\Issue\IssuePartyKind;
 use App\Domain\Issue\IssuePriority;
 use App\Domain\Issue\IssueStatus;
+use App\Domain\Issue\Material;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -33,6 +34,9 @@ final readonly class CreateIssueInput
         public ?IssuePriority $priority = null,
         #[Assert\Length(min: 1, max: 64)]
         public ?string $session = null,
+        public ?Material $material = null,
+        #[Assert\Length(min: 1, max: 1000)]
+        public ?string $materialReason = null,
     ) {
     }
 }

@@ -40,6 +40,30 @@ final class IssueRules
     }
 
     /**
+     * What an agent states about a new issue of a `by_issue` project, in place of an approval (D158).
+     *
+     * @return array{Material, string} The statement and its reason
+     *
+     * @throws InvalidInput
+     */
+    public static function materialStatement(?ApprovalMode $approval, ?Material $material, ?string $reason): array
+    {
+        if (null !== $approval) {
+            throw InvalidInput::field('approval', 'An agent sends only user. Send material and materialReason, and the project sets the approval.');
+        }
+
+        if (null === $material) {
+            throw InvalidInput::field('material', 'Say whether the issue is material by approvalGuidelines of the project: yes, no, or unsure, with materialReason. The project sets the approval.');
+        }
+
+        if (null === $reason || '' === trim($reason)) {
+            throw InvalidInput::field('materialReason', 'Say why, with the guideline of the project that says it.');
+        }
+
+        return [$material, trim($reason)];
+    }
+
+    /**
      * The statuses that a status change of $actor can give, with a note and a reviewer. A hand-over in the status that
      * the issue has is no status change.
      *
@@ -138,9 +162,11 @@ final class IssueRules
         return match (true) {
             in_array($status, self::NEED_PROBLEM, true) && self::isEmpty($issue->problem) => ['problem', "An issue in {$status->value} needs a problem."],
             $needsPlan && self::isEmpty($issue->plan) => ['plan', "An issue in {$status->value} needs a plan."],
-            $needsPlan && $isAgent && !self::isPlanApproved($issue, $mode) => ['plan', ApprovalMode::User === $mode
-                ? "The plan needs the approval of the user before {$status->value}, because its approval is user. ".self::ASK_THE_USER
-                : "The plan needs an approval before {$status->value}. Let another agent review it, then call approve_plan."],
+            $needsPlan && $isAgent && !self::isPlanApproved($issue, $mode) => ['plan', match ($mode) {
+                ApprovalMode::User => "The plan needs the approval of the user before {$status->value}, because its approval is user. ".self::ASK_THE_USER,
+                ApprovalMode::Self => "The plan needs an approval before {$status->value}, because each plan has one on record. Its approval is self: check the plan against problem and acceptanceCriteria, then call approve_plan without reviewer.",
+                default => "The plan needs an approval before {$status->value}. Let another agent review it, then call approve_plan.",
+            }],
             in_array($status, self::NEED_RESULT, true) && self::isEmpty($issue->result) => ['result', "An issue in {$status->value} needs a result."],
             null === WaitingFor::defaultFor($status) && null !== $issue->waitingFor => ['waitingFor', "An issue in {$status->value} waits for nobody. Send no waitingFor."],
             null !== WaitingFor::defaultFor($status) && null === $issue->waitingFor => ['waitingFor', "An issue in {$status->value} waits for its requester or its assignee."],
@@ -154,7 +180,7 @@ final class IssueRules
         $byUser = ActorKind::User === $issue->approvedBy;
 
         return match ($mode) {
-            ApprovalMode::Self => true,
+            ApprovalMode::Self => null !== $issue->approvedBy,
             ApprovalMode::User => $byUser,
             ApprovalMode::AgentReview => $byUser || (ActorKind::Agent === $issue->approvedBy && null !== $issue->reviewer),
             ApprovalMode::ByIssue => throw new \LogicException('The approval of the issue binds it, never by_issue.'),

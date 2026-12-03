@@ -9,6 +9,7 @@ use App\Domain\Identity\IssueEntryId;
 use App\Domain\Identity\IssueId;
 use App\Domain\Issue\ApprovalMode;
 use App\Domain\Issue\IssueKey;
+use App\Domain\Issue\Material;
 use App\Entity\Issue;
 use App\Entity\IssueEntry;
 use App\Entity\User;
@@ -127,6 +128,7 @@ final class IssueToolsTest extends WebTestCase
         self::storeProject($this->user->getTenantId(), 'SM');
         $this->call('create_issue', ['project' => 'SM', 'title' => 'Round invoice totals once', 'category' => 'change', 'problem' => self::PROBLEM]);
         $this->call('update_issue', ['issue' => 'SM-1', 'plan' => self::PLAN, 'result' => self::RESULT]);
+        self::approveOwnPlan($this->mcp, 'SM-1', self::SESSION);
         $issue = ['issue' => 'SM-1'];
 
         $waiting = array_map(fn (string $status): array => [$status, $this->call('set_issue_status', $issue + ['status' => $status])['waitingFor']], ['backlog', 'todo', 'in_progress', 'in_review', 'approved', 'draft']);
@@ -159,14 +161,14 @@ final class IssueToolsTest extends WebTestCase
         self::assertSame('cursor', $otherKind['field']);
     }
 
-    #[TestDox('The agent as the requester is refused with the approval user, and passes on a by_issue issue with self')]
+    #[TestDox('The agent as the requester is refused with the approval user, and passes on a by_issue issue that is not material')]
     public function testAgentAsTheRequester(): void
     {
         self::storeProject($this->user->getTenantId(), 'SM', ApprovalMode::ByIssue);
-        $request = ['project' => 'SM', 'title' => 'Bump the patch versions', 'category' => 'change', 'requester' => 'agent'];
+        $request = ['project' => 'SM', 'title' => 'Bump the patch versions', 'category' => 'change', 'requester' => 'agent', 'materialReason' => 'Patch versions only.'];
 
-        $refused = $this->refusal('create_issue', $request);
-        $created = $this->call('create_issue', $request + ['approval' => 'self']);
+        $refused = $this->refusal('create_issue', $request + ['material' => 'yes']);
+        $created = $this->call('create_issue', $request + ['material' => 'no']);
 
         self::assertSame('requester', $refused['field']);
         self::assertSame([self::AGENT_PARTY, 'requester'], [self::wholeIssue($this->mcp, $created['key'])['requester'], $created['waitingFor']]);
@@ -187,11 +189,10 @@ final class IssueToolsTest extends WebTestCase
 
     #[TestDox('Each row of the rules table refuses and allows, as the approval that binds the issue says')]
     #[DataProvider('approvalModes')]
-    public function testRulesOfEachApprovalMode(ApprovalMode $projectMode, ?ApprovalMode $approval): void
+    public function testRulesOfEachApprovalMode(ApprovalMode $projectMode, ?Material $material, ApprovalMode $mode): void
     {
-        self::storeProject($this->user->getTenantId(), 'SM', $projectMode);
-        $mode = $approval ?? (ApprovalMode::ByIssue === $projectMode ? ApprovalMode::User : $projectMode);
-        $create = fn (string $title): array => $this->call('create_issue', ['project' => 'SM', 'title' => $title, 'category' => 'change'] + (null === $approval ? [] : ['approval' => $approval->value]));
+        self::storeProject($this->user->getTenantId(), 'SM', $projectMode, notMaterialApproval: ApprovalMode::Self);
+        $create = fn (string $title): array => $this->call('create_issue', ['project' => 'SM', 'title' => $title, 'category' => 'change'] + (null === $material ? [] : ['material' => $material->value, 'materialReason' => 'The guideline about rounding.']));
         $created = $create('Round invoice totals once');
         $issue = ['issue' => $created['key']];
         $review = ['note' => 'The test passes.', 'reviewer' => 'result-reviewer'];
@@ -207,17 +208,18 @@ final class IssueToolsTest extends WebTestCase
         self::assertSame('plan', $this->refusal('set_issue_status', $issue + ['status' => 'in_progress'])['field']);
         $planRevision = $this->call('update_issue', $issue + ['plan' => self::PLAN])['planRevision'];
         self::assertIsString($planRevision);
-        $approval = $issue + ['planRevision' => $planRevision, 'reviewer' => self::REVIEWER, 'reviewNote' => self::REVIEW_NOTE];
-
-        if (ApprovalMode::Self !== $mode) {
-            self::assertSame('plan', $this->refusal('set_issue_status', $issue + ['status' => 'in_progress'])['field'], 'The plan has no approval.');
-        }
+        $ownApproval = $issue + ['planRevision' => $planRevision, 'reviewNote' => self::REVIEW_NOTE];
+        $approval = $ownApproval + ['reviewer' => self::REVIEWER];
+        self::assertSame('plan', $this->refusal('set_issue_status', $issue + ['status' => 'in_progress'])['field'], 'The plan has no approval.');
 
         if (ApprovalMode::AgentReview === $mode) {
+            self::assertSame('reviewer', $this->refusal('approve_plan', $ownApproval)['field']);
             $this->call('approve_plan', $approval);
         } elseif (ApprovalMode::User === $mode) {
             self::assertSame('issue', $this->refusal('approve_plan', $approval)['field']);
             $this->storeUserApproval($issue['issue'], $planRevision);
+        } else {
+            self::assertNull(self::wholeIssue($this->mcp, $this->call('approve_plan', $ownApproval)['key'])['planApproval']['reviewer']);
         }
 
         self::assertSame('in_progress', $this->call('set_issue_status', $issue + ['status' => 'in_progress'])['status']);
@@ -250,16 +252,16 @@ final class IssueToolsTest extends WebTestCase
     }
 
     /**
-     * @return iterable<string, array{ApprovalMode, ApprovalMode|null}> The mode of the project, and the approval of the issue
+     * @return iterable<string, array{ApprovalMode, Material|null, ApprovalMode}> The mode of the project, what the agent states, and the approval of the issue
      */
     public static function approvalModes(): iterable
     {
         foreach ([ApprovalMode::User, ApprovalMode::AgentReview, ApprovalMode::Self] as $mode) {
-            yield $mode->value => [$mode, null];
+            yield $mode->value => [$mode, null, $mode];
         }
 
-        yield 'by_issue without approval' => [ApprovalMode::ByIssue, null];
-        yield 'by_issue with self' => [ApprovalMode::ByIssue, ApprovalMode::Self];
+        yield 'by_issue, material' => [ApprovalMode::ByIssue, Material::Yes, ApprovalMode::User];
+        yield 'by_issue, not material in a project that gives self' => [ApprovalMode::ByIssue, Material::No, ApprovalMode::Self];
     }
 
     #[TestDox('list_projects returns the approval guidelines that the user saved')]
@@ -272,13 +274,13 @@ final class IssueToolsTest extends WebTestCase
         self::assertSame([['by_issue', self::GUIDELINES]], array_map(static fn (array $project): array => [$project['approvalMode'], $project['approvalGuidelines']], $this->call('list_projects', [])['items']));
     }
 
-    #[TestDox('An agent sets any approval on a new issue of a by_issue project, later changes it only to user, and sets none in a project of another mode')]
+    #[TestDox('An agent changes the approval of an issue of a by_issue project only to user, and sets none in a project of another mode')]
     public function testApprovalOfAnAgent(): void
     {
         self::storeProject($this->user->getTenantId(), 'SM', ApprovalMode::ByIssue);
         self::storeProject($this->user->getTenantId(), 'DOC', ApprovalMode::User);
-        $logged = ['issue' => $this->call('create_issue', ['project' => 'SM', 'title' => 'Fix a typo in the README', 'category' => 'change', 'approval' => 'self'])['key']];
-        $material = ['issue' => $this->call('create_issue', ['project' => 'SM', 'title' => 'Round invoice totals once', 'category' => 'change'])['key']];
+        $logged = ['issue' => $this->call('create_issue', ['project' => 'SM', 'title' => 'Fix a typo in the README', 'category' => 'change', 'material' => 'no', 'materialReason' => 'A typo.'])['key']];
+        $material = ['issue' => $this->call('create_issue', ['project' => 'SM', 'title' => 'Round invoice totals once', 'category' => 'change', 'approval' => 'user'])['key']];
 
         $lowered = $this->refusal('update_issue', $material + ['approval' => 'self']);
         $raised = $this->call('update_issue', $logged + ['approval' => 'user']);
@@ -343,6 +345,7 @@ final class IssueToolsTest extends WebTestCase
         self::storeProject($this->user->getTenantId(), 'SM');
         $issue = ['issue' => $this->call('create_issue', ['project' => 'SM', 'title' => 'Round invoice totals once', 'category' => 'change', 'problem' => self::PROBLEM, 'status' => 'todo'])['key']];
         $this->call('update_issue', $issue + ['plan' => self::PLAN]);
+        self::approveOwnPlan($this->mcp, $issue['issue'], self::SESSION);
         $this->call('set_issue_status', $issue + ['status' => 'in_progress']);
 
         $planInProgress = $this->refusal('update_issue', $issue + ['plan' => 'Another plan.']);
@@ -407,6 +410,7 @@ final class IssueToolsTest extends WebTestCase
         self::storeProject($this->user->getTenantId(), 'SM');
         $issue = ['issue' => $this->call('create_issue', ['project' => 'SM', 'title' => 'Round invoice totals once', 'category' => 'change', 'problem' => self::PROBLEM, 'acceptanceCriteria' => self::ACCEPTANCE_CRITERIA, 'status' => 'todo'])['key']];
         $this->call('update_issue', $issue + ['plan' => self::PLAN]);
+        self::approveOwnPlan($this->mcp, $issue['issue'], self::SESSION);
         $this->call('set_issue_status', $issue + ['status' => 'in_progress']);
         $this->client->loginUser($this->user, 'web');
 
@@ -710,7 +714,7 @@ final class IssueToolsTest extends WebTestCase
         $updates = self::assertToolResult($scoped, $scoped->callTool('get_issue_updates', ['project' => 'SM', 'cursor' => 0]), 'get_issue_updates');
 
         self::assertSame([['DOC', ['beta']], ['OPS', []], ['SM', ['alpha']]], array_map(static fn (array $project): array => [$project['key'], $project['repositories']], $allProjects['items']));
-        self::assertSame([['key' => 'SM', 'name' => 'Project SM', 'approvalMode' => 'self', 'approvalGuidelines' => null, 'yoloMode' => false, 'repositories' => ['alpha']]], $projects['items']);
+        self::assertSame([['key' => 'SM', 'name' => 'Project SM', 'approvalMode' => 'self', 'approvalGuidelines' => null, 'notMaterialApproval' => 'agent_review', 'unsureApproval' => 'agent_review', 'yoloMode' => false, 'repositories' => ['alpha']]], $projects['items']);
         self::assertSame(['SM-1'], array_column($issues['items'], 'key'));
         self::assertSame(['A comment of SM.'], array_column($comments['items'], 'body'));
         self::assertSame([['SM-1', \strlen('A comment of SM.')]], array_map(static fn (array $item): array => [$item['issue']['key'], $item['entry']['chars']], $updates['entries']), 'The entries of another token name.');

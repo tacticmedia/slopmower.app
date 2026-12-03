@@ -51,16 +51,18 @@ Other agents: add an HTTP MCP server with the same URL and the same `Authorizati
 Slopmower has two skills. The skill `slopmower` teaches the agent to work on the requests of a review. Run this command in the root of your repository:
 
 ```sh
-curl -fsSL https://<host>/docs/skill/SKILL.md --create-dirs -o .claude/skills/slopmower/SKILL.md
+curl -fsSL https://<host>/docs/skill/install/SKILL.md --create-dirs -o .claude/skills/slopmower/SKILL.md
 ```
 
 The skill `slopmower-issues` teaches the agent to track its work as [issues](issues.md). Install it when your repository belongs to a project:
 
 ```sh
-curl -fsSL https://<host>/docs/skill-issues/SKILL.md --create-dirs -o .claude/skills/slopmower-issues/SKILL.md
+curl -fsSL https://<host>/docs/skill-issues/install/SKILL.md --create-dirs -o .claude/skills/slopmower-issues/SKILL.md
 ```
 
-For a local run, use `http://localhost:8000/docs/skill/SKILL.md` and `http://localhost:8000/docs/skill-issues/SKILL.md`. You can commit the skill files, so that everybody who works on the repository has them. Run the commands again to get newer versions.
+For a local run, use `http://localhost:8000/docs/skill/install/SKILL.md` and `http://localhost:8000/docs/skill-issues/install/SKILL.md`. You can commit the skill files, so that everybody who works on the repository has them.
+
+Each file is short. It tells the agent to read the current text of the skill from your Slopmower server: the MCP resource `slopmower://skills/slopmower` or `slopmower://skills/slopmower-issues`, or the page `/docs/skill/SKILL.md` or `/docs/skill-issues/SKILL.md`. So you do not install a skill again when its text changes.
 
 Other agents that read Agent Skills from another directory need the files in that directory.
 

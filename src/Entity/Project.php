@@ -8,6 +8,7 @@ use App\Domain\Identity\ProjectId;
 use App\Domain\Identity\TenantId;
 use App\Domain\Issue\ApprovalMode;
 use App\Domain\Issue\IssueKey;
+use App\Domain\Issue\Material;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -36,6 +37,14 @@ class Project implements TenantOwned
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $approvalGuidelines = null;
+
+    /** D158: the approval of a new issue that an agent states as not material. Never by_issue. */
+    #[ORM\Column(enumType: ApprovalMode::class, options: ['default' => 'agent_review'])]
+    private ApprovalMode $notMaterialApproval = ApprovalMode::AgentReview;
+
+    /** D158: the approval of a new issue when the agent is not sure. Never by_issue. */
+    #[ORM\Column(enumType: ApprovalMode::class, options: ['default' => 'agent_review'])]
+    private ApprovalMode $unsureApproval = ApprovalMode::AgentReview;
 
     /** D148: the agents of the project use the YOLO features. */
     #[ORM\Column(options: ['default' => false])]
@@ -93,6 +102,38 @@ class Project implements TenantOwned
     public function getApprovalGuidelines(): ?string
     {
         return $this->approvalGuidelines;
+    }
+
+    public function getNotMaterialApproval(): ApprovalMode
+    {
+        return $this->notMaterialApproval;
+    }
+
+    public function setNotMaterialApproval(ApprovalMode $approval): void
+    {
+        $this->notMaterialApproval = $approval;
+    }
+
+    public function getUnsureApproval(): ApprovalMode
+    {
+        return $this->unsureApproval;
+    }
+
+    public function setUnsureApproval(ApprovalMode $approval): void
+    {
+        $this->unsureApproval = $approval;
+    }
+
+    /**
+     * The approval of a new issue of an agent in `by_issue` (D158). A material issue needs the user.
+     */
+    public function approvalFor(Material $material): ApprovalMode
+    {
+        return match ($material) {
+            Material::Yes => ApprovalMode::User,
+            Material::No => $this->notMaterialApproval,
+            Material::Unsure => $this->unsureApproval,
+        };
     }
 
     public function isYoloMode(): bool

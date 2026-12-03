@@ -29,6 +29,7 @@ use App\Domain\Issue\IssueRules;
 use App\Domain\Issue\IssueSection;
 use App\Domain\Issue\IssueState;
 use App\Domain\Issue\IssueStatus;
+use App\Domain\Issue\Material;
 use App\Domain\Issue\WaitingFor;
 use App\Domain\Request\CommentQuestion;
 use App\Domain\Request\RequestDecider;
@@ -71,11 +72,11 @@ final class IssueCommands
      *
      * @throws NotFound|InvalidInput
      */
-    public function create(string $projectKey, string $title, IssueCategory $category, ?string $problem, ?string $acceptanceCriteria, IssueStatus $status, Actor $actor, ?ApprovalMode $approval = null, ?IssuePartyKind $requester = null, ?IssuePartyKind $assignee = null, ?IssuePriority $priority = null, ?string $session = null): Issue
+    public function create(string $projectKey, string $title, IssueCategory $category, ?string $problem, ?string $acceptanceCriteria, IssueStatus $status, Actor $actor, ?ApprovalMode $approval = null, ?IssuePartyKind $requester = null, ?IssuePartyKind $assignee = null, ?IssuePriority $priority = null, ?string $session = null, ?Material $material = null, ?string $materialReason = null): Issue
     {
         $texts = array_filter(['problem' => $problem, 'acceptanceCriteria' => $acceptanceCriteria], static fn (?string $text): bool => null !== $text);
 
-        return $this->transactional(function (\DateTimeImmutable $now) use ($projectKey, $title, $category, $texts, $status, $actor, $approval, $requester, $assignee, $priority, $session): array {
+        return $this->transactional(function (\DateTimeImmutable $now) use ($projectKey, $title, $category, $texts, $status, $actor, $approval, $requester, $assignee, $priority, $session, $material, $materialReason): array {
             $project = $this->issues->project($projectKey, LockMode::PESSIMISTIC_WRITE);
             $issue = new Issue(
                 $project,
@@ -90,6 +91,14 @@ final class IssueCommands
                 $now,
             );
             $this->entityManager->persist($issue);
+
+            // D158: an agent states whether the issue is material, and the project sets the approval. `user` needs no statement.
+            if (ActorKind::Agent === $actor->kind && ApprovalMode::ByIssue === $project->getApprovalMode() && ApprovalMode::User !== $approval) {
+                [$stated, $reason] = IssueRules::materialStatement($approval, $material, $materialReason);
+                $approval = $project->approvalFor($stated);
+                $this->entityManager->persist(IssueEntry::materialStatement($issue, $actor, $session, $stated, $reason, $now));
+            }
+
             self::changeApproval($issue, $approval, $actor, $now, anyApproval: true);
 
             foreach ($texts as $section => $text) {
@@ -198,7 +207,8 @@ final class IssueCommands
     }
 
     /**
-     * An agent records the review of the plan by another agent, which the server cannot prove. A user approves without
+     * An agent records the review of the plan by another agent, which the server cannot prove. In the approval `self`,
+     * the agent approves its own plan, without a reviewer (D158). A user approves without
      * a reviewer and a review note, and hands an issue in draft, todo, or in_progress that waits for its requester to the
      * assignee: from draft to todo, which needs a problem (D134). In another status, the issue keeps its waitingFor.
      *
@@ -210,7 +220,14 @@ final class IssueCommands
             $byUser = ActorKind::User === $actor->kind;
 
             if (!$byUser) {
-                self::requireText('reviewer', $reviewer ?? '');
+                // D158: only agent_review needs a reviewer. In self, the agent approves its own plan.
+                if (null === $reviewer && ApprovalMode::AgentReview === $issue->getApprovalMode()) {
+                    throw InvalidInput::field('reviewer', 'The approval of this issue is agent_review: let another agent review the plan, and send its name.');
+                }
+
+                if (null !== $reviewer) {
+                    self::requireText('reviewer', $reviewer);
+                }
 
                 if (mb_strlen(trim($reviewNote ?? ''), 'UTF-8') < self::REVIEW_NOTE_MIN_CHARACTERS) {
                     throw InvalidInput::field('reviewNote', 'Must have at least 20 characters after trimming.');
@@ -431,6 +448,7 @@ final class IssueCommands
         return match (true) {
             $entry->getIssue() !== $issue || IssueEntryKind::Comment !== $entry->getKind() => throw InvalidInput::field('replaces', 'Is no comment of this issue.'),
             null !== $this->entry('entry.replaces = :id', $id) => throw InvalidInput::field('replaces', 'This comment is replaced already. Replace the comment that replaced it.'),
+            null !== $entry->get('material') => throw InvalidInput::field('replaces', 'No comment replaces the statement of create_issue about the approval.'),
             ActorKind::Agent === $actor->kind && ActorKind::User === $entry->getActor()->kind => throw InvalidInput::field('replaces', 'An agent cannot replace a comment of a user.'),
             default => $entry,
         };
@@ -576,8 +594,9 @@ final class IssueCommands
     }
 
     /**
-     * D129: only in a by_issue project. An agent sets any approval on a new issue and in YOLO mode (D148), and else only
-     * user, so it never lowers the approval of a plan that it wrote.
+     * D129: only in a by_issue project. With $anyApproval the caller sets any approval: the one that the project gives a
+     * new issue (D158), or the one of YOLO mode (D148). Else an agent sets only user, so it never lowers the approval of a
+     * plan that it wrote.
      *
      * @return ApprovalMode|null The approval before the change, or null when it did not change
      *

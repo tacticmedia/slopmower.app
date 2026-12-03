@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import type { IssueField, Question } from '../../assets/api/types/common';
-import type { IssueEntry } from '../../assets/api/types/issue';
+import type { Issue, IssueEntry } from '../../assets/api/types/issue';
 import { issueDetail, newId, USER_PARTY } from './support/builders';
 import { FakeIssues } from './support/fakeIssues';
 import { apiError, type MockApi } from './support/mockApi';
@@ -17,10 +17,10 @@ const QUESTIONS: Question[] = [
     { question: 'Which type holds the amounts?', detail: null, answer: null },
 ];
 
-/** `BILL-12` of `issue.detail.json`: in progress, with a second plan version that an agent approved, and a replaced comment. */
-async function openIssue(page: Page, api: MockApi): Promise<FakeIssues> {
+/** `BILL-12` of `issue.detail.json`: in progress, with a second plan version that an agent approved after a review, and a replaced comment. */
+async function openIssue(page: Page, api: MockApi, overrides: Partial<Issue> = {}): Promise<FakeIssues> {
     const issues = new FakeIssues(api);
-    issues.add(issueDetail());
+    issues.add(issueDetail(overrides));
     await page.goto(`/issues/${ISSUE_KEY}`);
     await expect(page.getByTestId('issue-detail')).toBeVisible();
 
@@ -222,7 +222,7 @@ test.describe('Issues', () => {
     });
 
     test('A replaced plan version is closed and names its successor, and the current one is open with "Approve plan"', async ({ page, api }) => {
-        await openIssue(page, api);
+        await openIssue(page, api, { approval: 'user' });
         const replaced = replacedEntries(page, 'section_changed');
 
         await expect(replaced).toHaveCount(1);
@@ -496,8 +496,23 @@ test.describe('Issues', () => {
         await expect(page.getByRole('heading', { level: 1 }).getByRole('link')).toHaveAttribute('href', '/issues/BILL-9');
     });
 
-    test('"Approve plan" shows for a plan that an agent approved and posts the plan revision of the page', async ({ page, api }) => {
-        await openIssue(page, api);
+    test('"Approve plan" shows only while the plan does not have the approval that its issue needs', async ({ page, api }) => {
+        const issues = new FakeIssues(api);
+        const reviewed = issueDetail().issue.planApproval;
+        issues.add(issueDetail());
+        issues.add(issueDetail({ key: 'BILL-13', approval: 'self', planApproval: null === reviewed ? null : { ...reviewed, reviewer: null } }));
+        issues.add(issueDetail({ key: 'BILL-14', planApproval: null === reviewed ? null : { ...reviewed, reviewer: null } }));
+        issues.add(issueDetail({ key: 'BILL-15', approval: 'self', planApproval: null }));
+
+        for (const [key, shown] of [[ISSUE_KEY, 0], ['BILL-13', 0], ['BILL-14', 1], ['BILL-15', 1]] as const) {
+            await page.goto(`/issues/${key}`);
+            await expect(page.getByTestId('approval-state')).toBeVisible();
+            await expect(page.getByRole('button', { name: 'Approve plan' }), key).toHaveCount(shown);
+        }
+    });
+
+    test('"Approve plan" shows for a plan that an agent approved on an issue with the approval user, and posts the plan revision of the page', async ({ page, api }) => {
+        await openIssue(page, api, { approval: 'user' });
         await expect(page.getByTestId('approval-state')).toContainText('Approved by claude-code laptop');
 
         await page.getByRole('button', { name: 'Approve plan' }).click();
@@ -518,7 +533,7 @@ test.describe('Issues', () => {
     });
 
     test('A refused approval shows the message of the server and the newest plan, which the next click approves after "Read the new plan"', async ({ page, api }) => {
-        const issues = await openIssue(page, api);
+        const issues = await openIssue(page, api, { approval: 'user' });
         await firstLiveReload(page, api);
         issues.changePlan(ISSUE_KEY, 'Round once per invoice line.');
         const approve = page.getByRole('button', { name: 'Approve plan' });

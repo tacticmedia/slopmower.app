@@ -63,15 +63,14 @@ final class DocsController extends AbstractController
     #[Cache(maxage: self::SKILL_MAX_AGE_SECONDS, public: true)]
     public function skill(Request $request, string $skill, #[MapQueryParameter] bool $download = false): Response
     {
-        $markdown = $this->catalog->skillMarkdown($skill) ?? throw $this->createNotFoundException();
-        $response = new Response($markdown, Response::HTTP_OK, [
-            'Content-Type' => 'text/markdown; charset=utf-8',
-            'Content-Disposition' => \sprintf('%s; filename="SKILL.md"', $download ? 'attachment' : 'inline'),
-        ]);
-        $response->setEtag(hash('sha256', $markdown));
-        $response->isNotModified($request);
+        return self::skillFile($request, $this->catalog->skillMarkdown($skill) ?? throw $this->createNotFoundException(), $download);
+    }
 
-        return $response;
+    #[Route('/{skill}/install/SKILL.md', name: 'docs_skill_install', requirements: ['skill' => 'skill|skill-issues'], methods: ['GET'])]
+    #[Cache(maxage: self::SKILL_MAX_AGE_SECONDS, public: true)]
+    public function skillInstall(Request $request, string $skill): Response
+    {
+        return self::skillFile($request, $this->catalog->skillInstallMarkdown($skill) ?? throw $this->createNotFoundException(), download: false);
     }
 
     #[Route('/schemas/v1/{name}.schema.json', name: 'docs_schema', methods: ['GET'])]
@@ -80,5 +79,17 @@ final class DocsController extends AbstractController
         $path = $this->catalog->schemaPath($name) ?? throw $this->createNotFoundException();
 
         return new BinaryFileResponse($path, headers: ['Content-Type' => 'application/schema+json']);
+    }
+
+    private static function skillFile(Request $request, string $markdown, bool $download): Response
+    {
+        $response = new Response($markdown, Response::HTTP_OK, [
+            'Content-Type' => 'text/markdown; charset=utf-8',
+            'Content-Disposition' => \sprintf('%s; filename="SKILL.md"', $download ? 'attachment' : 'inline'),
+        ]);
+        $response->setEtag(hash('sha256', $markdown));
+        $response->isNotModified($request);
+
+        return $response;
     }
 }

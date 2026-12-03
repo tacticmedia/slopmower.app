@@ -64,7 +64,7 @@ final class IssueApiTest extends WebTestCase
         $todo = self::assertApiResponse(self::apiRequest($this->client, 'GET', '/api/v1/projects/SM/issues?status=todo'), 200, 'lists.schema.json#/$defs/IssuePage');
         $detail = self::assertApiResponse(self::apiRequest($this->client, 'GET', '/api/v1/issues/SM-2'), 200, 'issue.schema.json#/$defs/IssueDetail');
 
-        self::assertSame([['key' => 'SM', 'name' => 'Project SM', 'approvalMode' => 'self', 'approvalGuidelines' => null, 'yoloMode' => false, 'repositories' => ['alpha']]], $projects['items']);
+        self::assertSame([['key' => 'SM', 'name' => 'Project SM', 'approvalMode' => 'self', 'approvalGuidelines' => null, 'notMaterialApproval' => 'agent_review', 'unsureApproval' => 'agent_review', 'yoloMode' => false, 'repositories' => ['alpha']]], $projects['items']);
         self::assertSame(['SM-1', 'SM-2'], array_column($issues['items'], 'key'), 'In rank order.');
         self::assertSame(['SM-2'], array_column($todo['items'], 'key'));
         self::assertSame(['SM-2', self::PROBLEM, []], [$detail['issue']['key'], $detail['issue']['problem'], $detail['thread']], 'A section version has no text.');
@@ -436,7 +436,7 @@ final class IssueApiTest extends WebTestCase
         self::assertSame('in_progress', $after['status']);
     }
 
-    #[TestDox('In a by_issue project, I7 of a user changes the approval from user to self, so an agent starts without an approval, and refuses by_issue')]
+    #[TestDox('In a by_issue project, I7 of a user changes the approval from user to self, so the agent approves its own plan and starts, and refuses by_issue')]
     public function testUserChangesTheApproval(): void
     {
         self::storeProject($this->user->getTenantId(), 'SM', ApprovalMode::ByIssue);
@@ -446,6 +446,7 @@ final class IssueApiTest extends WebTestCase
 
         $before = self::assertToolError($this->mcp->callTool('set_issue_status', $start), 'invalid_input');
         $lowered = self::assertApiResponse($approval('self'), 200, self::ISSUE);
+        self::approveOwnPlan($this->mcp, 'SM-1', self::SESSION);
         $started = $this->agent('set_issue_status', $start);
         $byIssue = self::assertApiError($approval('by_issue'), 422, 'invalid_input');
 
@@ -510,6 +511,7 @@ final class IssueApiTest extends WebTestCase
         self::storeProject($this->user->getTenantId(), 'SM');
         self::storeProject($this->user->getTenantId(), 'DOC');
         $this->plannedIssue('todo');
+        self::approveOwnPlan($this->mcp, 'SM-1', self::SESSION);
         $this->agent('update_issue', ['issue' => 'SM-1', 'result' => 'Added `TaxRounding::perInvoice()` in a1b2c3d.']);
         $this->agent('set_issue_status', ['issue' => 'SM-1', 'status' => 'in_review']);
 
@@ -697,16 +699,18 @@ final class IssueApiTest extends WebTestCase
     }
 
     /**
-     * SM-1 with a problem and a plan, in $status.
+     * SM-1 with a problem and a plan, in $status. In a by_issue project its approval is user. In a status after todo,
+     * the agent approved its own plan.
      *
      * @return string The plan revision
      */
     private function plannedIssue(string $status): string
     {
-        $this->agent('create_issue', ['project' => 'SM', 'title' => 'Round invoice totals once', 'category' => 'change', 'problem' => self::PROBLEM, 'status' => 'todo']);
+        $this->agent('create_issue', ['project' => 'SM', 'title' => 'Round invoice totals once', 'category' => 'change', 'problem' => self::PROBLEM, 'status' => 'todo', 'material' => 'yes', 'materialReason' => 'It changes the totals.']);
         $planRevision = (string) $this->agent('update_issue', ['issue' => 'SM-1', 'plan' => self::PLAN])['planRevision'];
 
         if ('todo' !== $status) {
+            self::approveOwnPlan($this->mcp, 'SM-1', self::SESSION);
             $this->agent('set_issue_status', ['issue' => 'SM-1', 'status' => $status]);
         }
 

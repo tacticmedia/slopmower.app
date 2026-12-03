@@ -905,6 +905,28 @@
           ],
           "description": "Markdown. Absent or null keeps the guidelines, and whitespace only removes them."
         },
+        "notMaterialApproval": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/IssueApproval"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Absent or null keeps it. The approval of a new issue that an agent states as not material (D158)."
+        },
+        "unsureApproval": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/IssueApproval"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Absent or null keeps it. The approval of a new issue when the agent is not sure whether it is material (D158)."
+        },
         "yoloMode": {
           "type": ["boolean", "null"],
           "description": "Absent or null keeps it. True lets the agents of the project use the YOLO features (D148)."
@@ -984,7 +1006,7 @@
               "type": "null"
             }
           ],
-          "description": "Only in a project with the approval mode by_issue. Absent or null: user."
+          "description": "Only in a project with the approval mode by_issue. A user: absent or null is user. An agent sends only user, and without it the project sets the approval from material (D158)."
         },
         "requester": {
           "anyOf": [
@@ -1029,6 +1051,30 @@
             }
           ],
           "description": "The agent session that writes (D130). The first entries of the issue store it (D157). The server ignores it for a user."
+        },
+        "material": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/Material"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "An agent in a by_issue project without the approval user must send it (D158). The server ignores it for a user and in another approval mode."
+        },
+        "materialReason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why material has its value. Required with material. A comment of the issue holds it."
         }
       }
     },

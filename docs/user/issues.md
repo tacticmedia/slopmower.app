@@ -66,10 +66,10 @@ The approval mode of a project says what an agent does without you. You can appr
 |---|---|
 | User approval | You approve the plan and accept the work. An agent cannot end the issue without you. |
 | Agent review | A second agent reviews the plan and the work. Then the agent approves the plan and ends the issue, with the review on record. |
-| No approval | The agent starts without a plan approval. It checks its own work and ends the issue. |
-| Per issue | Each issue has one of these three. An agent chooses it by your guidelines when it creates the issue, and you change it on the issue. |
+| No approval | The agent approves its own plan, and the approval is on record. It checks its own work and ends the issue. |
+| Per issue | Each issue has one of these three. An agent says whether a new issue is material by your guidelines, and the project sets the approval. You change it on the issue. |
 
-With **Per issue**, the project settings have the field **Guidelines for the agent**. Write there which change needs your approval and which change an agent does on its own. Where your guidelines do not cover a change, the agent chooses **User approval**. Without [YOLO mode](#yolo-mode), an agent can change the approval of an issue only to **User approval**.
+With **Per issue**, the project settings have the field **Guidelines for the agent**. Write there which change is material and needs your approval. When an agent creates an issue, it says whether the issue is material, with its reason, and the issue shows that statement as a comment. A material issue gets **User approval**. The settings **Approval of an issue that is not material** and **Approval of an issue when the agent is not sure** say what the other issues get. Each is **Agent review** in a new project. The agent cannot choose the approval. Without [YOLO mode](#yolo-mode), an agent can change the approval of an issue only to **User approval**.
 
 An issue with the approval **No approval** shows that label in the lists.
 
@@ -112,7 +112,7 @@ The header shows the title with the key, the status, the waiting label, the cate
 
 The row **Current** links to the current version of each section. **Revise** opens a section in the editor, and **Write** adds a section that has no text. **Show changes** marks the words that changed from the version before.
 
-- **Approve plan** approves the current plan. **Request changes** sends your comment to the agent and gives the next step back to it.
+- **Approve plan** approves the current plan. It shows while the plan does not have the approval that its issue needs. **Plan approval** in the sidebar names who approved the plan. **Request changes** sends your comment to the agent and gives the next step back to it.
 - When the agent asks questions, answer each one with **Yes**, **No**, or a text, then click **Send answers**. **Send answers and hand over** also gives the next step back to the agent. **Dismiss** closes the questions without an answer.
 - The comment box has a **Label** menu. The **Label** menu above the timeline shows only the comments of one label.
 

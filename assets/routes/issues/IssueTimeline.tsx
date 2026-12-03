@@ -8,7 +8,7 @@ import { MarkdownBody } from '../../comments/MarkdownBody';
 import { QuestionList } from '../../comments/Questions';
 import { APPROVAL_MODE_NAMES } from './ApprovalModeField';
 import { ActorName, CommentLabelBadge, CommentLabelFilter, NoCommentWithLabel } from './CommentParts';
-import { answeredAfterPlan, canApprove, hasText, isOpenQuestion, planChangeRequest, SectionEditor, sectionTitle, useSectionWrite } from './IssueSection';
+import { answeredAfterPlan, hasPlanWithoutUserApproval, hasText, isOpenQuestion, planChangeRequest, SectionEditor, sectionTitle, useSectionWrite } from './IssueSection';
 import { ISSUE_CATEGORY_TEXT, IssueStatusLabel } from './IssueStatusLabel';
 import styles from './Issues.module.css';
 import { labelFilter } from './issueData';
@@ -60,7 +60,7 @@ export function IssueTimeline({ issue, thread }: { issue: Issue; thread: IssueEn
     const closed = new Map(thread.flatMap(({ label, replaces }) => (null === label || undefined === CLOSED_QUESTIONS[label] ? [] : [[replaces, CLOSED_QUESTIONS[label]] as const])));
     const changesRequest = planChangeRequest(issue, thread);
     const openQuestion = thread.find(isOpenQuestion);
-    const planFooter = undefined !== changesRequest ? <ChangesRequested request={changesRequest} /> : undefined !== openQuestion && canApprove(issue) ? <AnswerFirst question={openQuestion} /> : null;
+    const planFooter = undefined !== changesRequest ? <ChangesRequested request={changesRequest} /> : undefined !== openQuestion && hasPlanWithoutUserApproval(issue) ? <AnswerFirst question={openQuestion} /> : null;
     const answered = answeredAfterPlan(issue, thread);
     const earlierVersions = new Map(thread.flatMap((entry) => (null === entry.section || null === entry.replacedBy ? [] : [[entry.replacedBy, entry] as const])));
 

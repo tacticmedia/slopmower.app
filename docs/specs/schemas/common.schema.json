@@ -354,11 +354,15 @@
     },
     "ApprovalMode": {
       "enum": ["user", "agent_review", "self", "by_issue"],
-      "description": "Who approves a plan and ends an issue of the project. user: only a signed-in user. agent_review: also an agent, with the name of a reviewing agent and its review on record. self: no approval (D117). by_issue: the approval of each issue says it (D129)."
+      "description": "Who approves a plan and ends an issue of the project. user: only a signed-in user. agent_review: also an agent, with the name of a reviewing agent and its review on record. self: the agent approves its own plan and ends the issue (D117, D158). by_issue: the approval of each issue says it (D129)."
     },
     "IssueApproval": {
       "enum": ["user", "agent_review", "self"],
       "description": "The approval mode that binds an issue: the approval of the issue in a by_issue project, else the mode of the project (D129)."
+    },
+    "Material": {
+      "enum": ["yes", "no", "unsure"],
+      "description": "What an agent states about a new issue of a by_issue project: whether the issue is material by the approvalGuidelines of the project. The project sets the approval from it (D158)."
     },
     "IssueSection": {
       "enum": ["problem", "acceptanceCriteria", "plan", "result", "followUps", "notes"]

@@ -4377,7 +4377,7 @@ final class BundledSchemas
         ],
         '$defs' => [
             'ApprovalMode' => [
-                'description' => 'Who approves a plan and ends an issue of the project. user: only a signed-in user. agent_review: also an agent, with the name of a reviewing agent and its review on record. self: no approval (D117). by_issue: the approval of each issue says it (D129).',
+                'description' => 'Who approves a plan and ends an issue of the project. user: only a signed-in user. agent_review: also an agent, with the name of a reviewing agent and its review on record. self: the agent approves its own plan and ends the issue (D117, D158). by_issue: the approval of each issue says it (D129).',
                 'anyOf' => [
                     [
                         'enum' => ['user', 'agent_review', 'self', 'by_issue'],
@@ -4386,6 +4386,15 @@ final class BundledSchemas
                 ],
             ],
             'Cursor' => ['type' => 'string', 'description' => 'Opaque pagination cursor.'],
+            'IssueApproval' => [
+                'description' => 'The approval mode that binds an issue: the approval of the issue in a by_issue project, else the mode of the project (D129).',
+                'anyOf' => [
+                    [
+                        'enum' => ['user', 'agent_review', 'self'],
+                    ],
+                    ['type' => 'string'],
+                ],
+            ],
             'NextCursor' => [
                 'anyOf' => [
                     ['$ref' => '#/$defs/Cursor'],
@@ -4396,15 +4405,17 @@ final class BundledSchemas
                 'title' => 'Project',
                 'description' => 'A project of the issue tracker. A repository belongs to at most one project (D116).',
                 'type' => 'object',
-                'required' => ['key', 'name', 'approvalMode', 'approvalGuidelines', 'yoloMode', 'repositories'],
+                'required' => ['key', 'name', 'approvalMode', 'approvalGuidelines', 'notMaterialApproval', 'unsureApproval', 'yoloMode', 'repositories'],
                 'properties' => [
                     'key' => ['$ref' => '#/$defs/ProjectKey'],
                     'name' => ['type' => 'string'],
                     'approvalMode' => ['$ref' => '#/$defs/ApprovalMode'],
                     'approvalGuidelines' => [
                         'type' => ['string', 'null'],
-                        'description' => 'Markdown of the user: which issue needs the approval of the user, and which one an agent works on its own. In by_issue, an agent chooses the approval of a new issue by it (D129).',
+                        'description' => 'Markdown of the user: which issue needs the approval of the user, and which one an agent works on its own. In by_issue, an agent says by it whether a new issue is material (D129, D158).',
                     ],
+                    'notMaterialApproval' => ['$ref' => '#/$defs/IssueApproval', 'description' => 'In by_issue: the approval of a new issue that an agent states as not material. agent_review for a new project (D158).'],
+                    'unsureApproval' => ['$ref' => '#/$defs/IssueApproval', 'description' => 'In by_issue: the approval of a new issue when the agent is not sure whether it is material. agent_review for a new project (D158).'],
                     'yoloMode' => ['type' => 'boolean', 'description' => 'True: the agents of the project use the YOLO features. Only a signed-in user changes it (D148).'],
                     'repositories' => [
                         'type' => 'array',
@@ -5377,11 +5388,11 @@ final class BundledSchemas
                     'approvedAt' => ['$ref' => '#/$defs/DateTime'],
                     'reviewer' => [
                         'type' => ['string', 'null'],
-                        'description' => 'The name of the agent that reviewed the plan. Null for an approval of a user.',
+                        'description' => 'The name of the agent that reviewed the plan. Null for an approval of a user, and for the approval of an agent of its own plan in the approval self (D158).',
                     ],
                     'reviewNote' => [
                         'type' => ['string', 'null'],
-                        'description' => 'Markdown: the findings of the reviewer. Null for an approval of a user.',
+                        'description' => 'Markdown: the findings of the reviewer, or what the agent checked in its own plan. Null for an approval of a user.',
                     ],
                 ],
             ],

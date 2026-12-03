@@ -71,7 +71,19 @@ final class IssueRulesTest extends KernelTestCase
         yield 'agent_review: no approval' => [ApprovalMode::AgentReview, null, 'plan'];
         yield 'agent_review: approved by an agent with a reviewer' => [ApprovalMode::AgentReview, ActorKind::Agent, null];
         yield 'agent_review: approved by a user' => [ApprovalMode::AgentReview, ActorKind::User, null];
-        yield 'self: no approval' => [ApprovalMode::Self, null, null];
+        yield 'self: no approval' => [ApprovalMode::Self, null, 'plan'];
+        yield 'self: approved by an agent' => [ApprovalMode::Self, ActorKind::Agent, null];
+        yield 'self: approved by a user' => [ApprovalMode::Self, ActorKind::User, null];
+    }
+
+    #[TestDox('The approval of an agent of its own plan, without a reviewer, counts in self and not in agent_review')]
+    public function testOwnApprovalCountsOnlyInSelf(): void
+    {
+        $before = new IssueState(IssueStatus::Todo, 'Problem.', 'Plan.', null, self::REVISION, ActorKind::Agent, null, self::REVISION, WaitingFor::defaultFor(IssueStatus::Todo));
+        $inProgress = $before->withStatus(IssueStatus::InProgress);
+
+        self::assertNull(self::refusal($before, $inProgress, ApprovalMode::Self, setsStatus: true));
+        self::assertSame('plan', self::refusal($before, $inProgress, ApprovalMode::AgentReview, setsStatus: true));
     }
 
     #[TestDox('in_review, approved, and done need a result')]
@@ -129,6 +141,7 @@ final class IssueRulesTest extends KernelTestCase
         yield 'reviewer' => [ApprovalMode::AgentReview, $inReview, $inReview->withStatus(IssueStatus::Done), 'Reviewed.', null, 'done needs the name of the agent that reviewed it, because its approval is agent_review.'];
         yield 'note' => [ApprovalMode::AgentReview, $inReview, $inReview->withStatus(IssueStatus::Done), null, 'result-reviewer', 'done needs a note with the review, because its approval is agent_review.'];
         yield 'plan' => [ApprovalMode::User, $unapproved, $unapproved->withStatus(IssueStatus::InProgress), null, null, 'The plan needs the approval of the user before in_progress, because its approval is user.'];
+        yield 'plan in self' => [ApprovalMode::Self, $unapproved, $unapproved->withStatus(IssueStatus::InProgress), null, null, 'Its approval is self: check the plan against problem and acceptanceCriteria, then call approve_plan without reviewer.'];
     }
 
     #[TestDox('wont_do needs a note from every actor')]

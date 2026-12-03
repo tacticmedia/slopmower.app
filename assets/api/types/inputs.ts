@@ -1,6 +1,6 @@
 import type { AnchorInput } from './anchor';
 import type { TokenName } from './api-token';
-import type { ApprovalMode, CodeAccess, CommentLabel, CommitSha, DateTime, Delivery, IssueApproval, IssueCategory, IssueKey, IssuePartyKind, IssuePriority, IssueStatus, Markdown, ProjectKey, PullRequestUrl, RepoPath, RequestType, Tour, Ulid, UnifiedDiff, WaitingFor } from './common';
+import type { ApprovalMode, CodeAccess, CommentLabel, CommitSha, DateTime, Delivery, IssueApproval, IssueCategory, IssueKey, IssuePartyKind, IssuePriority, IssueStatus, Markdown, Material, ProjectKey, PullRequestUrl, RepoPath, RequestType, Tour, Ulid, UnifiedDiff, WaitingFor } from './common';
 import type { LocalDirectory } from './repository';
 
 export type ConnectRepositoryInput =
@@ -216,6 +216,10 @@ export type UpdateProjectInput = {
     /** Absent or null keeps them. Whitespace only removes them. */
     approvalGuidelines?: string | null;
     /** Absent or null keeps it. */
+    notMaterialApproval?: IssueApproval | null;
+    /** Absent or null keeps it. */
+    unsureApproval?: IssueApproval | null;
+    /** Absent or null keeps it. */
     yoloMode?: boolean | null;
     /** The whole list of the repositories of the project. Absent or null keeps it. */
     repositoryIds?: Ulid[] | null;
@@ -228,7 +232,7 @@ export type CreateIssueInput = {
     acceptanceCriteria?: Markdown | null;
     /** Absent or null: draft. */
     status?: Extract<IssueStatus, 'draft' | 'backlog' | 'todo'> | null;
-    /** Only in a `by_issue` project. */
+    /** Only in a `by_issue` project. An agent sends only `user`, and without it the project sets the approval from `material` (D158). */
     approval?: IssueApproval | null;
     /** `user` is the user of the caller. Absent or null: `user`. */
     requester?: IssuePartyKind | null;
@@ -238,6 +242,10 @@ export type CreateIssueInput = {
     priority?: IssuePriority | null;
     /** The agent session that writes (D130). The first entries of the issue store it (D157), and the server ignores it for a user. */
     session?: string | null;
+    /** An agent in a `by_issue` project without the approval `user` must send it (D158). The server ignores it for a user. */
+    material?: Material | null;
+    /** Required with `material`. A comment of the issue holds it. */
+    materialReason?: string | null;
 };
 
 /** Exactly one key: an issue of the same project and category. */

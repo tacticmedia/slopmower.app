@@ -85,7 +85,7 @@ final class YoloModeTest extends WebTestCase
         self::assertSame(self::OTHER, $taken['claim']['session']);
     }
 
-    #[TestDox('resources/list names yolo_mode, and resources/read returns each project of the token with its YOLO mode')]
+    #[TestDox('resources/list names yolo_mode and the two skills, resources/read returns each project of the token with its YOLO mode, and each skill resource returns the text of its skill')]
     public function testResource(): void
     {
         $this->turnOnYoloMode();
@@ -95,7 +95,16 @@ final class YoloModeTest extends WebTestCase
 
         self::assertIsArray($listed);
         self::assertIsArray($read);
-        self::assertSame([['slopmower://yolo_mode', 'yolo_mode', 'application/json']], array_map(static fn (array $resource): array => [$resource['uri'], $resource['name'], $resource['mimeType']], $listed));
+        $resources = array_map(static fn (array $resource): array => [$resource['uri'], $resource['name'], $resource['mimeType']], $listed);
+        sort($resources);
+
+        self::assertSame([['slopmower://skills/slopmower', 'skill_slopmower', 'text/markdown'], ['slopmower://skills/slopmower-issues', 'skill_slopmower_issues', 'text/markdown'], ['slopmower://yolo_mode', 'yolo_mode', 'application/json']], $resources);
+
+        foreach (['slopmower' => 'skill', 'slopmower-issues' => 'skill-issues'] as $name => $directory) {
+            $skill = $this->mcp->request('resources/read', ['uri' => "slopmower://skills/{$name}"])['result']['contents'][0] ?? null;
+            self::assertSame(['text/markdown', (string) file_get_contents(\dirname(__DIR__, 3)."/docs/user/{$directory}/SKILL.md")], [$skill['mimeType'] ?? null, $skill['text'] ?? null], $name);
+        }
+
         self::assertSame('application/json', $read[0]['mimeType']);
         self::assertSame(['projects' => [['key' => 'OPS', 'yoloMode' => false], ['key' => 'SM', 'yoloMode' => true]]], json_decode($read[0]['text'], true, flags: \JSON_THROW_ON_ERROR));
     }

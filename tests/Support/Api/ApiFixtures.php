@@ -60,11 +60,12 @@ trait ApiFixtures
     /**
      * A project of the issue tracker, which owns $repository when one is given. Clears the entity manager.
      */
-    private static function storeProject(TenantId $tenantId, string $key, ApprovalMode $approvalMode = ApprovalMode::Self, ?Repository $repository = null): Project
+    private static function storeProject(TenantId $tenantId, string $key, ApprovalMode $approvalMode = ApprovalMode::Self, ?Repository $repository = null, ApprovalMode $notMaterialApproval = ApprovalMode::AgentReview): Project
     {
         $container = self::getContainer();
         $entityManager = $container->get(EntityManagerInterface::class);
         $project = new Project($tenantId, $key, "Project {$key}", $approvalMode, Clock::get()->now());
+        $project->setNotMaterialApproval($notMaterialApproval);
         $entityManager->persist($project);
 
         if (null !== $repository) {

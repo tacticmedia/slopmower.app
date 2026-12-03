@@ -191,12 +191,12 @@
           "type": ["string", "null"],
           "minLength": 1,
           "maxLength": 64,
-          "description": "The name of the agent that reviewed the plan. Null for an approval of a user."
+          "description": "The name of the agent that reviewed the plan. Null for an approval of a user, and for the approval of an agent of its own plan in the approval self (D158)."
         },
         "reviewNote": {
           "type": ["string", "null"],
           "maxLength": 65536,
-          "description": "Markdown: the findings of the reviewer. Null for an approval of a user."
+          "description": "Markdown: the findings of the reviewer, or what the agent checked in its own plan. Null for an approval of a user."
         }
       }
     },

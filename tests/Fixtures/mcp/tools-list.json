@@ -22,18 +22,22 @@
                     "description": "planRevision of the issue, as the reviewer read it",
                     "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$"
                 },
-                "reviewer": {
-                    "type": "string",
-                    "description": "Name of the agent or subagent that reviewed the plan",
-                    "minLength": 1,
-                    "maxLength": 64,
-                    "pattern": "^[^\\x00]*$"
-                },
                 "reviewNote": {
                     "type": "string",
-                    "description": "Markdown: the findings of the reviewer, at least 20 characters",
+                    "description": "Markdown: the findings of the reviewer, at least 20 characters. In the approval self: what you checked",
                     "minLength": 20,
                     "maxLength": 65536,
+                    "pattern": "^[^\\x00]*$"
+                },
+                "reviewer": {
+                    "type": [
+                        "null",
+                        "string"
+                    ],
+                    "default": null,
+                    "description": "Name of the agent or subagent that reviewed the plan. Required in the approval agent_review. Never your own name: in the approval self, send none",
+                    "minLength": 1,
+                    "maxLength": 64,
                     "pattern": "^[^\\x00]*$"
                 }
             },
@@ -41,11 +45,10 @@
                 "issue",
                 "session",
                 "planRevision",
-                "reviewer",
                 "reviewNote"
             ]
         },
-        "description": "Record that another agent or subagent reviewed the plan of an issue. Use it in a project with approvalMode agent_review, before you set in_progress. The reviewer reads plan of planRevision and notes, and checks that plan solves problem and that notes does nothing that plan does not say; reviewer is its name and reviewNote its findings. The author of a plan does not review it. Fails with invalid_input in approvalMode user, for an issue without a plan, and for a planRevision that is not the newest: then call get_issue with fields plan and review the newest plan. A plan with new text clears the approval. The call holds the issue for your session for 2 hours, and is refused on session while another session holds it. A call after which the issue waits for a user or for nobody ends the claim.",
+        "description": "Record the approval of the plan of an issue, before you set in_progress. In the approval agent_review, another agent or subagent reviews the plan: it reads plan of planRevision and notes, and checks that plan solves problem and that notes does nothing that plan does not say; reviewer is its name and reviewNote its findings. The author of a plan does not review it. In the approval self, you approve your own plan: check the same, send no reviewer, and say in reviewNote what you checked. Fails with invalid_input in the approval user, for an issue without a plan, and for a planRevision that is not the newest: then call get_issue with fields plan and review the newest plan. A plan with new text clears the approval. The call holds the issue for your session for 2 hours, and is refused on session while another session holds it. A call after which the issue waits for a user or for nobody ends the claim.",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,
@@ -260,7 +263,32 @@
                         "self",
                         null
                     ],
-                    "description": "Only in approvalMode by_issue: who approves the plan and ends this issue. Null: user"
+                    "description": "Only in approvalMode by_issue. An agent sends only user, to raise the approval above what material gives. Null: the project sets the approval from material"
+                },
+                "material": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "default": null,
+                    "enum": [
+                        "yes",
+                        "no",
+                        "unsure",
+                        null
+                    ],
+                    "description": "Required in approvalMode by_issue without approval user: is the issue material by approvalGuidelines of the project? yes: it needs the user. no and unsure: the project sets the approval. Ignored in another approvalMode"
+                },
+                "materialReason": {
+                    "type": [
+                        "null",
+                        "string"
+                    ],
+                    "default": null,
+                    "description": "Required with material: why, with the guideline that says it. The thread of the issue shows it",
+                    "minLength": 1,
+                    "maxLength": 1000,
+                    "pattern": "^[^\\x00]*$"
                 },
                 "requester": {
                     "type": [
@@ -323,7 +351,7 @@
                 "category"
             ]
         },
-        "description": "Create an issue of a project. Its key is the project key, a hyphen, and the next number of the project, for example SM-12. Look through the open issues of the project first, and continue one that covers the request. category is bug when something that exists is wrong against its specification, its documentation, or its evident intent, and change for all else: a feature, an alteration, a refactoring, or an upgrade. status is draft while the problem is incomplete, and backlog or todo when it is ready; backlog and todo need problem. Write problem and acceptanceCriteria together: problem says what is wrong or wanted, and acceptanceCriteria how to tell that the issue is done. In approvalMode by_issue, choose approval by approvalGuidelines: self or agent_review only where a guideline says so, else user. requester asks for the work and accepts it, and assignee does it: user is the user of your token, agent is any agent. By default the user requests and an agent works. Set requester agent only for work that no user asked for, on an issue whose approval is not user. priority places the issue among the open issues of its category: none, the default, for a follow-up or an idea; a higher value only when the user said how urgent the work is, or the approvalGuidelines say so. Write technical English, as short as possible, and only what a later reader needs.",
+        "description": "Create an issue of a project. Its key is the project key, a hyphen, and the next number of the project, for example SM-12. Look through the open issues of the project first, and continue one that covers the request. category is bug when something that exists is wrong against its specification, its documentation, or its evident intent, and change for all else: a feature, an alteration, a refactoring, or an upgrade. status is draft while the problem is incomplete, and backlog or todo when it is ready; backlog and todo need problem. Write problem and acceptanceCriteria together: problem says what is wrong or wanted, and acceptanceCriteria how to tell that the issue is done. In approvalMode by_issue, you do not choose the approval: say in material whether the issue is material by approvalGuidelines, yes, no, or unsure, with materialReason, and the project sets the approval. Send approval user only to raise it. requester asks for the work and accepts it, and assignee does it: user is the user of your token, agent is any agent. By default the user requests and an agent works. Set requester agent only for work that no user asked for, on an issue whose approval is not user. priority places the issue among the open issues of its category: none, the default, for a follow-up or an idea; a higher value only when the user said how urgent the work is, or the approvalGuidelines say so. Write technical English, as short as possible, and only what a later reader needs.",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,
@@ -966,7 +994,7 @@
                 }
             }
         },
-        "description": "List the projects of the issue tracker that this token sees, with key, name, approvalMode, approvalGuidelines, yoloMode, and the names of their repositories. Track the work on a repository as issues of the project that lists it. A token of one repository sees only the project of that repository.",
+        "description": "List the projects of the issue tracker that this token sees, with key, name, approvalMode, approvalGuidelines, notMaterialApproval and unsureApproval, which are the approval of a new issue by its material, yoloMode, and the names of their repositories. Track the work on a repository as issues of the project that lists it. A token of one repository sees only the project of that repository.",
         "annotations": {
             "readOnlyHint": true,
             "destructiveHint": false,

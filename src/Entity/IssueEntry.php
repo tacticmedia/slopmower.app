@@ -14,6 +14,7 @@ use App\Domain\Issue\IssueEntryKind;
 use App\Domain\Issue\IssueField;
 use App\Domain\Issue\IssueSection;
 use App\Domain\Issue\IssueStatus;
+use App\Domain\Issue\Material;
 use App\Domain\Issue\WaitingFor;
 use App\Domain\Request\CommentQuestion;
 use Doctrine\DBAL\Types\Types;
@@ -104,6 +105,14 @@ class IssueEntry implements TenantOwned
     }
 
     /**
+     * What an agent states in `create_issue` of a `by_issue` project (D158). No comment replaces it.
+     */
+    public static function materialStatement(Issue $issue, Actor $actor, ?string $session, Material $material, string $reason, \DateTimeImmutable $createdAt): self
+    {
+        return new self($issue, $actor, $session, IssueEntryKind::Comment, "Material: {$material->value}. {$reason}", ['material' => $material->value], $createdAt, CommentLabel::Comment);
+    }
+
+    /**
      * $from equal to $to is a hand-over (D134).
      */
     public static function statusChanged(Issue $issue, Actor $actor, ?string $session, IssueStatus $from, IssueStatus $to, ?WaitingFor $waitingFor, ?string $note, ?string $reviewer, \DateTimeImmutable $createdAt): self
@@ -190,8 +199,8 @@ class IssueEntry implements TenantOwned
     }
 
     /**
-     * `from`, `to`, `waitingFor`, `note`, `reviewer`, `section`, `reviewNote`, `planRevision`, `field`, `oldValue`, or
-     * `newValue`. Null for a key of another kind.
+     * `from`, `to`, `waitingFor`, `note`, `reviewer`, `section`, `reviewNote`, `planRevision`, `field`, `oldValue`,
+     * `newValue`, or `material`. Null for a key of another kind.
      */
     public function get(string $key): ?string
     {

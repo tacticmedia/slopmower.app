@@ -1,20 +1,38 @@
-import { Button, Checkbox, CheckboxGroup, FormControl, Heading, Link, TextInput } from '@primer/react';
+import { Button, Checkbox, CheckboxGroup, FormControl, Heading, Link, Select, TextInput } from '@primer/react';
 import { InlineMessage } from '@primer/react/experimental';
 import { useId, useRef, useState } from 'react';
 import { Link as RouterLink, useFetcher, useLoaderData } from 'react-router';
 import type { ActionResult } from '../../api/actionResult';
+import { ISSUE_APPROVALS, type IssueApproval } from '../../api/types/common';
 import { MarkdownEditor } from '../../comments/MarkdownEditor';
 import { ActionErrorMessage } from '../../layout/ActionErrorMessage';
 import { useDocumentTitle } from '../../layout/useDocumentTitle';
 import { useSubmitOnce } from '../../layout/useSubmitOnce';
-import { ApprovalModeField } from './ApprovalModeField';
+import { APPROVAL_MODE_NAMES, ApprovalModeField } from './ApprovalModeField';
 import styles from './Issues.module.css';
 import type { ProjectSettingsData } from './issueData';
 
+/** The approval that the project gives a new issue of an agent, by what the agent states about it (D158). */
+function MaterialApprovalField({ name, label, caption, value }: { name: 'notMaterialApproval' | 'unsureApproval'; label: string; caption: string; value: IssueApproval }) {
+    return (
+        <FormControl>
+            <FormControl.Label>{label}</FormControl.Label>
+            <Select name={name} defaultValue={value} block>
+                {ISSUE_APPROVALS.map((approval) => (
+                    <Select.Option key={approval} value={approval}>
+                        {APPROVAL_MODE_NAMES[approval]}
+                    </Select.Option>
+                ))}
+            </Select>
+            <FormControl.Caption>{caption}</FormControl.Caption>
+        </FormControl>
+    );
+}
+
 /**
  * The name, the approval mode, YOLO mode, and the repositories of a project: one form, one P3. A repository belongs to at most one
- * project, so a repository of another project is disabled and names that project. The guidelines show for `by_issue`
- * only, and P3 keeps them while they are hidden (D129).
+ * project, so a repository of another project is disabled and names that project. The guidelines and the two approvals
+ * by material show for `by_issue` only, and P3 keeps them while they are hidden (D129, D158).
  */
 export function ProjectSettingsRoute() {
     const { project, projects, repositories } = useLoaderData<ProjectSettingsData>();
@@ -59,21 +77,35 @@ export function ProjectSettingsRoute() {
                 </FormControl>
                 <ApprovalModeField value={project.approvalMode} onChange={setMode} />
                 {'by_issue' === mode && (
-                    <FormControl id={guidelinesId}>
-                        <FormControl.Label>Guidelines for the agent</FormControl.Label>
-                        <MarkdownEditor
-                            ref={guidelinesField}
-                            id={guidelinesId}
-                            value={guidelines}
-                            onChange={setGuidelines}
-                            preview={preview}
-                            onPreviewChange={setPreview}
-                            placeholder="Which change needs your approval, and which one an agent does on its own"
-                            readOnly={busy}
+                    <>
+                        <FormControl id={guidelinesId}>
+                            <FormControl.Label>Guidelines for the agent</FormControl.Label>
+                            <MarkdownEditor
+                                ref={guidelinesField}
+                                id={guidelinesId}
+                                value={guidelines}
+                                onChange={setGuidelines}
+                                preview={preview}
+                                onPreviewChange={setPreview}
+                                placeholder="Which change is material and needs your approval"
+                                readOnly={busy}
+                            />
+                            <input type="hidden" name="approvalGuidelines" value={guidelines} />
+                            <FormControl.Caption>An agent reads them when it creates an issue, and says whether the issue is material. A material issue gets User approval.</FormControl.Caption>
+                        </FormControl>
+                        <MaterialApprovalField
+                            name="notMaterialApproval"
+                            label="Approval of an issue that is not material"
+                            caption="For a new issue that the agent states as not material by your guidelines."
+                            value={project.notMaterialApproval}
                         />
-                        <input type="hidden" name="approvalGuidelines" value={guidelines} />
-                        <FormControl.Caption>An agent reads them when it creates an issue, and chooses User approval where they do not cover it.</FormControl.Caption>
-                    </FormControl>
+                        <MaterialApprovalField
+                            name="unsureApproval"
+                            label="Approval of an issue when the agent is not sure"
+                            caption="For a new issue when the agent cannot tell from your guidelines whether it is material."
+                            value={project.unsureApproval}
+                        />
+                    </>
                 )}
                 <FormControl>
                     <Checkbox name="yoloMode" value="true" defaultChecked={project.yoloMode} />

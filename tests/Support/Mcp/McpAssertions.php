@@ -72,6 +72,18 @@ trait McpAssertions
     }
 
     /**
+     * The agent approves the plan of the issue as its own, which the approval `self` needs before the work (D158).
+     *
+     * @return array<string, mixed> The structuredContent of approve_plan
+     */
+    private static function approveOwnPlan(McpTestClient $mcp, string $key, string $session): array
+    {
+        $planRevision = self::assertToolResult($mcp, $mcp->callTool('get_issue', ['issue' => $key]), 'get_issue')['issue']['planRevision'];
+
+        return self::assertToolResult($mcp, $mcp->callTool('approve_plan', ['issue' => $key, 'session' => $session, 'planRevision' => $planRevision, 'reviewNote' => 'The plan solves the problem and meets the criteria.']), 'approve_plan');
+    }
+
+    /**
      * @return array<string, mixed> `issue` of get_issue with every part
      */
     private static function wholeIssue(McpTestClient $mcp, string $key): array
