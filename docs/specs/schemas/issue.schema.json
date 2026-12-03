@@ -489,7 +489,7 @@
     },
     "IssueComment": {
       "type": "object",
-      "required": ["id", "issue", "label", "actor", "createdAt", "body", "chars", "questions"],
+      "required": ["id", "issue", "label", "actor", "session", "createdAt", "body", "chars", "questions"],
       "description": "A comment entry with its issue: an item of I5 and list_comments.",
       "properties": {
         "id": {
@@ -504,6 +504,17 @@
         },
         "actor": {
           "$ref": "actor.schema.json"
+        },
+        "session": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/SessionName"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The agent session that wrote the comment (D130). Null for a user."
         },
         "createdAt": {
           "$ref": "common.schema.json#/$defs/DateTime"

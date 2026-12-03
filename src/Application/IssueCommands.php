@@ -71,11 +71,11 @@ final class IssueCommands
      *
      * @throws NotFound|InvalidInput
      */
-    public function create(string $projectKey, string $title, IssueCategory $category, ?string $problem, ?string $acceptanceCriteria, IssueStatus $status, Actor $actor, ?ApprovalMode $approval = null, ?IssuePartyKind $requester = null, ?IssuePartyKind $assignee = null, ?IssuePriority $priority = null): Issue
+    public function create(string $projectKey, string $title, IssueCategory $category, ?string $problem, ?string $acceptanceCriteria, IssueStatus $status, Actor $actor, ?ApprovalMode $approval = null, ?IssuePartyKind $requester = null, ?IssuePartyKind $assignee = null, ?IssuePriority $priority = null, ?string $session = null): Issue
     {
         $texts = array_filter(['problem' => $problem, 'acceptanceCriteria' => $acceptanceCriteria], static fn (?string $text): bool => null !== $text);
 
-        return $this->transactional(function (\DateTimeImmutable $now) use ($projectKey, $title, $category, $texts, $status, $actor, $approval, $requester, $assignee, $priority): array {
+        return $this->transactional(function (\DateTimeImmutable $now) use ($projectKey, $title, $category, $texts, $status, $actor, $approval, $requester, $assignee, $priority, $session): array {
             $project = $this->issues->project($projectKey, LockMode::PESSIMISTIC_WRITE);
             $issue = new Issue(
                 $project,
@@ -93,7 +93,7 @@ final class IssueCommands
             self::changeApproval($issue, $approval, $actor, $now, anyApproval: true);
 
             foreach ($texts as $section => $text) {
-                $this->changeSection($issue, IssueSection::from($section), $text, $actor, null, $now);
+                $this->changeSection($issue, IssueSection::from($section), $text, $actor, $session, $now);
             }
 
             $this->entityManager->flush();

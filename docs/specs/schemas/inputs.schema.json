@@ -1018,6 +1018,17 @@
             }
           ],
           "description": "The place among the open issues of the category. Absent or null: none, the last place."
+        },
+        "session": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/SessionName"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The agent session that writes (D130). The first entries of the issue store it (D157). The server ignores it for a user."
         }
       }
     },

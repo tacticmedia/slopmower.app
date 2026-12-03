@@ -41,7 +41,7 @@ class IssueEntry implements TenantOwned
     #[ORM\Embedded]
     private ActorEmbeddable $actor;
 
-    /** The agent session that wrote it (D130). Null for a user, for create_issue, and for an entry from before the column. */
+    /** The agent session that wrote it (D130). Null for a user, for a create_issue without session, and for an entry from before the column. */
     #[ORM\Column(length: 64, nullable: true)]
     private ?string $session;
 

@@ -304,6 +304,17 @@
                         null
                     ],
                     "description": "The place among the open issues of the category. top: first. urgent, high, normal, low: after the first 10, 25, 50, or 75 percent. none or null: last"
+                },
+                "session": {
+                    "type": [
+                        "null",
+                        "string"
+                    ],
+                    "default": null,
+                    "description": "Your session name, the same in each write: the directory name of your working tree, a hyphen, and 4 hex digits, in Claude Code the first 4 characters of CLAUDE_CODE_SESSION_ID, else random digits kept in the file slopmower-session of your git directory. A subagent sends the name of the agent that started it.",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "pattern": "^[^\\x00]*$"
                 }
             },
             "required": [

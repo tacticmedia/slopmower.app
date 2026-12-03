@@ -316,10 +316,10 @@ export class FakeIssues {
             const items = [...this.issues.values()]
                 .filter(({ issue }) => issue.project.key === params.projectKey)
                 .flatMap(({ issue, thread }) =>
-                    thread.flatMap(({ id, label: entryLabel, actor, createdAt, body, questions, replacedBy }) =>
+                    thread.flatMap(({ id, label: entryLabel, actor, session, createdAt, body, questions, replacedBy }) =>
                         null === entryLabel || null === body || null !== replacedBy || (null !== label && entryLabel !== label)
                             ? []
-                            : [{ id, issue: summary(issue), label: entryLabel, actor, createdAt, body, chars: null, questions }],
+                            : [{ id, issue: summary(issue), label: entryLabel, actor, session, createdAt, body, chars: null, questions }],
                     ),
                 )
                 .toSorted((first, second) => second.id.localeCompare(first.id));

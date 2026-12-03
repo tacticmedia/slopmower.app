@@ -4761,13 +4761,20 @@ final class BundledSchemas
             ],
             'IssueComment' => [
                 'type' => 'object',
-                'required' => ['id', 'issue', 'label', 'actor', 'createdAt', 'body', 'chars', 'questions'],
+                'required' => ['id', 'issue', 'label', 'actor', 'session', 'createdAt', 'body', 'chars', 'questions'],
                 'description' => 'A comment entry with its issue: an item of I5 and list_comments.',
                 'properties' => [
                     'id' => ['$ref' => '#/$defs/Ulid', 'description' => 'The ID of the entry in the thread of its issue.'],
                     'issue' => ['$ref' => '#/$defs/IssueSummary'],
                     'label' => ['$ref' => '#/$defs/CommentLabel'],
                     'actor' => ['$ref' => '#/$defs/Actor'],
+                    'session' => [
+                        'anyOf' => [
+                            ['$ref' => '#/$defs/SessionName'],
+                            ['type' => 'null'],
+                        ],
+                        'description' => 'The agent session that wrote the comment (D130). Null for a user.',
+                    ],
                     'createdAt' => ['$ref' => '#/$defs/DateTime'],
                     'body' => [
                         'type' => ['string', 'null'],

@@ -217,7 +217,7 @@ final class IssueController extends AbstractController
     ): JsonResponse {
         \assert(null !== $input->title && null !== $input->category);
         $actor = $this->currentActor->get();
-        $issue = $this->commands->create($project->getKey(), $input->title, $input->category, $input->problem, $input->acceptanceCriteria, $input->status ?? IssueStatus::Draft, $actor, $input->approval, $input->requester, $input->assignee, $input->priority);
+        $issue = $this->commands->create($project->getKey(), $input->title, $input->category, $input->problem, $input->acceptanceCriteria, $input->status ?? IssueStatus::Draft, $actor, $input->approval, $input->requester, $input->assignee, $input->priority, $input->session);
 
         return $this->json($this->issues->writeResult($issue, $actor), Response::HTTP_CREATED, ['Location' => $this->generateUrl('api_issue_get', ['issueKey' => $issue->getKey()->toString()])]);
     }

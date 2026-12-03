@@ -63,11 +63,13 @@ final readonly class CreateIssueTool
         ?IssuePartyKind $assignee = null,
         #[Schema(description: 'The place among the open issues of the category. top: first. urgent, high, normal, low: after the first 10, 25, 50, or 75 percent. none or null: last')]
         ?IssuePriority $priority = null,
+        #[Schema(description: Input::SESSION, minLength: 1, maxLength: 64, pattern: Input::NO_NUL)]
+        ?string $session = null,
     ): array {
-        return $this->toolCall->run('create_issue', function () use ($project, $title, $category, $problem, $acceptanceCriteria, $status, $approval, $requester, $assignee, $priority): IssueWriteResult {
+        return $this->toolCall->run('create_issue', function () use ($project, $title, $category, $problem, $acceptanceCriteria, $status, $approval, $requester, $assignee, $priority, $session): IssueWriteResult {
             $actor = $this->currentActor->get();
 
-            return $this->issues->writeResult($this->issueCommands->create($project, $title, $category, $problem, $acceptanceCriteria, $status, $actor, $approval, $requester, $assignee, $priority), $actor);
+            return $this->issues->writeResult($this->issueCommands->create($project, $title, $category, $problem, $acceptanceCriteria, $status, $actor, $approval, $requester, $assignee, $priority, $session), $actor);
         });
     }
 }

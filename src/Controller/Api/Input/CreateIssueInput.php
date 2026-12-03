@@ -31,6 +31,8 @@ final readonly class CreateIssueInput
         public ?IssuePartyKind $requester = null,
         public ?IssuePartyKind $assignee = null,
         public ?IssuePriority $priority = null,
+        #[Assert\Length(min: 1, max: 64)]
+        public ?string $session = null,
     ) {
     }
 }

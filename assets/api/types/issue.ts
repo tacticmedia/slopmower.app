@@ -144,6 +144,8 @@ export type IssueComment = {
     issue: IssueSummary;
     label: CommentLabel;
     actor: Actor;
+    /** The agent session that wrote the comment (D130). Null for a user. */
+    session: string | null;
     createdAt: DateTime;
     /** Empty for the answers of a user. Null with `bodies=false`. */
     body: Markdown | null;

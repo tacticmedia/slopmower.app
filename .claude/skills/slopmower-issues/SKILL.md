@@ -31,7 +31,7 @@ This skill has the workflow. The rules of each call are in three places:
 | `list_projects` | `cursor?`, `limit?` | Find the project of this repository |
 | `list_issues` | `project`, `sort?`, `status?`, `category?`, `waitingForKind?`, `activeWithinHours?`, `idleForHours?`, `noActivity?`, `cursor?`, `limit?` | List the issues in the order of the user, with filters |
 | `get_issue` | `issue`, `fields?`, `notesSections?`, `history?`, `label?`, `kind?`, `since?`, `limit?`, `bodies?` | Read the state of one issue, and the parts that `fields` names |
-| `create_issue` | `project`, `title`, `category`, `problem?`, `acceptanceCriteria?`, `status?`, `approval?`, `requester?`, `assignee?`, `priority?` | Start an issue |
+| `create_issue` | `project`, `title`, `category`, `problem?`, `acceptanceCriteria?`, `status?`, `approval?`, `requester?`, `assignee?`, `priority?`, `session?` | Start an issue |
 | `update_issue` | `issue`, `session`, `title?`, `category?`, `problem?`, `acceptanceCriteria?`, `plan?`, `result?`, `followUps?`, `notes?`, `approval?`, `requester?`, `assignee?` | Write the title, the category, a section, or a party |
 | `set_issue_status` | `issue`, `session`, `status`, `waitingFor?`, `note?`, `reviewer?` | Move an issue, or hand it to the other party |
 | `comment_on_issue` | `issue`, `session`, `body`, `label?`, `replaces?`, `questions?`, `waitingFor?` | Record a decision or a finding, ask the user, or replace a comment |
