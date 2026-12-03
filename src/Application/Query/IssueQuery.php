@@ -393,7 +393,7 @@ final class IssueQuery
             [$replaces, $replacedBy] = $versions[$entry->getId()->toString()];
 
             if (null === $replacedBy) {
-                $entries[] = ['issue' => IssueSummaryView::of($entry->getIssue(), $now), 'entry' => IssueThread::entry($entry, false, $replaces, null)];
+                $entries[] = ['issue' => IssueSummaryView::of($entry->getIssue(), $now), 'entry' => IssueThread::entry($entry, false, $replaces, null, bodies: false)];
             }
         }
 

@@ -713,7 +713,7 @@ final class IssueToolsTest extends WebTestCase
         self::assertSame([['key' => 'SM', 'name' => 'Project SM', 'approvalMode' => 'self', 'approvalGuidelines' => null, 'yoloMode' => false, 'repositories' => ['alpha']]], $projects['items']);
         self::assertSame(['SM-1'], array_column($issues['items'], 'key'));
         self::assertSame(['A comment of SM.'], array_column($comments['items'], 'body'));
-        self::assertSame([['SM-1', 'A comment of SM.']], array_map(static fn (array $item): array => [$item['issue']['key'], $item['entry']['body']], $updates['entries']), 'The entries of another token name.');
+        self::assertSame([['SM-1', \strlen('A comment of SM.')]], array_map(static fn (array $item): array => [$item['issue']['key'], $item['entry']['chars']], $updates['entries']), 'The entries of another token name.');
         self::assertSame('SM-2', self::assertToolResult($scoped, $scoped->callTool('create_issue', ['project' => 'SM', 'title' => 'From the scoped agent', 'category' => 'change']), 'create_issue')['key']);
 
         foreach (['DOC', 'OPS'] as $hidden) {

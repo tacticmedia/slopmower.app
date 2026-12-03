@@ -188,7 +188,7 @@ export type IssueGraph = {
     otherOpenIssues: number;
 };
 
-/** The result of I10 and `get_issue_updates` (D128). Without a cursor: `issues`. With one: `entries`, without the entries of the caller. */
+/** The result of I10 and `get_issue_updates` (D128). Without a cursor: `issues`. With one: `entries`, without the entries of the caller, and each entry without its text. */
 export type IssueUpdatesPage = {
     cursor: number;
     hasMore: boolean;

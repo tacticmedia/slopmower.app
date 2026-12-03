@@ -155,8 +155,8 @@ and on the work in `in_review`.
    keep the new one. Go on when an entry of your issue allows it: a comment
    with the label `answer`, `dismissal`, or `review`, a `plan_approved`
    entry, a `status_changed` entry, or a `field_changed` entry of the field
-   `approval`. The entry has the answers. Call `get_issue` only for a part
-   that you need then.
+   `approval`. The entry has no text. Read the answers with `get_issue`:
+   `fields: ["thread"]`, `label: ["answer"]`, and `limit: 1`.
 
 The answers replace your comment, with the label `answer`. A `dismissal`
 means that the user does not answer: do not ask again. Decide, or leave the

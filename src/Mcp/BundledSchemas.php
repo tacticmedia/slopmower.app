@@ -5436,7 +5436,7 @@ final class BundledSchemas
                         'entry' => ['$ref' => '#/$defs/IssueEntry'],
                     ],
                 ],
-                'description' => 'With a cursor: the entries after it, oldest first, without a replaced entry. Without a cursor: empty.',
+                'description' => 'With a cursor: the entries after it, oldest first, without a replaced entry. Each entry is without its text: body, note, and reviewNote are null, questions is empty, and chars is the size of the three texts. Without a cursor: empty.',
             ],
         ],
         '$defs' => [

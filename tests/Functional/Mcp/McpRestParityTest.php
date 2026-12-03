@@ -326,7 +326,7 @@ final class McpRestParityTest extends WebTestCase
             self::assertSame($restUpdates, $mcpUpdates, $query);
         }
 
-        self::assertSame(['Keep `round()` as deprecated.'], array_map(static fn (array $item): ?string => $item['entry']['body'], $mcpUpdates['entries']), 'Only the comment of the user.');
+        self::assertSame([['user', \strlen('Keep `round()` as deprecated.')]], array_map(static fn (array $item): array => [$item['entry']['actor']['kind'], $item['entry']['chars']], $mcpUpdates['entries']), 'Only the comment of the user, without its text.');
     }
 
     #[TestDox('link_pull_request on a local repository gives invalid_input on url')]

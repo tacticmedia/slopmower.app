@@ -38,15 +38,9 @@
         },
         "session": null,
         "createdAt": "2026-10-02T09:30:12Z",
-        "body": "",
-        "chars": null,
-        "questions": [
-          {
-            "question": "Round a credit note as one invoice?",
-            "detail": "A credit note of three lines then differs from the sum of its lines by up to 1 cent.",
-            "answer": "Yes"
-          }
-        ],
+        "body": null,
+        "chars": 0,
+        "questions": [],
         "section": null,
         "from": null,
         "to": null,
@@ -98,7 +92,7 @@
         "session": null,
         "createdAt": "2026-10-02T09:31:07Z",
         "body": null,
-        "chars": null,
+        "chars": 0,
         "questions": [],
         "section": null,
         "from": null,
@@ -151,7 +145,7 @@
         "session": null,
         "createdAt": "2026-10-02T09:31:07Z",
         "body": null,
-        "chars": null,
+        "chars": 0,
         "questions": [],
         "section": null,
         "from": "todo",

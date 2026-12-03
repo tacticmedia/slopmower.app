@@ -68,23 +68,25 @@ final class IssueUpdatesTest extends WebTestCase
         $approved = $this->userWrites('POST', 'plan-approval', ['planRevision' => $planRevision]);
         $updates = $this->call('get_issue_updates', ['project' => 'SM', 'cursor' => $start['cursor']]);
         $ofUser = self::assertApiResponse(self::apiRequest($this->client, 'GET', "/api/v1/projects/SM/updates?cursor={$start['cursor']}"), 200, 'issue.schema.json#/$defs/IssueUpdatesPage');
-        $row = static fn (array $item): array => [$item['entry']['kind'], $item['entry']['label'], $item['entry']['actor']['kind'], $item['entry']['body'], $item['entry']['to']];
+        $answer = $this->call('get_issue', ['issue' => 'SM-1', 'fields' => ['thread'], 'label' => ['answer'], 'limit' => 1])['thread'][0];
+        $row = static fn (array $item): array => [$item['entry']['kind'], $item['entry']['label'], $item['entry']['actor']['kind'], $item['entry']['body'], $item['entry']['chars'], $item['entry']['to']];
 
         $requester = ['kind' => 'user', 'userId' => $this->user->getId()->toString(), 'name' => $this->user->getLogin()];
         $assignee = ['kind' => 'agent', 'userId' => null, 'name' => null];
         self::assertSame(['cursor' => 4, 'hasMore' => false, 'issues' => [['key' => 'SM-1', 'title' => 'Round invoice totals once', 'category' => 'change', 'status' => 'todo', 'approval' => 'user', 'claim' => null, 'requester' => $requester, 'assignee' => $assignee, 'waitingFor' => 'requester', 'updatedAt' => $start['issues'][0]['updatedAt'], 'lastActivityAt' => $start['issues'][0]['updatedAt']]], 'entries' => []], $start);
         self::assertSame([
-            ['comment', 'comment', 'user', 'Use Money for the amounts.', null],
-            ['comment', 'answer', 'user', '', null],
-            ['section_changed', null, 'user', null, null],
-            ['plan_approved', null, 'user', null, null],
-            ['status_changed', null, 'user', null, 'todo'],
+            ['comment', 'comment', 'user', null, \strlen('Use Money for the amounts.'), null],
+            ['comment', 'answer', 'user', null, 0, null],
+            ['section_changed', null, 'user', null, 0, null],
+            ['plan_approved', null, 'user', null, 0, null],
+            ['status_changed', null, 'user', null, 0, 'todo'],
         ], array_map($row, $updates['entries']));
-        self::assertSame([[['question' => 'Remove `round()` in 3.0?', 'detail' => null, 'answer' => 'Yes']], $question], [$updates['entries'][1]['entry']['questions'], $updates['entries'][1]['entry']['replaces']]);
+        self::assertSame([[], $question], [$updates['entries'][1]['entry']['questions'], $updates['entries'][1]['entry']['replaces']], 'An entry of the updates has no text.');
+        self::assertSame([$updates['entries'][1]['entry']['id'], [['question' => 'Remove `round()` in 3.0?', 'detail' => null, 'answer' => 'Yes']]], [$answer['id'], $answer['questions']], 'get_issue has the answers.');
         self::assertSame(['SM-1', 'todo', 'assignee', $approved['updatedAt']], [$updates['entries'][0]['issue']['key'], $updates['entries'][0]['issue']['status'], $updates['entries'][0]['issue']['waitingFor'], $updates['entries'][0]['issue']['updatedAt']], 'The issue as it is now.');
         self::assertSame(['todo', 'assignee'], [$updates['entries'][4]['entry']['from'], $updates['entries'][4]['entry']['waitingFor']], 'The approval hands the issue to the assignee.');
         self::assertSame([11, false, []], [$updates['cursor'], $updates['hasMore'], $updates['issues']]);
-        self::assertSame([['comment', 'comment', 'agent', 'I wait for the approval.', null]], array_map($row, $ofUser['entries']));
+        self::assertSame([['comment', 'comment', 'agent', null, \strlen('I wait for the approval.'), null]], array_map($row, $ofUser['entries']));
     }
 
     #[TestDox('Entries of two issues take rising numbers, and hasMore pages them with the cursor of the last entry read')]
@@ -96,15 +98,15 @@ final class IssueUpdatesTest extends WebTestCase
         $start = $this->call('get_issue_updates', ['project' => 'SM'])['cursor'];
 
         foreach (['SM-1', 'SM-2', 'SM-1'] as $index => $issueKey) {
-            self::apiRequest($this->client, 'POST', "/api/v1/issues/{$issueKey}/comments", ['body' => "Comment {$index}."]);
+            self::apiRequest($this->client, 'POST', "/api/v1/issues/{$issueKey}/comments", ['body' => str_repeat('x', $index + 1)]);
         }
 
         $first = $this->call('get_issue_updates', ['project' => 'SM', 'cursor' => $start, 'limit' => 2]);
         $second = $this->call('get_issue_updates', ['project' => 'SM', 'cursor' => $first['cursor'], 'limit' => 2]);
-        $row = static fn (array $item): array => [$item['issue']['key'], $item['entry']['body']];
+        $row = static fn (array $item): array => [$item['issue']['key'], $item['entry']['chars']];
 
-        self::assertSame([0, true, [['SM-1', 'Comment 0.'], ['SM-2', 'Comment 1.']], 2], [$start, $first['hasMore'], array_map($row, $first['entries']), $first['cursor']]);
-        self::assertSame([false, [['SM-1', 'Comment 2.']], 3], [$second['hasMore'], array_map($row, $second['entries']), $second['cursor']]);
+        self::assertSame([0, true, [['SM-1', 1], ['SM-2', 2]], 2], [$start, $first['hasMore'], array_map($row, $first['entries']), $first['cursor']]);
+        self::assertSame([false, [['SM-1', 3]], 3], [$second['hasMore'], array_map($row, $second['entries']), $second['cursor']]);
     }
 
     #[TestDox('A change of the approval by the user reaches the agent in get_issue_updates')]
@@ -136,18 +138,33 @@ final class IssueUpdatesTest extends WebTestCase
         $page = fn (?string $session): array => $this->call('get_issue_updates', ['project' => 'SM', 'cursor' => $start] + (null === $session ? [] : ['session' => $session]));
         $ofRest = self::assertApiResponse(self::bearerRequest($this->client, $this->secret, 'GET', "/api/v1/projects/SM/updates?cursor={$start}&session=".self::OTHER_SESSION), 200, 'issue.schema.json#/$defs/IssueUpdatesPage');
         $ofUser = self::assertApiResponse(self::apiRequest($this->client, 'GET', "/api/v1/projects/SM/updates?cursor={$start}"), 200, 'issue.schema.json#/$defs/IssueUpdatesPage');
-        $rows = static fn (array $page): array => array_map(static fn (array $item): array => [$item['entry']['kind'], $item['entry']['actor']['kind'], $item['entry']['session'], $item['entry']['body']], $page['entries']);
+        $rows = static fn (array $page): array => array_map(static fn (array $item): array => [$item['entry']['kind'], $item['entry']['actor']['kind'], $item['entry']['session']], $page['entries']);
 
-        $ofUserComment = ['comment', 'user', null, 'From the user.'];
-        self::assertSame([['comment', 'agent', self::OTHER_SESSION, 'From the other session.'], $ofUserComment], $rows($page(self::SESSION)));
-        self::assertSame([['comment', 'agent', self::SESSION, 'From one session.'], $ofUserComment], $rows($page(self::OTHER_SESSION)));
+        $ofUserComment = ['comment', 'user', null];
+        self::assertSame([['comment', 'agent', self::OTHER_SESSION], $ofUserComment], $rows($page(self::SESSION)));
+        self::assertSame([['comment', 'agent', self::SESSION], $ofUserComment], $rows($page(self::OTHER_SESSION)));
         self::assertSame($rows($page(self::OTHER_SESSION)), $rows($ofRest));
         self::assertSame([$ofUserComment], $rows($page(null)));
         self::assertSame([
-            ['section_changed', 'agent', null, null],
-            ['comment', 'agent', self::SESSION, 'From one session.'],
-            ['comment', 'agent', self::OTHER_SESSION, 'From the other session.'],
+            ['section_changed', 'agent', null],
+            ['comment', 'agent', self::SESSION],
+            ['comment', 'agent', self::OTHER_SESSION],
         ], $rows($ofUser));
+    }
+
+    #[TestDox('An entry of the updates has no text and has the size of its text, and get_issue has the text')]
+    public function testEntryWithoutText(): void
+    {
+        self::storeProject($this->user->getTenantId(), 'SM');
+        $this->call('create_issue', ['project' => 'SM', 'title' => 'Round invoice totals once', 'category' => 'change', 'problem' => self::PROBLEM, 'status' => 'todo']);
+        $start = $this->call('get_issue_updates', ['project' => 'SM'])['cursor'];
+        $this->userWrites('POST', 'status', ['status' => 'backlog', 'note' => 'After the release.']);
+
+        $entry = $this->call('get_issue_updates', ['project' => 'SM', 'cursor' => $start])['entries'][0]['entry'];
+        $read = $this->call('get_issue', ['issue' => 'SM-1', 'fields' => ['thread'], 'kind' => ['status_changed'], 'limit' => 1])['thread'][0];
+
+        self::assertSame(['status_changed', null, \strlen('After the release.')], [$entry['kind'], $entry['note'], $entry['chars']]);
+        self::assertSame([$entry['id'], 'After the release.'], [$read['id'], $read['note']]);
     }
 
     #[TestDox('Without a cursor, the issues in work come newest first with the newest cursor, also of a project without entries, and a cursor ahead of the server is refused')]
