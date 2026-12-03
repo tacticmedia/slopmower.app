@@ -61,6 +61,8 @@ Each result takes room in your context. Read only what the step needs.
   text.
 - A write returns the new state of the issue, and `comment_on_issue` also
   the `entryId` of the comment. Do not read the issue again after a write.
+- `update_issue` replaces the whole section. Before you write `notes`, read
+  all of `notes`, and send the whole text with your change.
 
 ## Start
 
@@ -155,8 +157,10 @@ and on the work in `in_review`.
    keep the new one. Go on when an entry of your issue allows it: a comment
    with the label `answer`, `dismissal`, or `review`, a `plan_approved`
    entry, a `status_changed` entry, or a `field_changed` entry of the field
-   `approval`. The entry has no text. Read the answers with `get_issue`:
-   `fields: ["thread"]`, `label: ["answer"]`, and `limit: 1`.
+   `approval`. The entry has no text, and `chars` is the size of its text.
+   Read the text of an `answer`, and of an entry with `chars` above 0. Call
+   `get_issue` with `fields: ["thread"]`, its `label` or `kind`, and
+   `limit`: the number of such new entries.
 
 The answers replace your comment, with the label `answer`. A `dismissal`
 means that the user does not answer: do not ask again. Decide, or leave the
