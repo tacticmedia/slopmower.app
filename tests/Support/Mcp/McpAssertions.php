@@ -67,6 +67,20 @@ trait McpAssertions
     }
 
     /**
+     * @param array<string, mixed> $result The structuredContent of a request write tool (D160)
+     *
+     * @return array{array<string, mixed>, list<array<string, mixed>>} get_request of the request, and its thread entry of each of `eventIds`, in that order
+     */
+    private static function requestAfterWrite(McpTestClient $mcp, array $result): array
+    {
+        $request = self::assertToolResult($mcp, $mcp->callTool('get_request', ['id' => $result['id']]), 'get_request');
+        $entriesById = array_column($request['thread'], null, 'eventId');
+        $written = array_map(static fn (string $id): array => $entriesById[$id] ?? self::fail("The event {$id} is not in the thread."), $result['eventIds']);
+
+        return [$request, array_values($written)];
+    }
+
+    /**
      * @return array<string, mixed> `issue` of get_issue with every part
      */
     private static function wholeIssue(McpTestClient $mcp, string $key): array

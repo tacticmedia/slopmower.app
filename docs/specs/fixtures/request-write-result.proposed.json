@@ -1,0 +1,22 @@
+{
+  "id": "01K6B3P2A9QRSTVWXYZ012345A",
+  "status": "in_progress",
+  "awaiting": "user",
+  "type": "change",
+  "group": null,
+  "requireApproval": true,
+  "proposal": {
+    "eventId": "01K6C2EVT00000000000001862",
+    "state": "pending"
+  },
+  "allowedActions": [
+    "reply",
+    "release",
+    "mark_wont_do",
+    "propose_solution",
+    "set_title"
+  ],
+  "eventIds": [
+    "01K6C2EVT00000000000001862"
+  ]
+}

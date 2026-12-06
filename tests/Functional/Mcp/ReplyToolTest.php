@@ -56,9 +56,10 @@ final class ReplyToolTest extends WebTestCase
     public function testQuestionHandsTurnToUser(): void
     {
         $result = self::assertToolResult($this->mcp, $this->mcp->callTool('reply_to_request', ['id' => $this->requestId, 'body' => 'Should the tax lines use `Money` too?', 'question' => true]), 'reply_to_request');
+        [$request, $written] = self::requestAfterWrite($this->mcp, $result);
 
-        self::assertSame(['in_progress', 'user', 1], [$result['request']['status'], $result['request']['awaiting'], $result['request']['commentCount']]);
-        self::assertSame([['request.commented', 'Should the tax lines use `Money` too?', true]], array_map(static fn (array $event): array => [$event['type'], $event['body'], $event['question']], $result['events']));
+        self::assertSame(['in_progress', 'user', 1], [$result['status'], $result['awaiting'], $request['commentCount']]);
+        self::assertSame([['request.commented', 'Should the tax lines use `Money` too?', true]], array_map(static fn (array $event): array => [$event['type'], $event['body'], $event['question']], $written));
     }
 
     #[TestDox("The user's reply hands the turn back to the agent")]
@@ -77,11 +78,11 @@ final class ReplyToolTest extends WebTestCase
         $questions = [['question' => 'Should the tax lines use `Money` too?', 'detail' => 'They use `float` today.'], ['question' => 'Keep `round()`?']];
 
         $result = self::assertToolResult($this->mcp, $this->mcp->callTool('reply_to_request', ['id' => $this->requestId, 'body' => 'Two questions.', 'questions' => $questions]), 'reply_to_request');
-        $thread = self::assertToolResult($this->mcp, $this->mcp->callTool('get_request', ['id' => $this->requestId]), 'get_request')['thread'];
+        [$request, $written] = self::requestAfterWrite($this->mcp, $result);
 
         $expected = [['question' => 'Should the tax lines use `Money` too?', 'detail' => 'They use `float` today.'], ['question' => 'Keep `round()`?']];
-        self::assertSame(['user', true, $expected], [$result['request']['awaiting'], $result['events'][0]['question'], $result['events'][0]['questions']]);
-        self::assertSame($expected, end($thread)['questions']);
+        self::assertSame(['user', true, $expected], [$result['awaiting'], $written[0]['question'], $written[0]['questions']]);
+        self::assertSame($expected, end($request['thread'])['questions']);
     }
 
     #[TestDox("The user's answers with an empty body give 201 and hand the turn back to the agent")]

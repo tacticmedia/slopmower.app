@@ -61,21 +61,21 @@ final class ClaimReleaseToolTest extends WebTestCase
     public function testClaimSetsInProgress(): void
     {
         $result = self::assertToolResult($this->mcp, $this->mcp->callTool('claim_request', ['id' => $this->requestId]), 'claim_request');
+        [$request, $written] = self::requestAfterWrite($this->mcp, $result);
 
-        self::assertSame(['in_progress', 'agent', self::AGENT_NAME], [$result['request']['status'], $result['request']['awaiting'], $result['request']['claimedBy']['agentName']]);
+        self::assertSame(['in_progress', 'agent', self::AGENT_NAME], [$result['status'], $result['awaiting'], $request['claimedBy']['agentName']]);
         self::assertSame(['reply', 'release', 'link_commits', 'link_pull_request', 'mark_ready_for_review', 'mark_wont_do', 'propose_solution', 'set_title'], $result['allowedActions']);
-        self::assertSame([['request.claimed', 'in_progress']], array_map(static fn (array $event): array => [$event['type'], $event['statusAfter']], $result['events']));
+        self::assertSame([['request.claimed', 'in_progress']], array_map(static fn (array $event): array => [$event['type'], $event['statusAfter']], $written));
     }
 
-    #[TestDox('A repeated claim returns an empty events list')]
+    #[TestDox('A repeated claim returns no event IDs and the same state')]
     public function testRepeatedClaimReturnsNoEvents(): void
     {
         $first = self::assertToolResult($this->mcp, $this->mcp->callTool('claim_request', ['id' => $this->requestId]), 'claim_request');
 
         $repeated = self::assertToolResult($this->mcp, $this->mcp->callTool('claim_request', ['id' => $this->requestId]), 'claim_request');
 
-        self::assertSame([], $repeated['events']);
-        self::assertSame($first['request'], $repeated['request']);
+        self::assertSame([...$first, 'eventIds' => []], $repeated);
     }
 
     #[TestDox("A claim of another agent's request gives isError invalid_transition with claimedBy")]
@@ -97,7 +97,7 @@ final class ClaimReleaseToolTest extends WebTestCase
     {
         $suggested = self::assertToolResult($this->mcp, $this->mcp->callTool('suggest_request', ['review' => $this->reviewId, 'title' => 'Round half cents up', 'body' => 'Round half cents up.']), 'suggest_request');
 
-        $error = self::assertToolError($this->mcp->callTool('claim_request', ['id' => $suggested['request']['id']]), 'invalid_transition');
+        $error = self::assertToolError($this->mcp->callTool('claim_request', ['id' => $suggested['id']]), 'invalid_transition');
 
         self::assertSame(['claim', ['reply']], [$error['details']['action'] ?? null, $error['details']['allowedActions'] ?? null]);
     }
@@ -111,7 +111,7 @@ final class ClaimReleaseToolTest extends WebTestCase
         $atTheLimit = self::assertToolResult($this->mcp, $this->mcp->callTool('propose_solution', ['id' => $this->requestId, 'plan' => str_repeat('ä', 1500)]), 'propose_solution');
 
         self::assertSame([['field' => 'plan', 'message' => 'At most 1,500 characters: what changes for the user, out of scope, and the risk. Put the detail into the diff.']], $error['details']['violations'] ?? null);
-        self::assertSame(str_repeat('ä', 1500), $atTheLimit['events'][0]['body']);
+        self::assertSame(str_repeat('ä', 1500), self::requestAfterWrite($this->mcp, $atTheLimit)[1][0]['body']);
     }
 
     #[TestDox('release_request restores the status before the claim')]
@@ -122,8 +122,9 @@ final class ClaimReleaseToolTest extends WebTestCase
         self::assertToolResult($this->mcp, $this->mcp->callTool('claim_request', ['id' => $this->requestId]), 'claim_request');
 
         $result = self::assertToolResult($this->mcp, $this->mcp->callTool('release_request', ['id' => $this->requestId, 'note' => 'The fix needs a schema change.']), 'release_request');
+        [$request, $written] = self::requestAfterWrite($this->mcp, $result);
 
-        self::assertSame(['reopened', 'agent', null, null], [$result['request']['status'], $result['request']['awaiting'], $result['request']['claimedBy'], $result['request']['claimedAt']]);
-        self::assertSame([['request.released', 'The fix needs a schema change.', 'reopened']], array_map(static fn (array $event): array => [$event['type'], $event['body'], $event['statusAfter']], $result['events']));
+        self::assertSame(['reopened', 'agent', null, null], [$result['status'], $result['awaiting'], $request['claimedBy'] ?? null, $request['claimedAt'] ?? null]);
+        self::assertSame([['request.released', 'The fix needs a schema change.', 'reopened']], array_map(static fn (array $event): array => [$event['type'], $event['body'], $event['statusAfter']], $written));
     }
 }

@@ -193,11 +193,11 @@ final class LinkCommitsTest extends WebTestCase
     /**
      * @param list<string> $requestIds
      *
-     * @return array<string, mixed> The LinkCommitsResult
+     * @return array<string, mixed> The LinkCommitsResult of Q7
      */
     private function link(string $commitSha, array $requestIds, ?string $note = null): array
     {
-        return self::assertToolResult($this->mcp, $this->mcp->callTool('link_commits', ['commitSha' => $commitSha, 'requestIds' => $requestIds, 'note' => $note]), 'link_commits');
+        return self::agentRequest($this->client, $this->secret, 'POST', '/api/v1/commit-links', ['commitSha' => $commitSha, 'requestIds' => $requestIds, 'note' => $note], schema: 'link-commits-result.schema.json');
     }
 
     /**

@@ -15,6 +15,7 @@ use App\Tests\Support\Api\ApiFixtures;
 use App\Tests\Support\Api\RequestApiFixtures;
 use App\Tests\Support\Api\ReviewApiFixtures;
 use App\Tests\Support\Contract\JsonApiAssertions;
+use App\Tests\Support\Contract\SchemaValidator;
 use App\Tests\Support\Database\ResetDatabase;
 use App\Tests\Support\Environment\EnvironmentVariables;
 use App\Tests\Support\Filesystem\TemporaryDirectories;
@@ -50,7 +51,7 @@ final class McpRestParityTest extends WebTestCase
     use ReviewApiFixtures;
     use TemporaryDirectories;
 
-    /** The schema file of the REST twin of each tool, docs/specs/mcp.md section 4. */
+    /** The schema file of the REST twin of each tool, as rest-api.md and its parts give it. */
     private const array TOOL_SCHEMAS = [
         'list_repositories' => 'lists.schema.json#/$defs/RepositoryPage',
         'list_reviews' => 'lists.schema.json#/$defs/ReviewPage',
@@ -83,6 +84,12 @@ final class McpRestParityTest extends WebTestCase
         'get_issue_updates' => 'issue.schema.json#/$defs/IssueUpdatesPage',
         'yolo_set_approval' => 'issue.schema.json#/$defs/IssueWriteResult',
         'yolo_release_claim' => 'issue.schema.json#/$defs/IssueWriteResult',
+    ];
+
+    /** The schema of the short result of each request write tool that does not return `RequestWriteResult` (D160). */
+    private const array WRITE_RESULT_SCHEMAS = [
+        'link_commits' => 'request-write-result.schema.json#/$defs/LinkCommitsWriteResult',
+        'link_pull_request' => 'request-write-result.schema.json#/$defs/LinkPullRequestWriteResult',
     ];
 
     private const string PULL_REQUEST = 'https://github.com/acme/billing/pull/42';
@@ -229,7 +236,7 @@ final class McpRestParityTest extends WebTestCase
         self::assertSame('agent', $mcp['startedBy']['kind']);
     }
 
-    #[TestDox('suggest_request with a title, flat anchor parameters, and a diff equals the REST body of Q20')]
+    #[TestDox('suggest_request with a title, flat anchor parameters, and a diff equals the short copy of the REST body of Q20')]
     public function testSuggestRequestEqualsQ20(): void
     {
         self::mockTime('2026-09-29 07:40:00');
@@ -244,16 +251,18 @@ final class McpRestParityTest extends WebTestCase
             'request-command-result.schema.json',
         );
 
-        $mcpRequestId = (string) $mcp['request']['id'];
-        self::assertSame(self::canonical($mcp, $mcpRequestId, $mcpRequestId), self::canonical($rest, (string) $rest['request']['id'], $mcpRequestId));
-        self::assertSame(['range', 'pending', $title, $diff], [$mcp['request']['anchor']['kind'], $mcp['request']['suggestion'], $mcp['request']['title'], $mcp['events'][0]['diff']]);
+        [$request, $written] = self::requestAfterWrite($this->mcp, $mcp);
+
+        $mcpRequestId = (string) $mcp['id'];
+        self::assertSame(self::canonical($mcp, $mcpRequestId, $mcpRequestId), self::canonical(self::writeResult('suggest_request', $rest), (string) $rest['request']['id'], $mcpRequestId));
+        self::assertSame(['range', 'pending', $title, $diff], [$request['anchor']['kind'], $request['suggestion'], $request['title'], $written[0]['diff']]);
     }
 
     /**
      * Each tool works on one request, and its REST endpoint on a twin in the same state, at a frozen time. The bodies
      * differ only in the request ID and in the numbers and IDs of the new events.
      */
-    #[TestDox('Each write tool returns the same body as its REST endpoint')]
+    #[TestDox('Each request write tool returns the short copy of the body of its REST endpoint')]
     public function testWriteToolsEqualRestEndpoints(): void
     {
         self::mockTime('2026-09-29 07:40:00');
@@ -280,11 +289,11 @@ final class McpRestParityTest extends WebTestCase
             $uri = str_starts_with($path, '/') ? $path : "/api/v1/requests/{$restRequestId}/{$path}";
             $rest = self::assertApiResponse(self::bearerRequest($this->client, $this->secret, $method, $uri, $body), 'comments' === $path ? 201 : 200, self::TOOL_SCHEMAS[$tool]);
 
-            self::assertSame(self::canonical($mcp, $mcpRequestId, $mcpRequestId), self::canonical($rest, $restRequestId, $mcpRequestId), $tool);
+            self::assertSame(self::canonical($mcp, $mcpRequestId, $mcpRequestId), self::canonical(self::writeResult($tool, $rest), $restRequestId, $mcpRequestId), $tool);
         }
     }
 
-    #[TestDox('link_pull_request and unlink_pull_request return the same bodies as Q17 and Q19 on a GitHub repository')]
+    #[TestDox('link_pull_request and unlink_pull_request return the short copies of the bodies of Q17 and Q19 on a GitHub repository')]
     public function testPullRequestToolsEqualQ17AndQ19(): void
     {
         self::mockTime('2026-09-29 07:40:00');
@@ -301,7 +310,7 @@ final class McpRestParityTest extends WebTestCase
             $mcp = self::assertToolResult($this->mcp, $this->mcp->callTool($tool, $arguments), $tool);
             $rest = self::assertApiResponse(self::bearerRequest($this->client, $this->secret, 'POST', $uri, $body), 200, self::TOOL_SCHEMAS[$tool]);
 
-            self::assertSame(self::canonical($mcp, $byMcp, $byMcp), self::canonical($rest, $byRest, $byMcp), $tool);
+            self::assertSame(self::canonical($mcp, $byMcp, $byMcp), self::canonical(self::writeResult($tool, $rest), $byRest, $byMcp), $tool);
         }
     }
 
@@ -394,6 +403,28 @@ final class McpRestParityTest extends WebTestCase
     }
 
     /**
+     * @param array<string, mixed> $rest The body of the REST twin of a request write tool
+     *
+     * @return array<string, mixed> The members of $rest that the tool returns (D160), checked against their schema file
+     */
+    private static function writeResult(string $tool, array $rest): array
+    {
+        $state = static fn (array $request): array => ['id' => $request['id'], 'status' => $request['status'], 'awaiting' => $request['awaiting']];
+        $eventIds = array_column($rest['events'], 'eventId');
+        $request = $rest['request'] ?? null;
+        $short = match ($tool) {
+            'link_commits' => ['commitSha' => $rest['commitSha'], 'state' => $rest['state'], 'requests' => array_map($state, $rest['requests']), 'eventIds' => $eventIds],
+            'link_pull_request' => ['url' => $rest['url'], 'requests' => array_map($state, $rest['requests']), 'eventIds' => $eventIds],
+            default => [...$state($request), 'type' => $request['type'], 'group' => $request['group'], 'requireApproval' => $request['requireApproval'], 'proposal' => $request['proposal'], 'allowedActions' => $rest['allowedActions'], 'eventIds' => $eventIds],
+        };
+        $schema = self::WRITE_RESULT_SCHEMAS[$tool] ?? 'request-write-result.schema.json';
+
+        self::assertSame([], SchemaValidator::errors(json_encode($short, \JSON_THROW_ON_ERROR), $schema), "The short copy of the body of {$tool} does not match {$schema}.");
+
+        return $short;
+    }
+
+    /**
      * @param array<string, mixed> $body
      *
      * @return array<string, mixed> The body without its null members, with $id as $asId, and the event numbers, the event IDs, and the ID of a new issue comment masked
@@ -402,6 +433,9 @@ final class McpRestParityTest extends WebTestCase
     {
         /** @var array<string, mixed> $canonical */
         $canonical = json_decode(str_replace($id, $asId, json_encode(self::withoutNulls($body), \JSON_THROW_ON_ERROR)), true, flags: \JSON_THROW_ON_ERROR);
+        if (isset($canonical['eventIds'])) {
+            $canonical['eventIds'] = array_fill(0, \count($canonical['eventIds']), '<eventId>');
+        }
         array_walk_recursive($canonical, static function (mixed &$value, int|string $key): void {
             $value = \in_array($key, ['seq', 'eventId', 'commentId', 'lastEventSeq', 'entryId'], true) ? "<{$key}>" : $value;
         });

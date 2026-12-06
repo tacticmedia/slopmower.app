@@ -78,9 +78,10 @@ final class MarkReadyTest extends WebTestCase
 
         $result = self::assertToolResult($this->mcp, $this->mcp->callTool('mark_ready_for_review', ['id' => $this->requestId, 'note' => self::NOTE]), 'mark_ready_for_review');
 
-        self::assertSame(['ready_for_review', 'user', 1, 0], [$result['request']['status'], $result['request']['awaiting'], $result['request']['commitCount'], $result['request']['pendingCommitCount']]);
+        $request = self::readRequest($this->client, $this->requestId);
+        self::assertSame(['ready_for_review', 'user', 1, 0], [$result['status'], $result['awaiting'], $request['commitCount'], $request['pendingCommitCount']]);
         self::assertSame(1, $fetches());
-        $found = array_values(array_filter(self::readRequest($this->client, $this->requestId)['thread'], static fn (array $entry): bool => 'commit.found' === $entry['type']));
+        $found = array_values(array_filter($request['thread'], static fn (array $entry): bool => 'commit.found' === $entry['type']));
         self::assertSame([['system', $fix]], array_map(static fn (array $entry): array => [$entry['actor']['kind'], $entry['commitSha']], $found));
         self::assertSame($fix, self::pins($this->user, $this->repositoryId)[PinRefs::COMMITS.$fix] ?? null);
     }

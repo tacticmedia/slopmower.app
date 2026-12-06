@@ -63,7 +63,7 @@ Never verify, reopen, accept or dismiss suggestions, or decide on proposals. Ope
 ## 3. Conventions
 
 - **Tool classes.** Each tool is an invokable class in `App\Mcp\Tool`, named after the tool, for example `ClaimRequestTool` for `claim_request`. `#[McpTool]` on the class holds `name`, `title`, `description`, `annotations`, and `outputSchema`. Autoconfiguration tags the class `mcp.tool`, and the bundle builds the input schema from the parameters of `__invoke()` at compile time: a parameter without a default is required, a backed enum gives its `enum`, and `#[Schema]` adds the description and the limits. `App\Mcp\Tool\Input` holds the patterns, the texts, and the item schema of `questions` that several tools share. `ToolsListContractTest` compares `tools/list` with `tests/Fixtures/mcp/tools-list.json`, in which `outputSchema` names its `BundledSchemas` constant (D142).
-- **Adapter.** Each tool runs through `App\Mcp\ToolCall::run()`. The SDK casts each argument to its parameter type, so parameters are scalars, backed enums, lists of strings, and the `questions` lists of `reply_to_request` and `comment_on_issue`, whose objects the input schema checks. Before the input check, `App\Mcp\StringArgumentListener` casts a string argument of a `tools/call`: for an input of type `integer` or `["null", "integer"]` a string that matches `^-?[0-9]+$`, has no leading zero, and fits a 64-bit integer to that integer, and for an input of type `boolean` or `["null", "boolean"]` the string `true` or `false` to that boolean. A client sends an input that its older `tools/list` lacks as a string (D146). The input check then runs on the cast value, and any other string still gets -32602. Each tool calls the same application service as REST, and `ToolCall::run()` leaves out each member of an object whose value is null, at any depth (D159). A list keeps its items, an empty list stays, and an object whose members are all null stays `{}`. So `structuredContent` equals the REST JSON without its null members, and `content[0].text` holds the same data as compact JSON. A client reads an absent member as null. The issue tools of sections 4.19 to 4.31 call `App\Application\IssueCommands` and `App\Application\Query\IssueQuery`, as the REST endpoints of [rest-api-issues.md](rest-api-issues.md) do. Nine of them have a REST endpoint: `list_projects`, `list_issues`, `get_issue`, `create_issue`, `update_issue`, `set_issue_status`, `comment_on_issue`, `list_comments`, and `get_issue_updates`.
+- **Adapter.** Each tool runs through `App\Mcp\ToolCall::run()`. The SDK casts each argument to its parameter type, so parameters are scalars, backed enums, lists of strings, and the `questions` lists of `reply_to_request` and `comment_on_issue`, whose objects the input schema checks. Before the input check, `App\Mcp\StringArgumentListener` casts a string argument of a `tools/call`: for an input of type `integer` or `["null", "integer"]` a string that matches `^-?[0-9]+$`, has no leading zero, and fits a 64-bit integer to that integer, and for an input of type `boolean` or `["null", "boolean"]` the string `true` or `false` to that boolean. A client sends an input that its older `tools/list` lacks as a string (D146). The input check then runs on the cast value, and any other string still gets -32602. Each tool calls the same application service as REST, and `ToolCall::run()` leaves out each member of an object whose value is null, at any depth (D159). A list keeps its items, an empty list stays, and an object whose members are all null stays `{}`. So `structuredContent` equals the REST JSON without its null members, and `content[0].text` holds the same data as compact JSON. A client reads an absent member as null. One exception: the request write tools of sections 4.6 to 4.15, 4.17, and 4.18 return a short copy of the REST result, [`request-write-result.schema.json`](schemas/request-write-result.schema.json). It has the state of each request and the IDs of the new events, and no text that the call sent (D160). `get_request` returns the whole request. The issue tools of sections 4.19 to 4.31 call `App\Application\IssueCommands` and `App\Application\Query\IssueQuery`, as the REST endpoints of [rest-api-issues.md](rest-api-issues.md) do. Nine of them have a REST endpoint: `list_projects`, `list_issues`, `get_issue`, `create_issue`, `update_issue`, `set_issue_status`, `comment_on_issue`, `list_comments`, and `get_issue_updates`.
 - **Output schemas.** Each output schema is a bundled copy of a file in [schemas/](schemas/): the root with `type: "object"`, `properties`, and `required` at the top level, plus a `$defs` section with every referenced definition, with each `$ref` rewritten to `#/$defs/<Name>`. The command `bin/console app:schema:bundle` generates `src/Mcp/BundledSchemas.php` with one `public const array` per root, which `outputSchema` of `#[McpTool]` names. A test fails when the generated file differs from the output of the command. In the bundled copy each closed set is open: a node with `enum` becomes `anyOf` of the `enum` and `{"type": "string"}`, except an `enum` under `if` or `not`, where an open set changes a condition or refuses every string. So a client that validates against an older `tools/list` accepts a new value (D135). The bundled copy also has no value limit: `maxLength`, `minLength`, `pattern`, `maximum`, `minimum`, `exclusiveMaximum`, `exclusiveMinimum`, `multipleOf`, `maxItems`, `minItems`, `maxContains`, `minContains`, `maxProperties`, and `minProperties` with a scalar value are removed, except under `if` or `not`, where a removed limit changes a condition or tightens the check. So such a client accepts a value within a raised limit (D146). The bundled copy has no `required` list either, except under `if` or `not`, because a result leaves out its null members (D159). The schema files keep the closed sets, the limits, and `required`. The tests validate each REST result against its schema file, each tool result against its `outputSchema`, and each fixture of a tool result, without its null members, against its bundled copy.
 - **Annotations.** All tools set `destructiveHint: false` and `openWorldHint: false`. The read tools set `readOnlyHint: true` and `idempotentHint: true`. The table in section 4 lists them per tool.
 - **Domain errors.** The adapter catches `DomainError` and throws `ToolCallException(json_encode(['error' => ['code' => ..., 'message' => ..., 'details' => ...]]))`. The SDK turns that into `{"isError": true, "content": [{"type": "text", "text": "<Error JSON>"}]}`, with **no `structuredContent`**. So clients that validate `structuredContent` against the `outputSchema` do not reject the error.
@@ -83,32 +83,32 @@ The title, the description, the input schema, and the annotations of each tool a
 | [`list_requests`](#43-list_requests) | List requests | true | true | [`lists.schema.json#/$defs/RequestPage`](schemas/lists.schema.json) | [Q1](rest-api-requests.md#q1-list-requests) |
 | [`get_updates`](#44-get_updates) | Get updates | true | true | [`updates-page.schema.json`](schemas/updates-page.schema.json) | [V10](rest-api-requests.md#4-updates) |
 | [`get_request`](#45-get_request) | Get request | true | true | [`request.schema.json`](schemas/request.schema.json) | [Q3](rest-api-requests.md#q3-get-a-request) |
-| [`claim_request`](#46-claim_request) | Claim request | false | true | [`request-command-result.schema.json`](schemas/request-command-result.schema.json) | [Q5](rest-api-requests.md#q5-claim-a-request) |
-| [`release_request`](#47-release_request) | Release request | false | false | [`request-command-result.schema.json`](schemas/request-command-result.schema.json) | [Q6](rest-api-requests.md#q6-release-a-request) |
-| [`reply_to_request`](#48-reply_to_request) | Reply to request | false | false | [`request-command-result.schema.json`](schemas/request-command-result.schema.json) | [Q4](rest-api-requests.md#q4-comment-on-a-request) |
-| [`link_commits`](#49-link_commits) | Link commits | false | true | [`link-commits-result.schema.json`](schemas/link-commits-result.schema.json) | [Q7](rest-api-requests.md#q7-link-a-commit-to-requests) |
-| [`unlink_commit`](#410-unlink_commit) | Unlink commit | false | false | [`request-command-result.schema.json`](schemas/request-command-result.schema.json) | [Q8](rest-api-requests.md#q8-unlink-a-commit) |
-| [`mark_ready_for_review`](#411-mark_ready_for_review) | Mark ready for review | false | false | [`request-command-result.schema.json`](schemas/request-command-result.schema.json) | [Q10](rest-api-requests.md#q10-mark-ready-for-review) |
-| [`mark_wont_do`](#412-mark_wont_do) | Mark won't do | false | false | [`request-command-result.schema.json`](schemas/request-command-result.schema.json) | [Q11](rest-api-requests.md#q11-mark-wont-do) |
-| [`propose_solution`](#413-propose_solution) | Propose solution | false | false | [`request-command-result.schema.json`](schemas/request-command-result.schema.json) | [Q14](rest-api-requests.md#q14-propose-a-solution) |
-| [`link_pull_request`](#414-link_pull_request) | Link pull request | false | true | [`link-pull-request-result.schema.json`](schemas/link-pull-request-result.schema.json) | [Q17](rest-api-requests.md#q17-link-a-pull-request-to-requests) |
-| [`unlink_pull_request`](#415-unlink_pull_request) | Unlink pull request | false | false | [`request-command-result.schema.json`](schemas/request-command-result.schema.json) | [Q19](rest-api-requests.md#q19-unlink-a-pull-request) |
+| [`claim_request`](#46-claim_request) | Claim request | false | true | [`request-write-result.schema.json`](schemas/request-write-result.schema.json) | [Q5](rest-api-requests.md#q5-claim-a-request) |
+| [`release_request`](#47-release_request) | Release request | false | false | [`request-write-result.schema.json`](schemas/request-write-result.schema.json) | [Q6](rest-api-requests.md#q6-release-a-request) |
+| [`reply_to_request`](#48-reply_to_request) | Reply to request | false | false | [`request-write-result.schema.json`](schemas/request-write-result.schema.json) | [Q4](rest-api-requests.md#q4-comment-on-a-request) |
+| [`link_commits`](#49-link_commits) | Link commits | false | true | [`request-write-result.schema.json#/$defs/LinkCommitsWriteResult`](schemas/request-write-result.schema.json) | [Q7](rest-api-requests.md#q7-link-a-commit-to-requests) |
+| [`unlink_commit`](#410-unlink_commit) | Unlink commit | false | false | [`request-write-result.schema.json`](schemas/request-write-result.schema.json) | [Q8](rest-api-requests.md#q8-unlink-a-commit) |
+| [`mark_ready_for_review`](#411-mark_ready_for_review) | Mark ready for review | false | false | [`request-write-result.schema.json`](schemas/request-write-result.schema.json) | [Q10](rest-api-requests.md#q10-mark-ready-for-review) |
+| [`mark_wont_do`](#412-mark_wont_do) | Mark won't do | false | false | [`request-write-result.schema.json`](schemas/request-write-result.schema.json) | [Q11](rest-api-requests.md#q11-mark-wont-do) |
+| [`propose_solution`](#413-propose_solution) | Propose solution | false | false | [`request-write-result.schema.json`](schemas/request-write-result.schema.json) | [Q14](rest-api-requests.md#q14-propose-a-solution) |
+| [`link_pull_request`](#414-link_pull_request) | Link pull request | false | true | [`request-write-result.schema.json#/$defs/LinkPullRequestWriteResult`](schemas/request-write-result.schema.json) | [Q17](rest-api-requests.md#q17-link-a-pull-request-to-requests) |
+| [`unlink_pull_request`](#415-unlink_pull_request) | Unlink pull request | false | false | [`request-write-result.schema.json`](schemas/request-write-result.schema.json) | [Q19](rest-api-requests.md#q19-unlink-a-pull-request) |
 | [`start_review`](#416-start_review) | Start review | false | false | [`review.schema.json`](schemas/review.schema.json) | [V1](rest-api.md#v1-start-a-review) |
-| [`suggest_request`](#417-suggest_request) | Suggest request | false | false | [`request-command-result.schema.json`](schemas/request-command-result.schema.json) | [Q20](rest-api-requests.md#q20-suggest-a-request) |
-| [`set_request_title`](#418-set_request_title) | Set request title | false | false | [`request-command-result.schema.json`](schemas/request-command-result.schema.json) | [Q23](rest-api-requests.md#q23-set-the-title) |
+| [`suggest_request`](#417-suggest_request) | Suggest request | false | false | [`request-write-result.schema.json`](schemas/request-write-result.schema.json) | [Q20](rest-api-requests.md#q20-suggest-a-request) |
+| [`set_request_title`](#418-set_request_title) | Set request title | false | false | [`request-write-result.schema.json`](schemas/request-write-result.schema.json) | [Q23](rest-api-requests.md#q23-set-the-title) |
 | [`list_projects`](#419-list_projects) | List projects | true | true | [`lists.schema.json#/$defs/ProjectPage`](schemas/lists.schema.json) | [P1](rest-api-issues.md#p1-list-projects) |
 | [`list_issues`](#420-list_issues) | List issues | true | true | [`lists.schema.json#/$defs/IssuePage`](schemas/lists.schema.json) | [I1](rest-api-issues.md#i1-list-issues) |
-| [`get_issue`](#421-get_issue) | Get issue | true | true | [`issue.schema.json#/$defs/IssueDetail`](schemas/issue.schema.json) | [I2](rest-api-issues.md#i2-get-an-issue) |
-| [`create_issue`](#422-create_issue) | Create issue | false | false | [`issue.schema.json`](schemas/issue.schema.json) | [I6](rest-api-issues.md#i6-create-an-issue) |
-| [`update_issue`](#423-update_issue) | Update issue | false | true | [`issue.schema.json`](schemas/issue.schema.json) | [I7](rest-api-issues.md#i7-change-an-issue) |
-| [`set_issue_status`](#424-set_issue_status) | Set issue status | false | false | [`issue.schema.json`](schemas/issue.schema.json) | [I8](rest-api-issues.md#i8-set-the-status) |
-| [`comment_on_issue`](#425-comment_on_issue) | Comment on issue | false | false | [`issue.schema.json`](schemas/issue.schema.json) | [I3](rest-api-issues.md#i3-comment-on-an-issue) |
-| [`link_issues`](#426-link_issues) | Link issues | false | false | [`issue.schema.json`](schemas/issue.schema.json) | none yet |
-| [`approve_plan`](#427-approve_plan) | Approve plan | false | false | [`issue.schema.json`](schemas/issue.schema.json) | none. [I4](rest-api-issues.md#i4-approve-the-plan) is the approval of a user. |
+| [`get_issue`](#421-get_issue) | Get issue | true | true | [`issue.schema.json#/$defs/IssueSelection`](schemas/issue.schema.json) | [I2](rest-api-issues.md#i2-get-an-issue) |
+| [`create_issue`](#422-create_issue) | Create issue | false | false | [`issue.schema.json#/$defs/IssueWriteResult`](schemas/issue.schema.json) | [I6](rest-api-issues.md#i6-create-an-issue) |
+| [`update_issue`](#423-update_issue) | Update issue | false | true | [`issue.schema.json#/$defs/IssueWriteResult`](schemas/issue.schema.json) | [I7](rest-api-issues.md#i7-change-an-issue) |
+| [`set_issue_status`](#424-set_issue_status) | Set issue status | false | false | [`issue.schema.json#/$defs/IssueWriteResult`](schemas/issue.schema.json) | [I8](rest-api-issues.md#i8-set-the-status) |
+| [`comment_on_issue`](#425-comment_on_issue) | Comment on issue | false | false | [`issue.schema.json#/$defs/IssueWriteResult`](schemas/issue.schema.json) | [I3](rest-api-issues.md#i3-comment-on-an-issue) |
+| [`link_issues`](#426-link_issues) | Link issues | false | false | [`issue.schema.json#/$defs/IssueWriteResult`](schemas/issue.schema.json) | none yet |
+| [`approve_plan`](#427-approve_plan) | Approve plan | false | false | [`issue.schema.json#/$defs/IssueWriteResult`](schemas/issue.schema.json) | none. [I4](rest-api-issues.md#i4-approve-the-plan) is the approval of a user. |
 | [`list_comments`](#428-list_comments) | List comments | true | true | [`lists.schema.json#/$defs/IssueCommentPage`](schemas/lists.schema.json) | [I5](rest-api-issues.md#i5-list-the-comments-of-a-project) |
 | [`get_issue_updates`](#429-get_issue_updates) | Get issue updates | true | true | [`issue.schema.json#/$defs/IssueUpdatesPage`](schemas/issue.schema.json) | [I10](rest-api-issues.md#i10-get-the-updates-of-a-project) |
-| [`yolo_set_approval`](#430-yolo_set_approval) | Set approval in YOLO mode | false | true | [`issue.schema.json`](schemas/issue.schema.json) | none |
-| [`yolo_release_claim`](#431-yolo_release_claim) | Release claim in YOLO mode | false | true | [`issue.schema.json`](schemas/issue.schema.json) | none. [I11](rest-api-issues.md#i11-release-the-claim) is the release of a user. |
+| [`yolo_set_approval`](#430-yolo_set_approval) | Set approval in YOLO mode | false | true | [`issue.schema.json#/$defs/IssueWriteResult`](schemas/issue.schema.json) | none |
+| [`yolo_release_claim`](#431-yolo_release_claim) | Release claim in YOLO mode | false | true | [`issue.schema.json#/$defs/IssueWriteResult`](schemas/issue.schema.json) | none. [I11](rest-api-issues.md#i11-release-the-claim) is the release of a user. |
 
 Every tool sets `destructiveHint: false` and `openWorldHint: false`.
 
@@ -149,74 +149,74 @@ Every tool sets `destructiveHint: false` and `openWorldHint: false`.
 
 ### 4.6 `claim_request`
 
-- **Output:** [`request-command-result.schema.json`](schemas/request-command-result.schema.json).
+- **Output:** [`request-write-result.schema.json`](schemas/request-write-result.schema.json).
 - **Behaviour:** REST Q5.
 - **Errors:** `not_found`, `review_closed`, `invalid_transition`.
-- **Example:** arguments `{"id":"01K6B3P2A9QRSTVWXYZ0123456"}` give [fixtures/request-command-result.claim.json](fixtures/request-command-result.claim.json). The error when another agent holds the request: [fixtures/error.invalid-transition.json](fixtures/error.invalid-transition.json).
+- **Example:** arguments `{"id":"01K6B3P2A9QRSTVWXYZ0123456"}` give the members of [fixtures/request-command-result.claim.json](fixtures/request-command-result.claim.json) that the short result has. The error when another agent holds the request: [fixtures/error.invalid-transition.json](fixtures/error.invalid-transition.json).
 
 ### 4.7 `release_request`
 
-- **Output:** [`request-command-result.schema.json`](schemas/request-command-result.schema.json).
+- **Output:** [`request-write-result.schema.json`](schemas/request-write-result.schema.json).
 - **Behaviour:** REST Q6.
 - **Errors:** `not_found`, `review_closed`, `invalid_transition`.
-- **Example:** arguments `{"id":"01K6B3P2A9QRSTVWXYZ0123457","note":"The fix needs a schema change. I stop here."}` give [fixtures/request-command-result.release.json](fixtures/request-command-result.release.json).
+- **Example:** arguments `{"id":"01K6B3P2A9QRSTVWXYZ0123457","note":"The fix needs a schema change. I stop here."}` give the members of [fixtures/request-command-result.release.json](fixtures/request-command-result.release.json) that the short result has.
 
 ### 4.8 `reply_to_request`
 
-- **Output:** [`request-command-result.schema.json`](schemas/request-command-result.schema.json).
+- **Output:** [`request-write-result.schema.json`](schemas/request-write-result.schema.json).
 - **Behaviour:** REST Q4.
 - **Errors:** `not_found`, `review_closed`, `invalid_input` for a body of whitespace only without questions, or a question that breaks a rule of D107.
 - **Questions:** D107. Each item of `questions` is a question in one line and an optional Markdown `detail`. The comment is a question, also without `question: true`. The web UI shows the questions above the reply box with "Yes", "No", and a text field. The user's answer is a `request.commented` entry whose `questions` repeat each question with its `answer`, and whose body can be empty.
-- **Example:** arguments ``{"id":"01K6B3P2A9QRSTVWXYZ0123457","body":"Two questions before I change the shipping totals.","questions":[{"question":"Should `TaxRounding` also cover the shipping totals?","detail":"The shipping lines round per line today. `TaxRounding` rounds once per invoice."},{"question":"Keep the old `round()` helper as deprecated?"}]}`` give [fixtures/request-command-result.question.json](fixtures/request-command-result.question.json).
+- **Example:** arguments ``{"id":"01K6B3P2A9QRSTVWXYZ0123457","body":"Two questions before I change the shipping totals.","questions":[{"question":"Should `TaxRounding` also cover the shipping totals?","detail":"The shipping lines round per line today. `TaxRounding` rounds once per invoice."},{"question":"Keep the old `round()` helper as deprecated?"}]}`` give the members of [fixtures/request-command-result.question.json](fixtures/request-command-result.question.json) that the short result has.
 
 ### 4.9 `link_commits`
 
-- **Output:** [`link-commits-result.schema.json`](schemas/link-commits-result.schema.json).
+- **Output:** [`request-write-result.schema.json#/$defs/LinkCommitsWriteResult`](schemas/request-write-result.schema.json).
 - **Behaviour:** REST Q7. One commit, 1 to 50 request IDs of one review, full SHA only. Linking an existing pair again is a no-op.
 - **Errors:** `not_found`, `review_closed`, `invalid_transition`, `invalid_input` for requests from several reviews.
-- **Example:** arguments `{"commitSha":"a1b2c3d4e5f60718293a4b5c6d7e8f9012345678","requestIds":["01K6B3P2A9QRSTVWXYZ0123456","01K6B3P2A9QRSTVWXYZ0123457"],"note":"One refactoring covers both."}` give [fixtures/link-commits-result.available.json](fixtures/link-commits-result.available.json). An unpushed commit gives [fixtures/link-commits-result.pending.json](fixtures/link-commits-result.pending.json).
+- **Example:** arguments `{"commitSha":"a1b2c3d4e5f60718293a4b5c6d7e8f9012345678","requestIds":["01K6B3P2A9QRSTVWXYZ0123456","01K6B3P2A9QRSTVWXYZ0123457"],"note":"One refactoring covers both."}` give the members of [fixtures/link-commits-result.available.json](fixtures/link-commits-result.available.json) that the short result has. An unpushed commit gives [fixtures/request-write-result.link-commits.json](fixtures/request-write-result.link-commits.json), with `state` `pending`.
 
 ### 4.10 `unlink_commit`
 
-- **Output:** [`request-command-result.schema.json`](schemas/request-command-result.schema.json).
+- **Output:** [`request-write-result.schema.json`](schemas/request-write-result.schema.json).
 - **Behaviour:** REST Q8.
 - **Errors:** `not_found`, `review_closed`, `invalid_transition`, `invalid_input` when the commit is not linked.
-- **Example:** arguments `{"commitSha":"e5f6a7b8c9d0e1f2a3b4c5d6e7f8091a2b3c4d5e","requestId":"01K6B3P2A9QRSTVWXYZ0123457"}`. The result has the shape of [fixtures/request-command-result.claim.json](fixtures/request-command-result.claim.json) with one `commit.unlinked` event.
+- **Example:** arguments `{"commitSha":"e5f6a7b8c9d0e1f2a3b4c5d6e7f8091a2b3c4d5e","requestId":"01K6B3P2A9QRSTVWXYZ0123457"}`. The result has the shape of [fixtures/request-write-result.proposed.json](fixtures/request-write-result.proposed.json) with the ID of one `commit.unlinked` event.
 
 ### 4.11 `mark_ready_for_review`
 
-- **Output:** [`request-command-result.schema.json`](schemas/request-command-result.schema.json).
+- **Output:** [`request-write-result.schema.json`](schemas/request-write-result.schema.json).
 - **Behaviour:** REST Q10.
 - **Errors:** `not_found`, `review_closed`, `invalid_transition`, `commits_not_available`, `repository_unavailable`, `invalid_input`.
-- **Example:** arguments `{"id":"01K6B3P2A9QRSTVWXYZ0123456","note":"..."}` give [fixtures/request-command-result.ready.json](fixtures/request-command-result.ready.json). A pending link gives [fixtures/error.commits-not-available.json](fixtures/error.commits-not-available.json).
+- **Example:** arguments `{"id":"01K6B3P2A9QRSTVWXYZ0123456","note":"..."}` give the members of [fixtures/request-command-result.ready.json](fixtures/request-command-result.ready.json) that the short result has. A pending link gives [fixtures/error.commits-not-available.json](fixtures/error.commits-not-available.json).
 
 ### 4.12 `mark_wont_do`
 
-- **Output:** [`request-command-result.schema.json`](schemas/request-command-result.schema.json).
+- **Output:** [`request-write-result.schema.json`](schemas/request-write-result.schema.json).
 - **Behaviour:** REST Q11.
 - **Errors:** `not_found`, `review_closed`, `invalid_transition`, `invalid_input` for fewer than 20 characters after trimming.
-- **Example:** arguments as in [fixtures/inputs.wont-do.json](fixtures/inputs.wont-do.json) plus `id`. The result has the shape of [fixtures/request-command-result.ready.json](fixtures/request-command-result.ready.json) with status `wont_do`, `awaiting: user`, and one `request.wont_do` event.
+- **Example:** arguments as in [fixtures/inputs.wont-do.json](fixtures/inputs.wont-do.json) plus `id`. The result has the shape of [fixtures/request-write-result.proposed.json](fixtures/request-write-result.proposed.json) with status `wont_do`, `awaiting: user`, no `proposal`, and the ID of one `request.wont_do` event.
 
 ### 4.13 `propose_solution`
 
-- **Output:** [`request-command-result.schema.json`](schemas/request-command-result.schema.json).
+- **Output:** [`request-write-result.schema.json`](schemas/request-write-result.schema.json).
 - **Behaviour:** REST Q14. The user approves with Q15, or replies to ask for changes. The approval has no tool.
 - **Errors:** `not_found`, `review_closed`, `invalid_transition`, `invalid_input` for a plan of whitespace only or of more than 1,500 characters (D145), or a diff that is not a git diff of 1 to 9 files.
-- **Example:** arguments as in [fixtures/inputs.propose-solution.json](fixtures/inputs.propose-solution.json) plus `id` give [fixtures/request-command-result.proposed.json](fixtures/request-command-result.proposed.json).
+- **Example:** arguments as in [fixtures/inputs.propose-solution.json](fixtures/inputs.propose-solution.json) plus `id` give [fixtures/request-write-result.proposed.json](fixtures/request-write-result.proposed.json).
 
 ### 4.14 `link_pull_request`
 
-- **Output:** [`link-pull-request-result.schema.json`](schemas/link-pull-request-result.schema.json).
+- **Output:** [`request-write-result.schema.json#/$defs/LinkPullRequestWriteResult`](schemas/request-write-result.schema.json).
 - **Behaviour:** REST Q17. One URL, 1 to 50 request IDs of one review. Linking an existing pair again is a no-op; for a GitHub repository the number identifies the pull request. The link changes neither the status nor `awaiting`. For a GitHub repository, the server then reads the state of the pull request for `get_request`.
 - **Errors:** `not_found`, `review_closed`, `invalid_transition`, `invalid_input` for requests from several reviews, a pull request of another GitHub repository, or a review of a local repository, which has no pull requests.
-- **Example:** arguments as in [fixtures/inputs.link-pull-request.json](fixtures/inputs.link-pull-request.json) give [fixtures/link-pull-request-result.linked.json](fixtures/link-pull-request-result.linked.json).
+- **Example:** arguments as in [fixtures/inputs.link-pull-request.json](fixtures/inputs.link-pull-request.json) give [fixtures/request-write-result.link-pull-request.json](fixtures/request-write-result.link-pull-request.json).
 
 ### 4.15 `unlink_pull_request`
 
-- **Output:** [`request-command-result.schema.json`](schemas/request-command-result.schema.json).
+- **Output:** [`request-write-result.schema.json`](schemas/request-write-result.schema.json).
 - **Behaviour:** REST Q19. For a GitHub repository the number identifies the pull request, and a linked URL with an earlier name of the repository is accepted too. The unlink changes neither the status nor `awaiting`.
 - **Errors:** `not_found`, `review_closed`, `invalid_transition`, `invalid_input` when the URL breaks the rule of Q17 and is not a linked URL, or is not linked to the request.
-- **Example:** arguments `{"url":"https://github.com/acme/billing/pull/42","requestId":"01K6B3P2A9QRSTVWXYZ0123457"}`. The result has the shape of [fixtures/request-command-result.claim.json](fixtures/request-command-result.claim.json) with one `pull_request.unlinked` event.
+- **Example:** arguments `{"url":"https://github.com/acme/billing/pull/42","requestId":"01K6B3P2A9QRSTVWXYZ0123457"}`. The result has the shape of [fixtures/request-write-result.proposed.json](fixtures/request-write-result.proposed.json) with the ID of one `pull_request.unlinked` event.
 
 ### 4.16 `start_review`
 
@@ -227,17 +227,17 @@ Every tool sets `destructiveHint: false` and `openWorldHint: false`.
 
 ### 4.17 `suggest_request`
 
-- **Output:** [`request-command-result.schema.json`](schemas/request-command-result.schema.json).
+- **Output:** [`request-write-result.schema.json`](schemas/request-write-result.schema.json).
 - **Behaviour:** REST Q20 with `title`, `body`, and `diff`. The flat parameters form the `anchor` of `SuggestRequestInput`: `anchorKind` is `kind`, `path` is `path`, `startLine` and `endLine` form `range`, and `symbol` is `symbol.fqn`. They go to the same anchor capture as Q20, which checks that the kind and the parameters agree. With `anchorKind` null, the suggestion is general, and `path`, `startLine`, `endLine`, and `symbol` must be null.
 - **Errors:** `not_found`, `review_closed`, `repository_unavailable`, and `invalid_input` for the anchor errors of Q2, for example parameters that do not agree with `anchorKind`, for a title or a body of whitespace only, for a title with a line break, for a diff that is not a git diff of 1 to 9 files, or for a 501st pending suggestion in the review, and `limit_exceeded` for `requests_per_review`.
-- **Example:** arguments `{"review":"01K6B3A1B2C3D4E5F6G7H8J9KM","anchorKind":"line","path":"src/Billing/InvoiceTotals.php","startLine":55,"endLine":55}` plus the `title`, the `body`, and the `diff` of [fixtures/inputs.suggest-request.json](fixtures/inputs.suggest-request.json) give [fixtures/request-command-result.suggested.json](fixtures/request-command-result.suggested.json).
+- **Example:** arguments `{"review":"01K6B3A1B2C3D4E5F6G7H8J9KM","anchorKind":"line","path":"src/Billing/InvoiceTotals.php","startLine":55,"endLine":55}` plus the `title`, the `body`, and the `diff` of [fixtures/inputs.suggest-request.json](fixtures/inputs.suggest-request.json) give the members of [fixtures/request-command-result.suggested.json](fixtures/request-command-result.suggested.json) that the short result has.
 
 ### 4.18 `set_request_title`
 
-- **Output:** [`request-command-result.schema.json`](schemas/request-command-result.schema.json).
+- **Output:** [`request-write-result.schema.json`](schemas/request-write-result.schema.json).
 - **Behaviour:** REST Q23 with the body `{title}`. An agent sets the title only while `title` is null, in any status. The title changes neither the status nor `awaiting`.
 - **Errors:** `not_found`, `review_closed`, `invalid_transition` when the request has a title, `invalid_input` for a title of whitespace only or with a line break.
-- **Example:** arguments `{"id":"01K6B3P2A9QRSTVWXYZ012345C"}` plus the `title` of [fixtures/inputs.title.json](fixtures/inputs.title.json) give [fixtures/request-command-result.retitled.json](fixtures/request-command-result.retitled.json).
+- **Example:** arguments `{"id":"01K6B3P2A9QRSTVWXYZ012345C"}` plus the `title` of [fixtures/inputs.title.json](fixtures/inputs.title.json) give the members of [fixtures/request-command-result.retitled.json](fixtures/request-command-result.retitled.json) that the short result has.
 
 ### Issue tools
 
@@ -479,7 +479,7 @@ Sections 4.30 and 4.31 and the resource `yolo_mode` are the YOLO features (D148)
 | `yolo_set_approval` | none. `PATCH /api/v1/issues/{issueKey}` with `approval` is the change of a user. |
 | `yolo_release_claim` | none. `POST /api/v1/issues/{issueKey}/release` is the release of a user, for a session only. |
 
-`McpRestParityTest` compares the MCP and REST payloads of every tool with a REST endpoint: `list_repositories`, `list_reviews`, `list_requests`, `get_updates`, `get_request`, every write tool of the requests and reviews, `list_projects`, `list_issues`, `get_issue`, `create_issue`, `update_issue`, `set_issue_status`, `comment_on_issue`, `list_comments`, and `get_issue_updates`.
+`McpRestParityTest` compares the MCP and REST payloads of every tool with a REST endpoint: `list_repositories`, `list_reviews`, `list_requests`, `get_updates`, `get_request`, every write tool of the requests and reviews, `list_projects`, `list_issues`, `get_issue`, `create_issue`, `update_issue`, `set_issue_status`, `comment_on_issue`, `list_comments`, and `get_issue_updates`. For a request write tool, it compares the short result with the same members of the REST result (D160).
 
 ## 7. Wire examples
 
@@ -489,12 +489,12 @@ Success. The request:
 {"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"claim_request","arguments":{"id":"01K6B3P2A9QRSTVWXYZ0123456"}}}
 ```
 
-The response. The members `"...": "..."` stand for the rest of [fixtures/request-command-result.claim.json](fixtures/request-command-result.claim.json). `content[0].text` holds the same data as `structuredContent`, as compact JSON. Tests compare the decoded JSON, not the bytes.
+The response: the short result of the claim of [fixtures/request-command-result.claim.json](fixtures/request-command-result.claim.json), without the null members `group` and `proposal`. `content[0].text` holds the same data as `structuredContent`, as compact JSON. Tests compare the decoded JSON, not the bytes.
 
 ```json
 {"jsonrpc":"2.0","id":4,"result":{
- "content":[{"type":"text","text":"{\"request\":{\"id\":\"01K6B3P2A9QRSTVWXYZ0123456\",\"status\":\"in_progress\",\"...\":\"...\"},\"allowedActions\":[\"reply\",\"release\",\"link_commits\",\"link_pull_request\",\"mark_ready_for_review\",\"mark_wont_do\",\"propose_solution\",\"set_title\"],\"events\":[{\"seq\":1840,\"type\":\"request.claimed\",\"...\":\"...\"}]}"}],
- "structuredContent":{"request":{"id":"01K6B3P2A9QRSTVWXYZ0123456","status":"in_progress","awaiting":"agent","...":"..."},"allowedActions":["reply","release","link_commits","link_pull_request","mark_ready_for_review","mark_wont_do","propose_solution","set_title"],"events":[{"seq":1840,"type":"request.claimed","...":"..."}]},
+ "content":[{"type":"text","text":"{\"id\":\"01K6B3P2A9QRSTVWXYZ0123456\",\"status\":\"in_progress\",\"awaiting\":\"agent\",\"type\":\"change\",\"requireApproval\":false,\"allowedActions\":[\"reply\",\"release\",\"link_commits\",\"link_pull_request\",\"mark_ready_for_review\",\"mark_wont_do\",\"propose_solution\",\"set_title\"],\"eventIds\":[\"01K6C2EVT00000000000001840\"]}"}],
+ "structuredContent":{"id":"01K6B3P2A9QRSTVWXYZ0123456","status":"in_progress","awaiting":"agent","type":"change","requireApproval":false,"allowedActions":["reply","release","link_commits","link_pull_request","mark_ready_for_review","mark_wont_do","propose_solution","set_title"],"eventIds":["01K6C2EVT00000000000001840"]},
  "isError":false}}
 ```
 

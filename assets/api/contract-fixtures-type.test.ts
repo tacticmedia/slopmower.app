@@ -353,12 +353,19 @@ const checkedFixtures = {
     'updates-page.first-call.json': updatesPageFirstCall satisfies Widen<UpdatesPage>,
 };
 
+/** Results of MCP tools only, which the web app does not read. */
+const mcpOnlyFixtures = [
+    'request-write-result.link-commits.json',
+    'request-write-result.link-pull-request.json',
+    'request-write-result.proposed.json',
+];
+
 describe('ContractFixturesTypeTest', () => {
     it('Each REST fixture satisfies its widened DTO type', () => {
         const fixtureFileNames = Object.keys(import.meta.glob('../../docs/specs/fixtures/*.json')).map((path) =>
             path.slice(path.lastIndexOf('/') + 1),
         );
 
-        expect(Object.keys(checkedFixtures).toSorted()).toEqual(fixtureFileNames.toSorted());
+        expect([...Object.keys(checkedFixtures), ...mcpOnlyFixtures].toSorted()).toEqual(fixtureFileNames.toSorted());
     });
 });

@@ -47,7 +47,7 @@ final class ProposalFlowTest extends FullStackTestCase
 
         $proposed = self::agentCalls($agent, 'propose_solution', ['id' => $requestId, 'plan' => self::PLAN, 'diff' => self::diff()]);
 
-        self::assertSame('pending', $proposed['request']['proposal']['state']);
+        self::assertSame('pending', $proposed['proposal']['state']);
         $diffFile = $this->page->locator(self::PROPOSAL.' [data-testid="proposal-diff-file"]');
         $this->expect($diffFile)->withTimeout(self::WAIT_MILLISECONDS)->toHaveAttribute('data-path', FixtureRepositories::SMALL_FILE);
         $this->expect($diffFile->locator(self::CODE_HOST.' [data-line-type]')->first())->toBeAttached();

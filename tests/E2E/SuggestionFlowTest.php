@@ -45,7 +45,7 @@ final class SuggestionFlowTest extends FullStackTestCase
             'endLine' => 11,
         ]);
 
-        $requestId = (string) $suggested['request']['id'];
+        $requestId = (string) $suggested['id'];
         $this->expect($this->page->locator(self::CODE_THREAD.' header [data-testid="suggestion"]'))->withTimeout(self::WAIT_MILLISECONDS)->toHaveExactText('Suggestion');
         $actions = $this->page->locator(self::CODE_THREAD.' [data-testid="suggestion-actions"]');
         $actions->getByRole('checkbox', ['name' => 'Ask for a plan first', 'exact' => true])->uncheck();

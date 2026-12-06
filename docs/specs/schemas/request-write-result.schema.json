@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://slopmower.invalid/schemas/v1/request-write-result.schema.json",
+  "title": "RequestWriteResult",
+  "description": "MCP only: the result of a request write tool, without the text that the call sent (D160). get_request returns the whole request.",
+  "type": "object",
+  "required": ["id", "status", "awaiting", "type", "group", "requireApproval", "proposal", "allowedActions", "eventIds"],
+  "properties": {
+    "id": {
+      "$ref": "common.schema.json#/$defs/Ulid"
+    },
+    "status": {
+      "$ref": "common.schema.json#/$defs/RequestStatus"
+    },
+    "awaiting": {
+      "$ref": "common.schema.json#/$defs/Awaiting"
+    },
+    "type": {
+      "$ref": "common.schema.json#/$defs/RequestType"
+    },
+    "group": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Group"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Requests with the same group are one unit of feedback. Null without a group."
+    },
+    "requireApproval": {
+      "type": "boolean",
+      "description": "\"Ask for a plan first\": link_commits and mark_ready_for_review need an approved proposal."
+    },
+    "proposal": {
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/Proposal"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The current proposal of the claim. Null without one."
+    },
+    "allowedActions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "common.schema.json#/$defs/Action"
+      },
+      "description": "What the caller can do with the request now."
+    },
+    "eventIds": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/Ulid"
+      },
+      "description": "The events that the write wrote, oldest first. Empty for a no-op. get_updates and get_request return them with their text."
+    }
+  },
+  "$defs": {
+    "RequestWriteState": {
+      "type": "object",
+      "required": ["id", "status", "awaiting"],
+      "properties": {
+        "id": {
+          "$ref": "common.schema.json#/$defs/Ulid"
+        },
+        "status": {
+          "$ref": "common.schema.json#/$defs/RequestStatus"
+        },
+        "awaiting": {
+          "$ref": "common.schema.json#/$defs/Awaiting"
+        }
+      },
+      "description": "The state of one request after the write."
+    },
+    "LinkCommitsWriteResult": {
+      "type": "object",
+      "description": "MCP only: the result of link_commits (D160). state pending: push the commit.",
+      "required": ["commitSha", "state", "requests", "eventIds"],
+      "properties": {
+        "commitSha": {
+          "$ref": "common.schema.json#/$defs/CommitSha"
+        },
+        "state": {
+          "$ref": "common.schema.json#/$defs/CommitLinkState"
+        },
+        "requests": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/RequestWriteState"
+          },
+          "description": "Every request that the call named, in its order."
+        },
+        "eventIds": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/Ulid"
+          },
+          "description": "The events that the write wrote, oldest first. Empty for a no-op. get_updates and get_request return them with their text."
+        }
+      }
+    },
+    "LinkPullRequestWriteResult": {
+      "type": "object",
+      "description": "MCP only: the result of link_pull_request (D160).",
+      "required": ["url", "requests", "eventIds"],
+      "properties": {
+        "url": {
+          "$ref": "common.schema.json#/$defs/PullRequestUrl"
+        },
+        "requests": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/RequestWriteState"
+          },
+          "description": "Every request that the call named, in its order."
+        },
+        "eventIds": {
+          "type": "array",
+          "items": {
+            "$ref": "common.schema.json#/$defs/Ulid"
+          },
+          "description": "The events that the write wrote, oldest first. Empty for a no-op. get_updates and get_request return them with their text."
+        }
+      }
+    }
+  }
+}

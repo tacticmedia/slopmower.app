@@ -2388,21 +2388,41 @@ final class BundledSchemas
         ],
     ];
 
-    /** request-command-result.schema.json */
-    public const array REQUEST_COMMAND_RESULT = [
-        'title' => 'RequestCommandResult',
+    /** request-write-result.schema.json */
+    public const array REQUEST_WRITE_RESULT = [
+        'title' => 'RequestWriteResult',
+        'description' => 'MCP only: the result of a request write tool, without the text that the call sent (D160). get_request returns the whole request.',
         'type' => 'object',
         'properties' => [
-            'request' => ['$ref' => '#/$defs/RequestSummary'],
+            'id' => ['$ref' => '#/$defs/Ulid'],
+            'status' => ['$ref' => '#/$defs/RequestStatus'],
+            'awaiting' => ['$ref' => '#/$defs/Awaiting'],
+            'type' => ['$ref' => '#/$defs/RequestType'],
+            'group' => [
+                'anyOf' => [
+                    ['$ref' => '#/$defs/Group'],
+                    ['type' => 'null'],
+                ],
+                'description' => 'Requests with the same group are one unit of feedback. Null without a group.',
+            ],
+            'requireApproval' => ['type' => 'boolean', 'description' => '"Ask for a plan first": link_commits and mark_ready_for_review need an approved proposal.'],
+            'proposal' => [
+                'anyOf' => [
+                    ['$ref' => '#/$defs/Proposal'],
+                    ['type' => 'null'],
+                ],
+                'description' => 'The current proposal of the claim. Null without one.',
+            ],
             'allowedActions' => [
                 'type' => 'array',
                 'uniqueItems' => true,
                 'items' => ['$ref' => '#/$defs/Action'],
+                'description' => 'What the caller can do with the request now.',
             ],
-            'events' => [
+            'eventIds' => [
                 'type' => 'array',
-                'items' => ['$ref' => '#/$defs/Event'],
-                'description' => 'Events written by the command; empty for a no-op.',
+                'items' => ['$ref' => '#/$defs/Ulid'],
+                'description' => 'The events that the write wrote, oldest first. Empty for a no-op. get_updates and get_request return them with their text.',
             ],
         ],
         '$defs' => [
@@ -2415,111 +2435,6 @@ final class BundledSchemas
                 ],
                 'description' => 'Open set.',
             ],
-            'Actor' => [
-                'title' => 'Actor',
-                'type' => 'object',
-                'properties' => [
-                    'kind' => ['$ref' => '#/$defs/ActorKind'],
-                    'userId' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Ulid'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'The user; for an agent, the user it acts for.',
-                    ],
-                    'agentName' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'API token name. Agents only.',
-                    ],
-                    'name' => ['type' => 'string', 'description' => 'Display name: login for users, agentName for agents, \'Slopmower\' for system.'],
-                    'avatarUrl' => [
-                        'type' => ['string', 'null'],
-                        'format' => 'uri',
-                        'description' => 'Users only.',
-                    ],
-                ],
-                'allOf' => [
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'user'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['$ref' => '#/$defs/Ulid'],
-                                'agentName' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'agent'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['$ref' => '#/$defs/Ulid'],
-                                'agentName' => ['type' => 'string'],
-                                'avatarUrl' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'system'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['type' => 'null'],
-                                'agentName' => ['type' => 'null'],
-                                'avatarUrl' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                ],
-            ],
-            'ActorKind' => [
-                'anyOf' => [
-                    [
-                        'enum' => ['user', 'agent', 'system'],
-                    ],
-                    ['type' => 'string'],
-                ],
-            ],
-            'AnchorKind' => [
-                'anyOf' => [
-                    [
-                        'enum' => ['line', 'range', 'symbol', 'file'],
-                    ],
-                    ['type' => 'string'],
-                ],
-            ],
-            'AnchorSummary' => [
-                'type' => 'object',
-                'properties' => [
-                    'kind' => ['$ref' => '#/$defs/AnchorKind'],
-                    'path' => ['$ref' => '#/$defs/RepoPath'],
-                    'range' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/LineRange'],
-                            ['type' => 'null'],
-                        ],
-                    ],
-                    'symbol' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/SymbolRef'],
-                            ['type' => 'null'],
-                        ],
-                    ],
-                ],
-                'allOf' => [
-                    ['$ref' => '#/$defs/KindRules'],
-                ],
-            ],
             'Awaiting' => [
                 'anyOf' => [
                     [
@@ -2528,192 +2443,10 @@ final class BundledSchemas
                     ['type' => 'string'],
                 ],
             ],
-            'CarriedFrom' => [
-                'type' => 'object',
-                'properties' => [
-                    'reviewId' => ['$ref' => '#/$defs/Ulid'],
-                    'requestId' => ['$ref' => '#/$defs/Ulid'],
-                ],
-            ],
-            'CommitSha' => ['type' => 'string', 'description' => 'Full SHA-1 or SHA-256 commit ID, lower case.'],
-            'ContentSnapshot' => [
-                'type' => 'object',
-                'description' => 'D113: a new anchor stores no code text, so lines, before, and after are absent. Q3 and get_request rebuild them from blobSha and the range, and give null when the rebuild fails. Anchors stored before D113 keep their text.',
-                'properties' => [
-                    'lines' => [
-                        'type' => ['array', 'null'],
-                        'items' => ['type' => 'string'],
-                        'description' => 'Normalized lines (LF, no trailing whitespace); all lines up to 200, else the first 100 and the last 100.',
-                    ],
-                    'truncated' => ['type' => 'boolean'],
-                    'lineCount' => ['type' => 'integer'],
-                    'before' => [
-                        'type' => ['array', 'null'],
-                        'items' => ['type' => 'string'],
-                    ],
-                    'after' => [
-                        'type' => ['array', 'null'],
-                        'items' => ['type' => 'string'],
-                    ],
-                    'normalizedHash' => ['type' => 'string', 'description' => 'SHA-256 of the full region in comparison form: each line trimmed, each inner whitespace run replaced by one space, lines joined with LF, no final LF.'],
-                ],
-            ],
-            'DateTime' => ['type' => 'string', 'format' => 'date-time', 'description' => 'RFC 3339, UTC, \'Z\' suffix, second precision.'],
-            'Event' => [
-                'title' => 'Event',
-                'description' => 'An entry of the review event log as returned by get_updates, the updates endpoint, and command results.',
-                'type' => 'object',
-                'properties' => [
-                    'seq' => ['$ref' => '#/$defs/EventSeq'],
-                    'eventId' => ['$ref' => '#/$defs/Ulid'],
-                    'type' => ['$ref' => '#/$defs/EventType'],
-                    'reviewId' => ['$ref' => '#/$defs/Ulid'],
-                    'requestId' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Ulid'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'Set for request.*, commit.unlinked, and pull_request.unlinked.',
-                    ],
-                    'requestIds' => [
-                        'type' => 'array',
-                        'uniqueItems' => true,
-                        'items' => ['$ref' => '#/$defs/Ulid'],
-                        'description' => 'Every request the event concerns: [requestId] for request events, commit.unlinked, and pull_request.unlinked; covered requests for commit.linked, commit.found, and pull_request.linked; opened and commented requests for batch.submitted; [] for review events.',
-                    ],
-                    'actor' => ['$ref' => '#/$defs/Actor'],
-                    'occurredAt' => ['$ref' => '#/$defs/DateTime'],
-                    'body' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'As ThreadEntry.body; plus review.started: title; review.closed: note; batch.submitted: summary.',
-                    ],
-                    'diff' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/UnifiedDiff'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'As ThreadEntry.diff.',
-                    ],
-                    'commentId' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Ulid'],
-                            ['type' => 'null'],
-                        ],
-                    ],
-                    'question' => ['type' => 'boolean'],
-                    'questions' => [
-                        'type' => 'array',
-                        'items' => ['$ref' => '#/$defs/Question'],
-                        'description' => 'request.commented only, else empty. An agent comment asks them; a user comment answers them (D107).',
-                    ],
-                    'batchId' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Ulid'],
-                            ['type' => 'null'],
-                        ],
-                    ],
-                    'commitSha' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/CommitSha'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'commit.* and review.started.',
-                    ],
-                    'pullRequestUrl' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/PullRequestUrl'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'pull_request.linked and pull_request.unlinked.',
-                    ],
-                    'statusAfter' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/RequestStatus'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'Status of requestId after the event; null when requestId is null.',
-                    ],
-                ],
-            ],
-            'EventSeq' => ['type' => 'integer', 'description' => 'Per-tenant event number, gapless, in commit order.'],
-            'EventType' => [
-                'anyOf' => [
-                    [
-                        'enum' => [
-                            'review.started', 'review.closed', 'request.opened', 'request.commented', 'request.claimed', 'request.released', 'commit.linked', 'commit.unlinked', 'commit.found', 'pull_request.linked', 'pull_request.unlinked', 'request.ready_for_review', 'request.wont_do', 'request.verified', 'request.reopened', 'request.proposed', 'request.proposal_approved', 'request.proposal_rejected', 'request.plan_required', 'request.plan_waived',
-                            'request.suggestion_accepted', 'request.suggestion_dismissed', 'request.retitled', 'request.retyped', 'request.regrouped', 'batch.submitted',
-                        ],
-                    ],
-                    ['type' => 'string'],
-                ],
-                'description' => 'Open set.',
-            ],
             'Group' => [
                 'type' => 'string',
                 'not' => ['pattern' => '[\\r\\n]'],
                 'description' => 'The group label of a request: one line without CR or LF, with at least one non-whitespace character. Requests with the same group are one unit of feedback. The server trims it, then checks the length.',
-            ],
-            'KindRules' => [
-                'allOf' => [
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'file'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'range' => ['type' => 'null'],
-                                'symbol' => ['type' => 'null'],
-                                'snapshot' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => [
-                                    'enum' => ['line', 'range'],
-                                ],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'range' => ['$ref' => '#/$defs/LineRange'],
-                                'symbol' => ['type' => 'null'],
-                                'snapshot' => [
-                                    'anyOf' => [
-                                        ['$ref' => '#/$defs/ContentSnapshot'],
-                                        ['type' => 'null'],
-                                    ],
-                                    'description' => 'Null for an anchor captured on a browser repository, which reads no code.',
-                                ],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'symbol'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'range' => ['$ref' => '#/$defs/LineRange'],
-                                'symbol' => ['$ref' => '#/$defs/SymbolRef'],
-                                'snapshot' => ['$ref' => '#/$defs/ContentSnapshot'],
-                            ],
-                        ],
-                    ],
-                ],
-            ],
-            'LineRange' => [
-                'type' => 'object',
-                'description' => '1-based, inclusive; endLine >= startLine.',
-                'properties' => [
-                    'startLine' => ['type' => 'integer'],
-                    'endLine' => ['type' => 'integer'],
-                ],
             ],
             'Proposal' => [
                 'type' => 'object',
@@ -2730,154 +2463,12 @@ final class BundledSchemas
                     ['type' => 'string'],
                 ],
             ],
-            'PullRequestUrl' => ['type' => 'string', 'description' => 'An https URL without whitespace. For a GitHub repository: https://github.com/{owner}/{name}/pull/{number} of the review\'s repository.'],
-            'Question' => [
-                'type' => 'object',
-                'properties' => [
-                    'question' => ['$ref' => '#/$defs/QuestionText'],
-                    'detail' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'Markdown that gives the context of the question.',
-                    ],
-                    'answer' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'Null on an agent comment. On a user comment the answer: Yes, No, or text.',
-                    ],
-                ],
-                'description' => 'A question of an agent comment, or a question with its answer on a user comment (D107, D124).',
-            ],
-            'QuestionText' => [
-                'type' => 'string',
-                'not' => ['pattern' => '[\\r\\n]'],
-                'description' => 'A question of an agent: one line without CR or LF, with at least one non-whitespace character. The server trims it, then checks the length.',
-            ],
-            'RepoPath' => ['type' => 'string', 'description' => 'Relative path, \'/\' separators, no leading \'/\' or \'-\', no empty, \'.\' or \'..\' segment, no NUL byte.'],
             'RequestStatus' => [
                 'anyOf' => [
                     [
                         'enum' => ['open', 'in_progress', 'ready_for_review', 'verified', 'reopened', 'wont_do'],
                     ],
                     ['type' => 'string'],
-                ],
-            ],
-            'RequestSummary' => [
-                'title' => 'RequestSummary',
-                'type' => 'object',
-                'properties' => [
-                    'id' => ['$ref' => '#/$defs/Ulid'],
-                    'reviewId' => ['$ref' => '#/$defs/Ulid'],
-                    'repositoryId' => ['$ref' => '#/$defs/Ulid'],
-                    'status' => ['$ref' => '#/$defs/RequestStatus'],
-                    'awaiting' => ['$ref' => '#/$defs/Awaiting'],
-                    'resolution' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Resolution'],
-                            ['type' => 'null'],
-                        ],
-                    ],
-                    'closed' => ['type' => 'boolean', 'description' => 'verified, or wont_do set by the user.'],
-                    'anchor' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/AnchorSummary'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'Null for a general request, which belongs to the whole review.',
-                    ],
-                    'title' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Title'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'Null while the request has no title.',
-                    ],
-                    'summary' => ['type' => 'string', 'description' => 'The title when set. Else the plain text of the first non-blank line of body: the line rendered as GitHub Flavored Markdown without raw HTML, without tags, with decoded entities, and trimmed. A line whose plain text is empty is skipped, and a body with no plain text gives its first non-blank line, trimmed. A text over 200 characters is cut and ends with U+2026 HORIZONTAL ELLIPSIS.'],
-                    'author' => ['$ref' => '#/$defs/Actor'],
-                    'claimedBy' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Actor'],
-                            ['type' => 'null'],
-                        ],
-                    ],
-                    'claimedAt' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/DateTime'],
-                            ['type' => 'null'],
-                        ],
-                    ],
-                    'commentCount' => ['type' => 'integer'],
-                    'commitCount' => ['type' => 'integer'],
-                    'pendingCommitCount' => ['type' => 'integer'],
-                    'outdated' => [
-                        'type' => ['boolean', 'null'],
-                        'description' => 'Location at the default-branch head is changed, orphaned, or unverified. Null until computed, when the clone is gone, and for a general request.',
-                    ],
-                    'createdAt' => ['$ref' => '#/$defs/DateTime'],
-                    'updatedAt' => ['$ref' => '#/$defs/DateTime'],
-                    'lastEventSeq' => ['$ref' => '#/$defs/EventSeq', 'description' => 'seq of the last entry of the request\'s thread.'],
-                    'carriedFrom' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/CarriedFrom'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'The source request that V15 carried over to this request. Null for any other request.',
-                    ],
-                    'requireApproval' => ['type' => 'boolean', 'description' => '"Ask for a plan first": link_commits and mark_ready_for_review need an approved proposal. Set when the request opens, changed by Q18 and Q21.'],
-                    'type' => ['$ref' => '#/$defs/RequestType'],
-                    'group' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Group'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'Requests with the same group are one unit of feedback. The user changes it while the request is open or reopened, with Q25. Null without a group.',
-                    ],
-                    'suggestion' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/SuggestionState'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'Null for a request of the user. A request of an agent is a suggestion: pending, with status open, until the user accepts it or dismisses it, which sets wont_do.',
-                    ],
-                    'proposal' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Proposal'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'The current proposal of the claim. Null without one; release, won\'t do, and reopen set it to null.',
-                    ],
-                ],
-                'allOf' => [
-                    [
-                        'if' => [
-                            'properties' => [
-                                'status' => ['const' => 'in_progress'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'claimedBy' => ['$ref' => '#/$defs/Actor'],
-                                'claimedAt' => ['$ref' => '#/$defs/DateTime'],
-                            ],
-                        ],
-                        'else' => [
-                            'properties' => [
-                                'claimedBy' => ['type' => 'null'],
-                                'claimedAt' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'required' => ['anchor'],
-                            'properties' => [
-                                'anchor' => ['type' => 'null'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'outdated' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
                 ],
             ],
             'RequestType' => [
@@ -2889,184 +2480,35 @@ final class BundledSchemas
                 ],
                 'description' => 'Open set. What the user asks for: change, a code change; question, an answer without a code change; rule, a rule that the agent adds to AGENTS.md and follows from then on. The user changes it while the request is open or reopened, with Q24.',
             ],
-            'Resolution' => [
-                'anyOf' => [
-                    [
-                        'enum' => ['fixed', 'wont_do'],
-                    ],
-                    ['type' => 'string'],
-                ],
-            ],
-            'SuggestionState' => [
-                'anyOf' => [
-                    [
-                        'enum' => ['pending', 'accepted', 'dismissed'],
-                    ],
-                    ['type' => 'string'],
-                ],
-            ],
-            'SymbolKind' => [
-                'anyOf' => [
-                    [
-                        'enum' => ['class', 'interface', 'trait', 'enum', 'function', 'method', 'property', 'class_constant', 'enum_case', 'constant', 'struct', 'type', 'module', 'macro', 'block'],
-                    ],
-                    ['type' => 'string'],
-                ],
-                'description' => 'Open set.',
-            ],
-            'SymbolRef' => [
-                'type' => 'object',
-                'properties' => [
-                    'language' => ['type' => 'string', 'description' => 'The `language` of V9, for example \'php\' or \'typescript\'. Open set.'],
-                    'kind' => ['$ref' => '#/$defs/SymbolKind'],
-                    'fqn' => ['type' => 'string'],
-                ],
-            ],
-            'Title' => [
-                'type' => 'string',
-                'not' => ['pattern' => '[\\r\\n]'],
-                'description' => 'The title of a request: one line without CR or LF, with at least one non-whitespace character. The server trims it, then checks the length.',
-            ],
             'Ulid' => ['type' => 'string', 'description' => 'ULID, Crockford base32. Upper case in output, case-insensitive in input.'],
-            'UnifiedDiff' => ['type' => 'string', 'description' => 'Unified diff in git format, as `git diff` writes it, with 1 to 9 lines that start with `diff --git `.'],
         ],
     ];
 
-    /** link-commits-result.schema.json */
-    public const array LINK_COMMITS_RESULT = [
-        'title' => 'LinkCommitsResult',
+    /** request-write-result.schema.json#/$defs/LinkCommitsWriteResult */
+    public const array LINK_COMMITS_WRITE_RESULT = [
         'type' => 'object',
+        'description' => 'MCP only: the result of link_commits (D160). state pending: push the commit.',
         'properties' => [
             'commitSha' => ['$ref' => '#/$defs/CommitSha'],
             'state' => ['$ref' => '#/$defs/CommitLinkState'],
             'requests' => [
                 'type' => 'array',
-                'items' => ['$ref' => '#/$defs/RequestSummary'],
+                'items' => ['$ref' => '#/$defs/RequestWriteState'],
+                'description' => 'Every request that the call named, in its order.',
             ],
-            'events' => [
+            'eventIds' => [
                 'type' => 'array',
-                'items' => ['$ref' => '#/$defs/Event'],
+                'items' => ['$ref' => '#/$defs/Ulid'],
+                'description' => 'The events that the write wrote, oldest first. Empty for a no-op. get_updates and get_request return them with their text.',
             ],
         ],
         '$defs' => [
-            'Actor' => [
-                'title' => 'Actor',
-                'type' => 'object',
-                'properties' => [
-                    'kind' => ['$ref' => '#/$defs/ActorKind'],
-                    'userId' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Ulid'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'The user; for an agent, the user it acts for.',
-                    ],
-                    'agentName' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'API token name. Agents only.',
-                    ],
-                    'name' => ['type' => 'string', 'description' => 'Display name: login for users, agentName for agents, \'Slopmower\' for system.'],
-                    'avatarUrl' => [
-                        'type' => ['string', 'null'],
-                        'format' => 'uri',
-                        'description' => 'Users only.',
-                    ],
-                ],
-                'allOf' => [
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'user'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['$ref' => '#/$defs/Ulid'],
-                                'agentName' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'agent'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['$ref' => '#/$defs/Ulid'],
-                                'agentName' => ['type' => 'string'],
-                                'avatarUrl' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'system'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['type' => 'null'],
-                                'agentName' => ['type' => 'null'],
-                                'avatarUrl' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                ],
-            ],
-            'ActorKind' => [
-                'anyOf' => [
-                    [
-                        'enum' => ['user', 'agent', 'system'],
-                    ],
-                    ['type' => 'string'],
-                ],
-            ],
-            'AnchorKind' => [
-                'anyOf' => [
-                    [
-                        'enum' => ['line', 'range', 'symbol', 'file'],
-                    ],
-                    ['type' => 'string'],
-                ],
-            ],
-            'AnchorSummary' => [
-                'type' => 'object',
-                'properties' => [
-                    'kind' => ['$ref' => '#/$defs/AnchorKind'],
-                    'path' => ['$ref' => '#/$defs/RepoPath'],
-                    'range' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/LineRange'],
-                            ['type' => 'null'],
-                        ],
-                    ],
-                    'symbol' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/SymbolRef'],
-                            ['type' => 'null'],
-                        ],
-                    ],
-                ],
-                'allOf' => [
-                    ['$ref' => '#/$defs/KindRules'],
-                ],
-            ],
             'Awaiting' => [
                 'anyOf' => [
                     [
                         'enum' => ['agent', 'user', 'none'],
                     ],
                     ['type' => 'string'],
-                ],
-            ],
-            'CarriedFrom' => [
-                'type' => 'object',
-                'properties' => [
-                    'reviewId' => ['$ref' => '#/$defs/Ulid'],
-                    'requestId' => ['$ref' => '#/$defs/Ulid'],
                 ],
             ],
             'CommitLinkState' => [
@@ -3078,222 +2520,6 @@ final class BundledSchemas
                 ],
             ],
             'CommitSha' => ['type' => 'string', 'description' => 'Full SHA-1 or SHA-256 commit ID, lower case.'],
-            'ContentSnapshot' => [
-                'type' => 'object',
-                'description' => 'D113: a new anchor stores no code text, so lines, before, and after are absent. Q3 and get_request rebuild them from blobSha and the range, and give null when the rebuild fails. Anchors stored before D113 keep their text.',
-                'properties' => [
-                    'lines' => [
-                        'type' => ['array', 'null'],
-                        'items' => ['type' => 'string'],
-                        'description' => 'Normalized lines (LF, no trailing whitespace); all lines up to 200, else the first 100 and the last 100.',
-                    ],
-                    'truncated' => ['type' => 'boolean'],
-                    'lineCount' => ['type' => 'integer'],
-                    'before' => [
-                        'type' => ['array', 'null'],
-                        'items' => ['type' => 'string'],
-                    ],
-                    'after' => [
-                        'type' => ['array', 'null'],
-                        'items' => ['type' => 'string'],
-                    ],
-                    'normalizedHash' => ['type' => 'string', 'description' => 'SHA-256 of the full region in comparison form: each line trimmed, each inner whitespace run replaced by one space, lines joined with LF, no final LF.'],
-                ],
-            ],
-            'DateTime' => ['type' => 'string', 'format' => 'date-time', 'description' => 'RFC 3339, UTC, \'Z\' suffix, second precision.'],
-            'Event' => [
-                'title' => 'Event',
-                'description' => 'An entry of the review event log as returned by get_updates, the updates endpoint, and command results.',
-                'type' => 'object',
-                'properties' => [
-                    'seq' => ['$ref' => '#/$defs/EventSeq'],
-                    'eventId' => ['$ref' => '#/$defs/Ulid'],
-                    'type' => ['$ref' => '#/$defs/EventType'],
-                    'reviewId' => ['$ref' => '#/$defs/Ulid'],
-                    'requestId' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Ulid'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'Set for request.*, commit.unlinked, and pull_request.unlinked.',
-                    ],
-                    'requestIds' => [
-                        'type' => 'array',
-                        'uniqueItems' => true,
-                        'items' => ['$ref' => '#/$defs/Ulid'],
-                        'description' => 'Every request the event concerns: [requestId] for request events, commit.unlinked, and pull_request.unlinked; covered requests for commit.linked, commit.found, and pull_request.linked; opened and commented requests for batch.submitted; [] for review events.',
-                    ],
-                    'actor' => ['$ref' => '#/$defs/Actor'],
-                    'occurredAt' => ['$ref' => '#/$defs/DateTime'],
-                    'body' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'As ThreadEntry.body; plus review.started: title; review.closed: note; batch.submitted: summary.',
-                    ],
-                    'diff' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/UnifiedDiff'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'As ThreadEntry.diff.',
-                    ],
-                    'commentId' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Ulid'],
-                            ['type' => 'null'],
-                        ],
-                    ],
-                    'question' => ['type' => 'boolean'],
-                    'questions' => [
-                        'type' => 'array',
-                        'items' => ['$ref' => '#/$defs/Question'],
-                        'description' => 'request.commented only, else empty. An agent comment asks them; a user comment answers them (D107).',
-                    ],
-                    'batchId' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Ulid'],
-                            ['type' => 'null'],
-                        ],
-                    ],
-                    'commitSha' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/CommitSha'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'commit.* and review.started.',
-                    ],
-                    'pullRequestUrl' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/PullRequestUrl'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'pull_request.linked and pull_request.unlinked.',
-                    ],
-                    'statusAfter' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/RequestStatus'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'Status of requestId after the event; null when requestId is null.',
-                    ],
-                ],
-            ],
-            'EventSeq' => ['type' => 'integer', 'description' => 'Per-tenant event number, gapless, in commit order.'],
-            'EventType' => [
-                'anyOf' => [
-                    [
-                        'enum' => [
-                            'review.started', 'review.closed', 'request.opened', 'request.commented', 'request.claimed', 'request.released', 'commit.linked', 'commit.unlinked', 'commit.found', 'pull_request.linked', 'pull_request.unlinked', 'request.ready_for_review', 'request.wont_do', 'request.verified', 'request.reopened', 'request.proposed', 'request.proposal_approved', 'request.proposal_rejected', 'request.plan_required', 'request.plan_waived',
-                            'request.suggestion_accepted', 'request.suggestion_dismissed', 'request.retitled', 'request.retyped', 'request.regrouped', 'batch.submitted',
-                        ],
-                    ],
-                    ['type' => 'string'],
-                ],
-                'description' => 'Open set.',
-            ],
-            'Group' => [
-                'type' => 'string',
-                'not' => ['pattern' => '[\\r\\n]'],
-                'description' => 'The group label of a request: one line without CR or LF, with at least one non-whitespace character. Requests with the same group are one unit of feedback. The server trims it, then checks the length.',
-            ],
-            'KindRules' => [
-                'allOf' => [
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'file'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'range' => ['type' => 'null'],
-                                'symbol' => ['type' => 'null'],
-                                'snapshot' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => [
-                                    'enum' => ['line', 'range'],
-                                ],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'range' => ['$ref' => '#/$defs/LineRange'],
-                                'symbol' => ['type' => 'null'],
-                                'snapshot' => [
-                                    'anyOf' => [
-                                        ['$ref' => '#/$defs/ContentSnapshot'],
-                                        ['type' => 'null'],
-                                    ],
-                                    'description' => 'Null for an anchor captured on a browser repository, which reads no code.',
-                                ],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'symbol'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'range' => ['$ref' => '#/$defs/LineRange'],
-                                'symbol' => ['$ref' => '#/$defs/SymbolRef'],
-                                'snapshot' => ['$ref' => '#/$defs/ContentSnapshot'],
-                            ],
-                        ],
-                    ],
-                ],
-            ],
-            'LineRange' => [
-                'type' => 'object',
-                'description' => '1-based, inclusive; endLine >= startLine.',
-                'properties' => [
-                    'startLine' => ['type' => 'integer'],
-                    'endLine' => ['type' => 'integer'],
-                ],
-            ],
-            'Proposal' => [
-                'type' => 'object',
-                'properties' => [
-                    'eventId' => ['$ref' => '#/$defs/Ulid', 'description' => 'The request.proposed event.'],
-                    'state' => ['$ref' => '#/$defs/ProposalState'],
-                ],
-            ],
-            'ProposalState' => [
-                'anyOf' => [
-                    [
-                        'enum' => ['pending', 'approved', 'rejected'],
-                    ],
-                    ['type' => 'string'],
-                ],
-            ],
-            'PullRequestUrl' => ['type' => 'string', 'description' => 'An https URL without whitespace. For a GitHub repository: https://github.com/{owner}/{name}/pull/{number} of the review\'s repository.'],
-            'Question' => [
-                'type' => 'object',
-                'properties' => [
-                    'question' => ['$ref' => '#/$defs/QuestionText'],
-                    'detail' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'Markdown that gives the context of the question.',
-                    ],
-                    'answer' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'Null on an agent comment. On a user comment the answer: Yes, No, or text.',
-                    ],
-                ],
-                'description' => 'A question of an agent comment, or a question with its answer on a user comment (D107, D124).',
-            ],
-            'QuestionText' => [
-                'type' => 'string',
-                'not' => ['pattern' => '[\\r\\n]'],
-                'description' => 'A question of an agent: one line without CR or LF, with at least one non-whitespace character. The server trims it, then checks the length.',
-            ],
-            'RepoPath' => ['type' => 'string', 'description' => 'Relative path, \'/\' separators, no leading \'/\' or \'-\', no empty, \'.\' or \'..\' segment, no NUL byte.'],
             'RequestStatus' => [
                 'anyOf' => [
                     [
@@ -3302,299 +2528,37 @@ final class BundledSchemas
                     ['type' => 'string'],
                 ],
             ],
-            'RequestSummary' => [
-                'title' => 'RequestSummary',
+            'RequestWriteState' => [
                 'type' => 'object',
                 'properties' => [
                     'id' => ['$ref' => '#/$defs/Ulid'],
-                    'reviewId' => ['$ref' => '#/$defs/Ulid'],
-                    'repositoryId' => ['$ref' => '#/$defs/Ulid'],
                     'status' => ['$ref' => '#/$defs/RequestStatus'],
                     'awaiting' => ['$ref' => '#/$defs/Awaiting'],
-                    'resolution' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Resolution'],
-                            ['type' => 'null'],
-                        ],
-                    ],
-                    'closed' => ['type' => 'boolean', 'description' => 'verified, or wont_do set by the user.'],
-                    'anchor' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/AnchorSummary'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'Null for a general request, which belongs to the whole review.',
-                    ],
-                    'title' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Title'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'Null while the request has no title.',
-                    ],
-                    'summary' => ['type' => 'string', 'description' => 'The title when set. Else the plain text of the first non-blank line of body: the line rendered as GitHub Flavored Markdown without raw HTML, without tags, with decoded entities, and trimmed. A line whose plain text is empty is skipped, and a body with no plain text gives its first non-blank line, trimmed. A text over 200 characters is cut and ends with U+2026 HORIZONTAL ELLIPSIS.'],
-                    'author' => ['$ref' => '#/$defs/Actor'],
-                    'claimedBy' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Actor'],
-                            ['type' => 'null'],
-                        ],
-                    ],
-                    'claimedAt' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/DateTime'],
-                            ['type' => 'null'],
-                        ],
-                    ],
-                    'commentCount' => ['type' => 'integer'],
-                    'commitCount' => ['type' => 'integer'],
-                    'pendingCommitCount' => ['type' => 'integer'],
-                    'outdated' => [
-                        'type' => ['boolean', 'null'],
-                        'description' => 'Location at the default-branch head is changed, orphaned, or unverified. Null until computed, when the clone is gone, and for a general request.',
-                    ],
-                    'createdAt' => ['$ref' => '#/$defs/DateTime'],
-                    'updatedAt' => ['$ref' => '#/$defs/DateTime'],
-                    'lastEventSeq' => ['$ref' => '#/$defs/EventSeq', 'description' => 'seq of the last entry of the request\'s thread.'],
-                    'carriedFrom' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/CarriedFrom'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'The source request that V15 carried over to this request. Null for any other request.',
-                    ],
-                    'requireApproval' => ['type' => 'boolean', 'description' => '"Ask for a plan first": link_commits and mark_ready_for_review need an approved proposal. Set when the request opens, changed by Q18 and Q21.'],
-                    'type' => ['$ref' => '#/$defs/RequestType'],
-                    'group' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Group'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'Requests with the same group are one unit of feedback. The user changes it while the request is open or reopened, with Q25. Null without a group.',
-                    ],
-                    'suggestion' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/SuggestionState'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'Null for a request of the user. A request of an agent is a suggestion: pending, with status open, until the user accepts it or dismisses it, which sets wont_do.',
-                    ],
-                    'proposal' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Proposal'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'The current proposal of the claim. Null without one; release, won\'t do, and reopen set it to null.',
-                    ],
                 ],
-                'allOf' => [
-                    [
-                        'if' => [
-                            'properties' => [
-                                'status' => ['const' => 'in_progress'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'claimedBy' => ['$ref' => '#/$defs/Actor'],
-                                'claimedAt' => ['$ref' => '#/$defs/DateTime'],
-                            ],
-                        ],
-                        'else' => [
-                            'properties' => [
-                                'claimedBy' => ['type' => 'null'],
-                                'claimedAt' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'required' => ['anchor'],
-                            'properties' => [
-                                'anchor' => ['type' => 'null'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'outdated' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                ],
-            ],
-            'RequestType' => [
-                'anyOf' => [
-                    [
-                        'enum' => ['change', 'question', 'rule'],
-                    ],
-                    ['type' => 'string'],
-                ],
-                'description' => 'Open set. What the user asks for: change, a code change; question, an answer without a code change; rule, a rule that the agent adds to AGENTS.md and follows from then on. The user changes it while the request is open or reopened, with Q24.',
-            ],
-            'Resolution' => [
-                'anyOf' => [
-                    [
-                        'enum' => ['fixed', 'wont_do'],
-                    ],
-                    ['type' => 'string'],
-                ],
-            ],
-            'SuggestionState' => [
-                'anyOf' => [
-                    [
-                        'enum' => ['pending', 'accepted', 'dismissed'],
-                    ],
-                    ['type' => 'string'],
-                ],
-            ],
-            'SymbolKind' => [
-                'anyOf' => [
-                    [
-                        'enum' => ['class', 'interface', 'trait', 'enum', 'function', 'method', 'property', 'class_constant', 'enum_case', 'constant', 'struct', 'type', 'module', 'macro', 'block'],
-                    ],
-                    ['type' => 'string'],
-                ],
-                'description' => 'Open set.',
-            ],
-            'SymbolRef' => [
-                'type' => 'object',
-                'properties' => [
-                    'language' => ['type' => 'string', 'description' => 'The `language` of V9, for example \'php\' or \'typescript\'. Open set.'],
-                    'kind' => ['$ref' => '#/$defs/SymbolKind'],
-                    'fqn' => ['type' => 'string'],
-                ],
-            ],
-            'Title' => [
-                'type' => 'string',
-                'not' => ['pattern' => '[\\r\\n]'],
-                'description' => 'The title of a request: one line without CR or LF, with at least one non-whitespace character. The server trims it, then checks the length.',
+                'description' => 'The state of one request after the write.',
             ],
             'Ulid' => ['type' => 'string', 'description' => 'ULID, Crockford base32. Upper case in output, case-insensitive in input.'],
-            'UnifiedDiff' => ['type' => 'string', 'description' => 'Unified diff in git format, as `git diff` writes it, with 1 to 9 lines that start with `diff --git `.'],
         ],
     ];
 
-    /** link-pull-request-result.schema.json */
-    public const array LINK_PULL_REQUEST_RESULT = [
-        'title' => 'LinkPullRequestResult',
+    /** request-write-result.schema.json#/$defs/LinkPullRequestWriteResult */
+    public const array LINK_PULL_REQUEST_WRITE_RESULT = [
         'type' => 'object',
+        'description' => 'MCP only: the result of link_pull_request (D160).',
         'properties' => [
             'url' => ['$ref' => '#/$defs/PullRequestUrl'],
             'requests' => [
                 'type' => 'array',
-                'items' => ['$ref' => '#/$defs/RequestSummary'],
+                'items' => ['$ref' => '#/$defs/RequestWriteState'],
+                'description' => 'Every request that the call named, in its order.',
             ],
-            'events' => [
+            'eventIds' => [
                 'type' => 'array',
-                'items' => ['$ref' => '#/$defs/Event'],
+                'items' => ['$ref' => '#/$defs/Ulid'],
+                'description' => 'The events that the write wrote, oldest first. Empty for a no-op. get_updates and get_request return them with their text.',
             ],
         ],
         '$defs' => [
-            'Actor' => [
-                'title' => 'Actor',
-                'type' => 'object',
-                'properties' => [
-                    'kind' => ['$ref' => '#/$defs/ActorKind'],
-                    'userId' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Ulid'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'The user; for an agent, the user it acts for.',
-                    ],
-                    'agentName' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'API token name. Agents only.',
-                    ],
-                    'name' => ['type' => 'string', 'description' => 'Display name: login for users, agentName for agents, \'Slopmower\' for system.'],
-                    'avatarUrl' => [
-                        'type' => ['string', 'null'],
-                        'format' => 'uri',
-                        'description' => 'Users only.',
-                    ],
-                ],
-                'allOf' => [
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'user'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['$ref' => '#/$defs/Ulid'],
-                                'agentName' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'agent'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['$ref' => '#/$defs/Ulid'],
-                                'agentName' => ['type' => 'string'],
-                                'avatarUrl' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'system'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['type' => 'null'],
-                                'agentName' => ['type' => 'null'],
-                                'avatarUrl' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                ],
-            ],
-            'ActorKind' => [
-                'anyOf' => [
-                    [
-                        'enum' => ['user', 'agent', 'system'],
-                    ],
-                    ['type' => 'string'],
-                ],
-            ],
-            'AnchorKind' => [
-                'anyOf' => [
-                    [
-                        'enum' => ['line', 'range', 'symbol', 'file'],
-                    ],
-                    ['type' => 'string'],
-                ],
-            ],
-            'AnchorSummary' => [
-                'type' => 'object',
-                'properties' => [
-                    'kind' => ['$ref' => '#/$defs/AnchorKind'],
-                    'path' => ['$ref' => '#/$defs/RepoPath'],
-                    'range' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/LineRange'],
-                            ['type' => 'null'],
-                        ],
-                    ],
-                    'symbol' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/SymbolRef'],
-                            ['type' => 'null'],
-                        ],
-                    ],
-                ],
-                'allOf' => [
-                    ['$ref' => '#/$defs/KindRules'],
-                ],
-            ],
             'Awaiting' => [
                 'anyOf' => [
                     [
@@ -3603,230 +2567,7 @@ final class BundledSchemas
                     ['type' => 'string'],
                 ],
             ],
-            'CarriedFrom' => [
-                'type' => 'object',
-                'properties' => [
-                    'reviewId' => ['$ref' => '#/$defs/Ulid'],
-                    'requestId' => ['$ref' => '#/$defs/Ulid'],
-                ],
-            ],
-            'CommitSha' => ['type' => 'string', 'description' => 'Full SHA-1 or SHA-256 commit ID, lower case.'],
-            'ContentSnapshot' => [
-                'type' => 'object',
-                'description' => 'D113: a new anchor stores no code text, so lines, before, and after are absent. Q3 and get_request rebuild them from blobSha and the range, and give null when the rebuild fails. Anchors stored before D113 keep their text.',
-                'properties' => [
-                    'lines' => [
-                        'type' => ['array', 'null'],
-                        'items' => ['type' => 'string'],
-                        'description' => 'Normalized lines (LF, no trailing whitespace); all lines up to 200, else the first 100 and the last 100.',
-                    ],
-                    'truncated' => ['type' => 'boolean'],
-                    'lineCount' => ['type' => 'integer'],
-                    'before' => [
-                        'type' => ['array', 'null'],
-                        'items' => ['type' => 'string'],
-                    ],
-                    'after' => [
-                        'type' => ['array', 'null'],
-                        'items' => ['type' => 'string'],
-                    ],
-                    'normalizedHash' => ['type' => 'string', 'description' => 'SHA-256 of the full region in comparison form: each line trimmed, each inner whitespace run replaced by one space, lines joined with LF, no final LF.'],
-                ],
-            ],
-            'DateTime' => ['type' => 'string', 'format' => 'date-time', 'description' => 'RFC 3339, UTC, \'Z\' suffix, second precision.'],
-            'Event' => [
-                'title' => 'Event',
-                'description' => 'An entry of the review event log as returned by get_updates, the updates endpoint, and command results.',
-                'type' => 'object',
-                'properties' => [
-                    'seq' => ['$ref' => '#/$defs/EventSeq'],
-                    'eventId' => ['$ref' => '#/$defs/Ulid'],
-                    'type' => ['$ref' => '#/$defs/EventType'],
-                    'reviewId' => ['$ref' => '#/$defs/Ulid'],
-                    'requestId' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Ulid'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'Set for request.*, commit.unlinked, and pull_request.unlinked.',
-                    ],
-                    'requestIds' => [
-                        'type' => 'array',
-                        'uniqueItems' => true,
-                        'items' => ['$ref' => '#/$defs/Ulid'],
-                        'description' => 'Every request the event concerns: [requestId] for request events, commit.unlinked, and pull_request.unlinked; covered requests for commit.linked, commit.found, and pull_request.linked; opened and commented requests for batch.submitted; [] for review events.',
-                    ],
-                    'actor' => ['$ref' => '#/$defs/Actor'],
-                    'occurredAt' => ['$ref' => '#/$defs/DateTime'],
-                    'body' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'As ThreadEntry.body; plus review.started: title; review.closed: note; batch.submitted: summary.',
-                    ],
-                    'diff' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/UnifiedDiff'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'As ThreadEntry.diff.',
-                    ],
-                    'commentId' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Ulid'],
-                            ['type' => 'null'],
-                        ],
-                    ],
-                    'question' => ['type' => 'boolean'],
-                    'questions' => [
-                        'type' => 'array',
-                        'items' => ['$ref' => '#/$defs/Question'],
-                        'description' => 'request.commented only, else empty. An agent comment asks them; a user comment answers them (D107).',
-                    ],
-                    'batchId' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Ulid'],
-                            ['type' => 'null'],
-                        ],
-                    ],
-                    'commitSha' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/CommitSha'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'commit.* and review.started.',
-                    ],
-                    'pullRequestUrl' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/PullRequestUrl'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'pull_request.linked and pull_request.unlinked.',
-                    ],
-                    'statusAfter' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/RequestStatus'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'Status of requestId after the event; null when requestId is null.',
-                    ],
-                ],
-            ],
-            'EventSeq' => ['type' => 'integer', 'description' => 'Per-tenant event number, gapless, in commit order.'],
-            'EventType' => [
-                'anyOf' => [
-                    [
-                        'enum' => [
-                            'review.started', 'review.closed', 'request.opened', 'request.commented', 'request.claimed', 'request.released', 'commit.linked', 'commit.unlinked', 'commit.found', 'pull_request.linked', 'pull_request.unlinked', 'request.ready_for_review', 'request.wont_do', 'request.verified', 'request.reopened', 'request.proposed', 'request.proposal_approved', 'request.proposal_rejected', 'request.plan_required', 'request.plan_waived',
-                            'request.suggestion_accepted', 'request.suggestion_dismissed', 'request.retitled', 'request.retyped', 'request.regrouped', 'batch.submitted',
-                        ],
-                    ],
-                    ['type' => 'string'],
-                ],
-                'description' => 'Open set.',
-            ],
-            'Group' => [
-                'type' => 'string',
-                'not' => ['pattern' => '[\\r\\n]'],
-                'description' => 'The group label of a request: one line without CR or LF, with at least one non-whitespace character. Requests with the same group are one unit of feedback. The server trims it, then checks the length.',
-            ],
-            'KindRules' => [
-                'allOf' => [
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'file'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'range' => ['type' => 'null'],
-                                'symbol' => ['type' => 'null'],
-                                'snapshot' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => [
-                                    'enum' => ['line', 'range'],
-                                ],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'range' => ['$ref' => '#/$defs/LineRange'],
-                                'symbol' => ['type' => 'null'],
-                                'snapshot' => [
-                                    'anyOf' => [
-                                        ['$ref' => '#/$defs/ContentSnapshot'],
-                                        ['type' => 'null'],
-                                    ],
-                                    'description' => 'Null for an anchor captured on a browser repository, which reads no code.',
-                                ],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'symbol'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'range' => ['$ref' => '#/$defs/LineRange'],
-                                'symbol' => ['$ref' => '#/$defs/SymbolRef'],
-                                'snapshot' => ['$ref' => '#/$defs/ContentSnapshot'],
-                            ],
-                        ],
-                    ],
-                ],
-            ],
-            'LineRange' => [
-                'type' => 'object',
-                'description' => '1-based, inclusive; endLine >= startLine.',
-                'properties' => [
-                    'startLine' => ['type' => 'integer'],
-                    'endLine' => ['type' => 'integer'],
-                ],
-            ],
-            'Proposal' => [
-                'type' => 'object',
-                'properties' => [
-                    'eventId' => ['$ref' => '#/$defs/Ulid', 'description' => 'The request.proposed event.'],
-                    'state' => ['$ref' => '#/$defs/ProposalState'],
-                ],
-            ],
-            'ProposalState' => [
-                'anyOf' => [
-                    [
-                        'enum' => ['pending', 'approved', 'rejected'],
-                    ],
-                    ['type' => 'string'],
-                ],
-            ],
             'PullRequestUrl' => ['type' => 'string', 'description' => 'An https URL without whitespace. For a GitHub repository: https://github.com/{owner}/{name}/pull/{number} of the review\'s repository.'],
-            'Question' => [
-                'type' => 'object',
-                'properties' => [
-                    'question' => ['$ref' => '#/$defs/QuestionText'],
-                    'detail' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'Markdown that gives the context of the question.',
-                    ],
-                    'answer' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'Null on an agent comment. On a user comment the answer: Yes, No, or text.',
-                    ],
-                ],
-                'description' => 'A question of an agent comment, or a question with its answer on a user comment (D107, D124).',
-            ],
-            'QuestionText' => [
-                'type' => 'string',
-                'not' => ['pattern' => '[\\r\\n]'],
-                'description' => 'A question of an agent: one line without CR or LF, with at least one non-whitespace character. The server trims it, then checks the length.',
-            ],
-            'RepoPath' => ['type' => 'string', 'description' => 'Relative path, \'/\' separators, no leading \'/\' or \'-\', no empty, \'.\' or \'..\' segment, no NUL byte.'],
             'RequestStatus' => [
                 'anyOf' => [
                     [
@@ -3835,175 +2576,16 @@ final class BundledSchemas
                     ['type' => 'string'],
                 ],
             ],
-            'RequestSummary' => [
-                'title' => 'RequestSummary',
+            'RequestWriteState' => [
                 'type' => 'object',
                 'properties' => [
                     'id' => ['$ref' => '#/$defs/Ulid'],
-                    'reviewId' => ['$ref' => '#/$defs/Ulid'],
-                    'repositoryId' => ['$ref' => '#/$defs/Ulid'],
                     'status' => ['$ref' => '#/$defs/RequestStatus'],
                     'awaiting' => ['$ref' => '#/$defs/Awaiting'],
-                    'resolution' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Resolution'],
-                            ['type' => 'null'],
-                        ],
-                    ],
-                    'closed' => ['type' => 'boolean', 'description' => 'verified, or wont_do set by the user.'],
-                    'anchor' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/AnchorSummary'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'Null for a general request, which belongs to the whole review.',
-                    ],
-                    'title' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Title'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'Null while the request has no title.',
-                    ],
-                    'summary' => ['type' => 'string', 'description' => 'The title when set. Else the plain text of the first non-blank line of body: the line rendered as GitHub Flavored Markdown without raw HTML, without tags, with decoded entities, and trimmed. A line whose plain text is empty is skipped, and a body with no plain text gives its first non-blank line, trimmed. A text over 200 characters is cut and ends with U+2026 HORIZONTAL ELLIPSIS.'],
-                    'author' => ['$ref' => '#/$defs/Actor'],
-                    'claimedBy' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Actor'],
-                            ['type' => 'null'],
-                        ],
-                    ],
-                    'claimedAt' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/DateTime'],
-                            ['type' => 'null'],
-                        ],
-                    ],
-                    'commentCount' => ['type' => 'integer'],
-                    'commitCount' => ['type' => 'integer'],
-                    'pendingCommitCount' => ['type' => 'integer'],
-                    'outdated' => [
-                        'type' => ['boolean', 'null'],
-                        'description' => 'Location at the default-branch head is changed, orphaned, or unverified. Null until computed, when the clone is gone, and for a general request.',
-                    ],
-                    'createdAt' => ['$ref' => '#/$defs/DateTime'],
-                    'updatedAt' => ['$ref' => '#/$defs/DateTime'],
-                    'lastEventSeq' => ['$ref' => '#/$defs/EventSeq', 'description' => 'seq of the last entry of the request\'s thread.'],
-                    'carriedFrom' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/CarriedFrom'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'The source request that V15 carried over to this request. Null for any other request.',
-                    ],
-                    'requireApproval' => ['type' => 'boolean', 'description' => '"Ask for a plan first": link_commits and mark_ready_for_review need an approved proposal. Set when the request opens, changed by Q18 and Q21.'],
-                    'type' => ['$ref' => '#/$defs/RequestType'],
-                    'group' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Group'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'Requests with the same group are one unit of feedback. The user changes it while the request is open or reopened, with Q25. Null without a group.',
-                    ],
-                    'suggestion' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/SuggestionState'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'Null for a request of the user. A request of an agent is a suggestion: pending, with status open, until the user accepts it or dismisses it, which sets wont_do.',
-                    ],
-                    'proposal' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Proposal'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'The current proposal of the claim. Null without one; release, won\'t do, and reopen set it to null.',
-                    ],
                 ],
-                'allOf' => [
-                    [
-                        'if' => [
-                            'properties' => [
-                                'status' => ['const' => 'in_progress'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'claimedBy' => ['$ref' => '#/$defs/Actor'],
-                                'claimedAt' => ['$ref' => '#/$defs/DateTime'],
-                            ],
-                        ],
-                        'else' => [
-                            'properties' => [
-                                'claimedBy' => ['type' => 'null'],
-                                'claimedAt' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'required' => ['anchor'],
-                            'properties' => [
-                                'anchor' => ['type' => 'null'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'outdated' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                ],
-            ],
-            'RequestType' => [
-                'anyOf' => [
-                    [
-                        'enum' => ['change', 'question', 'rule'],
-                    ],
-                    ['type' => 'string'],
-                ],
-                'description' => 'Open set. What the user asks for: change, a code change; question, an answer without a code change; rule, a rule that the agent adds to AGENTS.md and follows from then on. The user changes it while the request is open or reopened, with Q24.',
-            ],
-            'Resolution' => [
-                'anyOf' => [
-                    [
-                        'enum' => ['fixed', 'wont_do'],
-                    ],
-                    ['type' => 'string'],
-                ],
-            ],
-            'SuggestionState' => [
-                'anyOf' => [
-                    [
-                        'enum' => ['pending', 'accepted', 'dismissed'],
-                    ],
-                    ['type' => 'string'],
-                ],
-            ],
-            'SymbolKind' => [
-                'anyOf' => [
-                    [
-                        'enum' => ['class', 'interface', 'trait', 'enum', 'function', 'method', 'property', 'class_constant', 'enum_case', 'constant', 'struct', 'type', 'module', 'macro', 'block'],
-                    ],
-                    ['type' => 'string'],
-                ],
-                'description' => 'Open set.',
-            ],
-            'SymbolRef' => [
-                'type' => 'object',
-                'properties' => [
-                    'language' => ['type' => 'string', 'description' => 'The `language` of V9, for example \'php\' or \'typescript\'. Open set.'],
-                    'kind' => ['$ref' => '#/$defs/SymbolKind'],
-                    'fqn' => ['type' => 'string'],
-                ],
-            ],
-            'Title' => [
-                'type' => 'string',
-                'not' => ['pattern' => '[\\r\\n]'],
-                'description' => 'The title of a request: one line without CR or LF, with at least one non-whitespace character. The server trims it, then checks the length.',
+                'description' => 'The state of one request after the write.',
             ],
             'Ulid' => ['type' => 'string', 'description' => 'ULID, Crockford base32. Upper case in output, case-insensitive in input.'],
-            'UnifiedDiff' => ['type' => 'string', 'description' => 'Unified diff in git format, as `git diff` writes it, with 1 to 9 lines that start with `diff --git `.'],
         ],
     ];
 

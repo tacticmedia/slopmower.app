@@ -80,7 +80,7 @@
             "idempotentHint": true,
             "openWorldHint": false
         },
-        "outputSchema": "REQUEST_COMMAND_RESULT"
+        "outputSchema": "REQUEST_WRITE_RESULT"
     },
     {
         "name": "comment_on_issue",
@@ -665,7 +665,7 @@
             "idempotentHint": true,
             "openWorldHint": false
         },
-        "outputSchema": "LINK_COMMITS_RESULT"
+        "outputSchema": "LINK_COMMITS_WRITE_RESULT"
     },
     {
         "name": "link_issues",
@@ -761,7 +761,7 @@
             "idempotentHint": true,
             "openWorldHint": false
         },
-        "outputSchema": "LINK_PULL_REQUEST_RESULT"
+        "outputSchema": "LINK_PULL_REQUEST_WRITE_RESULT"
     },
     {
         "name": "list_comments",
@@ -1234,7 +1234,7 @@
             "idempotentHint": false,
             "openWorldHint": false
         },
-        "outputSchema": "REQUEST_COMMAND_RESULT"
+        "outputSchema": "REQUEST_WRITE_RESULT"
     },
     {
         "name": "mark_wont_do",
@@ -1267,7 +1267,7 @@
             "idempotentHint": false,
             "openWorldHint": false
         },
-        "outputSchema": "REQUEST_COMMAND_RESULT"
+        "outputSchema": "REQUEST_WRITE_RESULT"
     },
     {
         "name": "propose_solution",
@@ -1311,7 +1311,7 @@
             "idempotentHint": false,
             "openWorldHint": false
         },
-        "outputSchema": "REQUEST_COMMAND_RESULT"
+        "outputSchema": "REQUEST_WRITE_RESULT"
     },
     {
         "name": "release_request",
@@ -1346,7 +1346,7 @@
             "idempotentHint": false,
             "openWorldHint": false
         },
-        "outputSchema": "REQUEST_COMMAND_RESULT"
+        "outputSchema": "REQUEST_WRITE_RESULT"
     },
     {
         "name": "reply_to_request",
@@ -1416,7 +1416,7 @@
             "idempotentHint": false,
             "openWorldHint": false
         },
-        "outputSchema": "REQUEST_COMMAND_RESULT"
+        "outputSchema": "REQUEST_WRITE_RESULT"
     },
     {
         "name": "set_issue_status",
@@ -1532,7 +1532,7 @@
             "idempotentHint": false,
             "openWorldHint": false
         },
-        "outputSchema": "REQUEST_COMMAND_RESULT"
+        "outputSchema": "REQUEST_WRITE_RESULT"
     },
     {
         "name": "start_review",
@@ -1688,7 +1688,7 @@
             "idempotentHint": false,
             "openWorldHint": false
         },
-        "outputSchema": "REQUEST_COMMAND_RESULT"
+        "outputSchema": "REQUEST_WRITE_RESULT"
     },
     {
         "name": "unlink_commit",
@@ -1719,7 +1719,7 @@
             "idempotentHint": false,
             "openWorldHint": false
         },
-        "outputSchema": "REQUEST_COMMAND_RESULT"
+        "outputSchema": "REQUEST_WRITE_RESULT"
     },
     {
         "name": "unlink_pull_request",
@@ -1751,7 +1751,7 @@
             "idempotentHint": false,
             "openWorldHint": false
         },
-        "outputSchema": "REQUEST_COMMAND_RESULT"
+        "outputSchema": "REQUEST_WRITE_RESULT"
     },
     {
         "name": "update_issue",

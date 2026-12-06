@@ -160,7 +160,7 @@ final class TypeAndGroupTest extends WebTestCase
         $claimed = self::assertToolResult($mcp, $mcp->callTool('claim_request', ['id' => $requestId]), 'claim_request');
 
         self::assertSame([$requestId], array_column($listed['items'], 'id'));
-        self::assertSame(['rule', 'Logging'], [$claimed['request']['type'], $claimed['request']['group']]);
+        self::assertSame(['rule', 'Logging'], [$claimed['type'], $claimed['group']]);
     }
 
     /**

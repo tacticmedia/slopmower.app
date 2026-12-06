@@ -69,9 +69,11 @@ final class WontDoToolTest extends WebTestCase
     public function testValidReasonSetsWontDo(): void
     {
         $result = self::assertToolResult($this->mcp, $this->mcp->callTool('mark_wont_do', ['id' => $this->requestId, 'reason' => self::WONT_DO_REASON]), 'mark_wont_do');
+        [$request, $written] = self::requestAfterWrite($this->mcp, $result);
 
         $expected = ['status' => 'wont_do', 'awaiting' => 'user', 'resolution' => 'wont_do', 'closed' => false];
-        self::assertSame($expected, array_intersect_key($result['request'], $expected));
-        self::assertSame([['request.wont_do', 'agent', self::WONT_DO_REASON]], array_map(static fn (array $event): array => [$event['type'], $event['actor']['kind'], $event['body']], $result['events']));
+        self::assertSame(['wont_do', 'user'], [$result['status'], $result['awaiting']]);
+        self::assertSame($expected, array_intersect_key($request, $expected));
+        self::assertSame([['request.wont_do', 'agent', self::WONT_DO_REASON]], array_map(static fn (array $event): array => [$event['type'], $event['actor']['kind'], $event['body']], $written));
     }
 }

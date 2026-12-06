@@ -138,7 +138,7 @@ These two principles control all decisions.
 ### FR12 Agent interface
 
 - An MCP server over Streamable HTTP, built with the official PHP SDK `mcp/sdk` and the official Symfony integration `symfony/mcp-bundle`, as Principle A requires.
-- A REST API with the same operations and the same JSON, for agents without MCP. There is no agent CLI.
+- A REST API with the same operations and the same JSON, for agents without MCP. The request write tools of MCP return a short copy of the REST result, without the text that the call sent (D160). There is no agent CLI.
 - Both interfaces use one application service layer. No logic is duplicated.
 - Operations: list repositories, list reviews, start a review, list requests with filters, get updates since a cursor, get one request with its current code context, suggest a request, claim, release, reply, propose a solution, link and unlink commits, link and unlink a pull request, mark ready for review, and mark won't do. The contracts are in [specs/](specs/README.md).
 - An Agent Skill in `SKILL.md` teaches the agent the workflow: find the review, list what waits, claim, fix, test, commit, link, and mark ready. It links a pull request only when it opened one, and it opens one only when the user or the repository's instructions ask for it. When the user asks for a code review, it suggests changes and changes no code.

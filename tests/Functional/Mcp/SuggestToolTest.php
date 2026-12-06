@@ -65,7 +65,7 @@ final class SuggestToolTest extends WebTestCase
         $diff = "diff --git a/src/Billing/InvoiceTotals.php b/src/Billing/InvoiceTotals.php\n--- a/src/Billing/InvoiceTotals.php\n+++ b/src/Billing/InvoiceTotals.php\n@@ -4 +4 @@\n-        return 1;\n+        return 2;\n";
 
         $suggested = self::assertToolResult($mcp, $mcp->callTool('suggest_request', ['review' => $reviewId, 'title' => 'Return 2', 'body' => 'Return 2.', 'diff' => $diff]), 'suggest_request');
-        $request = self::assertToolResult($mcp, $mcp->callTool('get_request', ['id' => $suggested['request']['id']]), 'get_request');
+        $request = self::assertToolResult($mcp, $mcp->callTool('get_request', ['id' => $suggested['id']]), 'get_request');
 
         self::assertSame(['request.opened', $diff], [$request['thread'][0]['type'], $request['thread'][0]['diff']]);
     }
@@ -80,7 +80,7 @@ final class SuggestToolTest extends WebTestCase
         $reviewId = self::startCodeReview($client);
         $mcp = new McpTestClient($client, self::storeToken($user)[1]);
         $suggested = self::assertToolResult($mcp, $mcp->callTool('suggest_request', ['review' => $reviewId, 'title' => 'Return 2', 'body' => 'Return 2.']), 'suggest_request');
-        $requestId = (string) $suggested['request']['id'];
+        $requestId = (string) $suggested['id'];
 
         self::requestCommand($client, $requestId, 'accept-suggestion', ['body' => 'Return 2, also in `tax()`.']);
         $request = self::assertToolResult($mcp, $mcp->callTool('get_request', ['id' => $requestId]), 'get_request');

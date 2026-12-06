@@ -60,14 +60,14 @@ final class HeadlessSliceTest extends WebTestCase
         self::assertSame([$reviewId], array_column($reviews['items'], 'id'));
         self::assertSame([$requestId], array_column($requests['items'], 'id'));
         self::assertSame([self::INVOICE_TOTALS, ['reply', 'claim', 'mark_wont_do', 'set_title']], [$request['anchor']['path'], $request['allowedActions']]);
-        self::assertSame('in_progress', $claimed['request']['status']);
+        self::assertSame('in_progress', $claimed['status']);
 
         $fix = $source->switch('fix')->commit(['src/Billing/TaxRounding.php' => "<?php\n\nfinal class TaxRounding\n{\n    public const int SCALE = 2;\n}\n"], 'Extract TaxRounding');
 
         $linked = self::assertToolResult($mcp, $mcp->callTool('link_commits', ['commitSha' => $fix, 'requestIds' => [$requestId]]), 'link_commits');
         $ready = self::assertToolResult($mcp, $mcp->callTool('mark_ready_for_review', ['id' => $requestId, 'note' => 'Extracted TaxRounding. The billing tests pass.']), 'mark_ready_for_review');
         self::assertSame('pending', $linked['state']);
-        self::assertSame(['ready_for_review', 'user', 0], [$ready['request']['status'], $ready['request']['awaiting'], $ready['request']['pendingCommitCount']]);
+        self::assertSame(['ready_for_review', 'user', 0], [$ready['status'], $ready['awaiting'], self::requestAfterWrite($mcp, $ready)[0]['pendingCommitCount']]);
 
         $verified = self::requestCommand($client, $requestId, 'verify', ['note' => 'Looks right.']);
         self::assertSame(['verified', 'none', 'fixed'], [$verified['request']['status'], $verified['request']['awaiting'], $verified['request']['resolution']]);

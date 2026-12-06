@@ -10,9 +10,9 @@ This directory is the v1 contract of Slopmower: the REST API, the MCP server, th
 | [rest-api.md](rest-api.md) | REST endpoint index, account, repositories, reviews and code |
 | [rest-api-requests.md](rest-api-requests.md) | REST requests, updates, drafts, API tokens, and the routes outside `/api/v1` |
 | [rest-api-issues.md](rest-api-issues.md) | REST projects and issues: the lists, a new and a changed project, an issue with its thread, a new and a changed issue, its status, a comment, the plan approval of a user, the comments of a project, its dependency graph, and its updates |
-| [mcp.md](mcp.md) | MCP endpoint, server instructions, the 29 tools, the issue rules, error mapping, parity with REST |
+| [mcp.md](mcp.md) | MCP endpoint, server instructions, the 31 tools, the issue rules, error mapping, parity with REST |
 | [webhooks-and-live-updates.md](webhooks-and-live-updates.md) | GitHub webhooks, fetch triggers and post-fetch steps, Mercure live updates |
-| [schemas/](schemas/) | 35 JSON Schema files, draft 2020-12. See [section 10](#10-schemas). |
+| [schemas/](schemas/) | 36 JSON Schema files, draft 2020-12. See [section 10](#10-schemas). |
 | [fixtures/](fixtures/) | One realistic example per response shape, error code, live-update type, and request body. See [section 11](#11-fixtures). |
 
 ## 2. Conventions
@@ -306,13 +306,14 @@ All cacheable responses send `Vary: Authorization, Cookie`. A 304 has no body an
     - Tool results without null members, decision D159. Not additive: a tool result leaves out each member whose value is null, and its text copy is compact JSON, where it was indented. The bundled output schemas require no member. REST does not change. A connected session reconnects once, because the `outputSchema` of each tool changes.
     - Approval on record, decision D163. Not additive: `approval` of `Issue`, `IssueSummary`, `IssueWriteResult`, and `IssueSelection` is null for an ended issue without a stored approval, and absent in a tool result. A `field_changed` entry of the approval can have `oldValue` null. A connected session reconnects once, because the `outputSchema` of the issue tools changes.
     - Size of an answer, bug SM-279. Not additive, a changed meaning: `chars` of I2, I5, I10, `get_issue`, `list_comments`, and `get_issue_updates` also counts each question of the entry with its detail and its answer, so an answer of a user no longer has `chars` 0. The schemas do not change.
+    - Short results of the request write tools, decision D160. Not additive: the ten request write tools return `RequestWriteResult`, `link_commits` returns `LinkCommitsWriteResult`, and `link_pull_request` returns `LinkPullRequestWriteResult`, where they returned the REST result with the whole request summary and each new event. REST keeps its results.
 
 ## 9. Contract tests
 
 - Functional tests validate REST responses with `JsonApiAssertions::assertApiResponse()`, which uses `opis/json-schema` 2.6.0.
 - Every MCP `structuredContent` is validated against the `outputSchema` of its tool, has no null member, and equals its compact text copy. Every fixture of a tool result is validated, without its null members, against the bundled copy of its schema.
 - Every fixture in [section 11](#11-fixtures) is validated against the schema that the table names. The TypeScript types of the web UI are checked against the same fixture files.
-- `McpRestParityTest` compares the MCP payload with the REST payload without its null members, for every tool with a REST endpoint: `list_repositories`, `list_reviews`, `list_requests`, `get_updates`, `get_request`, every write tool of the requests and reviews, `list_projects`, `list_issues`, `get_issue`, `create_issue`, `update_issue`, `set_issue_status`, `comment_on_issue`, `list_comments`, and `get_issue_updates`. See [mcp.md](mcp.md#6-mcp-and-rest).
+- `McpRestParityTest` compares the MCP payload with the REST payload without its null members, for every tool with a REST endpoint: `list_repositories`, `list_reviews`, `list_requests`, `get_updates`, `get_request`, every write tool of the requests and reviews, `list_projects`, `list_issues`, `get_issue`, `create_issue`, `update_issue`, `set_issue_status`, `comment_on_issue`, `list_comments`, and `get_issue_updates`. For a request write tool, it compares the short result with the same members of the REST payload (D160). See [mcp.md](mcp.md#6-mcp-and-rest).
 
 ## 10. Schemas
 
@@ -352,8 +353,9 @@ All cacheable responses send `Vary: Authorization, Cookie`. A 304 has no body an
 | [api-token.schema.json](schemas/api-token.schema.json) | `https://slopmower.invalid/schemas/v1/api-token.schema.json` | ApiToken, plus `TokenName` and `ApiTokenWithSecret` |
 | [updates-page.schema.json](schemas/updates-page.schema.json) | `https://slopmower.invalid/schemas/v1/updates-page.schema.json` | Result of the updates endpoint and `get_updates`, plus `UpdatedRequest` |
 | [request-command-result.schema.json](schemas/request-command-result.schema.json) | `https://slopmower.invalid/schemas/v1/request-command-result.schema.json` | Result of a request command |
-| [link-commits-result.schema.json](schemas/link-commits-result.schema.json) | `https://slopmower.invalid/schemas/v1/link-commits-result.schema.json` | Result of `link_commits` |
-| [link-pull-request-result.schema.json](schemas/link-pull-request-result.schema.json) | `https://slopmower.invalid/schemas/v1/link-pull-request-result.schema.json` | Result of `link_pull_request` |
+| [link-commits-result.schema.json](schemas/link-commits-result.schema.json) | `https://slopmower.invalid/schemas/v1/link-commits-result.schema.json` | Result of Q7 |
+| [link-pull-request-result.schema.json](schemas/link-pull-request-result.schema.json) | `https://slopmower.invalid/schemas/v1/link-pull-request-result.schema.json` | Result of Q17 |
+| [request-write-result.schema.json](schemas/request-write-result.schema.json) | `https://slopmower.invalid/schemas/v1/request-write-result.schema.json` | MCP only: the short result of a request write tool, plus `RequestWriteState`, `LinkCommitsWriteResult`, and `LinkPullRequestWriteResult` |
 | [me.schema.json](schemas/me.schema.json) | `https://slopmower.invalid/schemas/v1/me.schema.json` | The caller, the tenant, the features, the plan, the usage, the links, the preferences, and the project keys, plus `TenantPlan`, `LimitUsage`, and `Preferences` |
 | [lists.schema.json](schemas/lists.schema.json) | `https://slopmower.invalid/schemas/v1/lists.schema.json` | `$defs` only: every page and list, `MercureAuthorization`, and `CodeToken` |
 | [inputs.schema.json](schemas/inputs.schema.json) | `https://slopmower.invalid/schemas/v1/inputs.schema.json` | `$defs` only: every REST request body |
@@ -443,9 +445,9 @@ All cacheable responses send `Vary: Authorization, Cookie`. A 304 has no body an
 | [inputs.update-project.json](fixtures/inputs.update-project.json) | `inputs.schema.json#/$defs/UpdateProjectInput` | P3 |
 | [inputs.viewed-file.json](fixtures/inputs.viewed-file.json) | `inputs.schema.json#/$defs/ViewedFileInput` | V12 |
 | [inputs.wont-do.json](fixtures/inputs.wont-do.json) | `inputs.schema.json#/$defs/WontDoInput` | Q11 |
-| [link-commits-result.available.json](fixtures/link-commits-result.available.json) | `link-commits-result.schema.json` | Q7, `link_commits` |
-| [link-commits-result.pending.json](fixtures/link-commits-result.pending.json) | `link-commits-result.schema.json` | Q7, `link_commits` |
-| [link-pull-request-result.linked.json](fixtures/link-pull-request-result.linked.json) | `link-pull-request-result.schema.json` | Q17, `link_pull_request` |
+| [link-commits-result.available.json](fixtures/link-commits-result.available.json) | `link-commits-result.schema.json` | Q7, `link_commits` as a short copy |
+| [link-commits-result.pending.json](fixtures/link-commits-result.pending.json) | `link-commits-result.schema.json` | Q7, `link_commits` as a short copy |
+| [link-pull-request-result.linked.json](fixtures/link-pull-request-result.linked.json) | `link-pull-request-result.schema.json` | Q17, `link_pull_request` as a short copy |
 | [lists.candidate-list.json](fixtures/lists.candidate-list.json) | `lists.schema.json#/$defs/CandidateList` | R2 |
 | [lists.code-token.json](fixtures/lists.code-token.json) | `lists.schema.json#/$defs/CodeToken` | R11 |
 | [lists.commit-list.json](fixtures/lists.commit-list.json) | `lists.schema.json#/$defs/CommitLog` | R9 |
@@ -480,13 +482,16 @@ All cacheable responses send `Vary: Authorization, Cookie`. A 304 has no body an
 | [repository.github-browser.json](fixtures/repository.github-browser.json) | `repository.schema.json` | R4, R10 of a `browser` repository |
 | [repository.github-pass-through.json](fixtures/repository.github-pass-through.json) | `repository.schema.json` | R4, R10 |
 | [repository.local-idle.json](fixtures/repository.local-idle.json) | `repository.schema.json` | R3, R4, R5 |
-| [request-command-result.claim.json](fixtures/request-command-result.claim.json) | `request-command-result.schema.json` | Q5, `claim_request` |
-| [request-command-result.proposed.json](fixtures/request-command-result.proposed.json) | `request-command-result.schema.json` | Q14, `propose_solution` |
-| [request-command-result.question.json](fixtures/request-command-result.question.json) | `request-command-result.schema.json` | Q4, `reply_to_request` |
-| [request-command-result.ready.json](fixtures/request-command-result.ready.json) | `request-command-result.schema.json` | Q10, `mark_ready_for_review` |
-| [request-command-result.release.json](fixtures/request-command-result.release.json) | `request-command-result.schema.json` | Q6, `release_request` |
-| [request-command-result.retitled.json](fixtures/request-command-result.retitled.json) | `request-command-result.schema.json` | Q23, `set_request_title` |
-| [request-command-result.suggested.json](fixtures/request-command-result.suggested.json) | `request-command-result.schema.json` | Q20, `suggest_request` |
+| [request-command-result.claim.json](fixtures/request-command-result.claim.json) | `request-command-result.schema.json` | Q5, `claim_request` as a short copy |
+| [request-command-result.proposed.json](fixtures/request-command-result.proposed.json) | `request-command-result.schema.json` | Q14, `propose_solution` as a short copy |
+| [request-command-result.question.json](fixtures/request-command-result.question.json) | `request-command-result.schema.json` | Q4, `reply_to_request` as a short copy |
+| [request-command-result.ready.json](fixtures/request-command-result.ready.json) | `request-command-result.schema.json` | Q10, `mark_ready_for_review` as a short copy |
+| [request-command-result.release.json](fixtures/request-command-result.release.json) | `request-command-result.schema.json` | Q6, `release_request` as a short copy |
+| [request-command-result.retitled.json](fixtures/request-command-result.retitled.json) | `request-command-result.schema.json` | Q23, `set_request_title` as a short copy |
+| [request-command-result.suggested.json](fixtures/request-command-result.suggested.json) | `request-command-result.schema.json` | Q20, `suggest_request` as a short copy |
+| [request-write-result.link-commits.json](fixtures/request-write-result.link-commits.json) | `request-write-result.schema.json#/$defs/LinkCommitsWriteResult` | `link_commits` |
+| [request-write-result.link-pull-request.json](fixtures/request-write-result.link-pull-request.json) | `request-write-result.schema.json#/$defs/LinkPullRequestWriteResult` | `link_pull_request` |
+| [request-write-result.proposed.json](fixtures/request-write-result.proposed.json) | `request-write-result.schema.json` | `propose_solution` |
 | [request.carried.json](fixtures/request.carried.json) | `request.schema.json` | Q3 of a carried request, `get_request` |
 | [request.general.json](fixtures/request.general.json) | `request.schema.json` | Q2, Q3, `get_request` |
 | [request.in-progress.json](fixtures/request.in-progress.json) | `request.schema.json` | Q3 with `at`, `get_request` |

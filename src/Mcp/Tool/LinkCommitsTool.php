@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tool;
 
-use App\Application\Query\LinkCommitsResult;
 use App\Application\RequestCommands;
 use App\Domain\Git\CommitSha;
 use App\Domain\Identity\RequestId;
 use App\Domain\Request\Command\LinkCommits;
 use App\Mcp\BundledSchemas;
+use App\Mcp\Result\LinkCommitsWriteResult;
 use App\Mcp\ToolCall;
 use App\Security\CurrentActor;
 use Mcp\Capability\Attribute\McpTool;
@@ -25,7 +25,7 @@ use Mcp\Schema\ToolAnnotations;
     title: 'Link commits',
     description: 'Record that a commit implements one or more requests that you hold (status in_progress). Use the full SHA from `git rev-parse HEAD`. The commit may be unpushed: the link stays pending until the server\'s clone has it. Linking does not finish a request.',
     annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false),
-    outputSchema: BundledSchemas::LINK_COMMITS_RESULT,
+    outputSchema: BundledSchemas::LINK_COMMITS_WRITE_RESULT,
 )]
 final readonly class LinkCommitsTool
 {
@@ -47,13 +47,13 @@ final readonly class LinkCommitsTool
         #[Schema(description: 'Optional note shown with the link', maxLength: 65536, pattern: Input::NO_NUL)]
         ?string $note = null,
     ): CallToolResult {
-        return $this->toolCall->run('link_commits', fn (): LinkCommitsResult => $this->commands->linkCommits(
+        return $this->toolCall->run('link_commits', fn (): LinkCommitsWriteResult => LinkCommitsWriteResult::of($this->commands->linkCommits(
             new LinkCommits(
                 CommitSha::fromString($commitSha),
                 array_map(static fn (string $id): RequestId => RequestId::fromString($id, 'requestIds'), $requestIds),
                 $note,
             ),
             $this->currentActor->get(),
-        ));
+        )));
     }
 }

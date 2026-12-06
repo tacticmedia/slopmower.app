@@ -78,7 +78,7 @@ final class PendingLinkWindowTest extends WebTestCase
 
         $result = self::assertToolResult($this->mcp, $this->mcp->callTool('mark_ready_for_review', ['id' => $this->requestId, 'note' => self::NOTE]), 'mark_ready_for_review');
 
-        self::assertSame(['ready_for_review', 0], [$result['request']['status'], $result['request']['pendingCommitCount']]);
+        self::assertSame(['ready_for_review', 0], [$result['status'], self::requestAfterWrite($this->mcp, $result)[0]['pendingCommitCount']]);
     }
 
     #[TestDox('A pending link of 8 days ago is not fetched by SHA, so it stays pending')]
