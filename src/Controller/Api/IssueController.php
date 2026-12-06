@@ -228,7 +228,7 @@ final class IssueController extends AbstractController
         #[MapRequestPayload(acceptFormat: 'json')] UpdateIssueInput $input,
     ): JsonResponse {
         $actor = $this->currentActor->get();
-        $updated = $this->commands->update($issue->getKey(), $input->title, $input->problem, $input->acceptanceCriteria, $input->plan, $input->result, $input->followUps, $input->notes, $actor, $input->session, $input->approval, $input->category, $input->requester, $input->assignee);
+        $updated = $this->commands->update($issue->getKey(), $input->title, $input->problem, $input->acceptanceCriteria, $input->plan, $input->result, $input->followUps, $input->notes, $actor, $input->session, $input->approval, $input->category, $input->requester, $input->assignee, $input->notesSection);
 
         return $this->json($this->issues->writeResult($updated, $actor));
     }

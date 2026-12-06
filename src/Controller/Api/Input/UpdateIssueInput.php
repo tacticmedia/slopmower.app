@@ -30,6 +30,8 @@ final readonly class UpdateIssueInput
         public ?string $followUps = null,
         #[Assert\Length(min: 1, max: 65536)]
         public ?string $notes = null,
+        #[Assert\Length(max: 1000)]
+        public ?string $notesSection = null,
         public ?ApprovalMode $approval = null,
         public ?IssuePartyKind $requester = null,
         public ?IssuePartyKind $assignee = null,

@@ -72,6 +72,59 @@ final class NotesOutlineTest extends KernelTestCase
         self::assertSame("Plan\r\n====\r\n\r\nText with `code`.\r\n\r\n", NotesOutline::parts($notes, ['Plan']));
     }
 
+    #[TestDox('replace() replaces a part with its nested parts and keeps the other parts')]
+    public function testReplacePart(): void
+    {
+        self::assertSame("Intro line.\n\n## Research\n\nFact two.\n\n## Steps\n\n1. First.\n\n### Sources\n\nNone.", NotesOutline::replace(self::NOTES, 'Research', "## Research\n\nFact two.\n"));
+    }
+
+    #[TestDox('replace() adds a new heading at the end, the empty heading at the start, and a part to empty notes as the notes')]
+    public function testReplaceAddsPart(): void
+    {
+        self::assertSame(self::NOTES."\n\n### Next\n\nWrite the test.", NotesOutline::replace(self::NOTES, 'Next', "### Next\n\nWrite the test.\n"));
+        self::assertSame("New intro.\n\n".substr(self::NOTES, \strlen("Intro line.\n\n")), NotesOutline::replace(self::NOTES, '', 'New intro.'));
+        self::assertSame("Intro.\n\n## Steps\n\n1. First.", NotesOutline::replace("\n## Steps\n\n1. First.", '', 'Intro.'));
+        self::assertSame('## Steps', NotesOutline::replace(" \n", 'Steps', '## Steps'));
+    }
+
+    #[TestDox('replace() keeps a part at another level that takes in no later part')]
+    public function testReplaceAtAnotherLevel(): void
+    {
+        self::assertSame("Intro line.\n\n### Research\n\nFact two.\n\n## Steps\n\n1. First.\n\n### Sources\n\nNone.", NotesOutline::replace(self::NOTES, 'Research', "### Research\n\nFact two."));
+    }
+
+    #[TestDox('replace() refuses a heading that the notes have twice on notesSection, and on notes a part that is not exactly the part under its heading after the join')]
+    public function testReplaceRefusals(): void
+    {
+        $field = static function (string $notes, string $heading, string $part): string {
+            try {
+                NotesOutline::replace($notes, $heading, $part);
+            } catch (InvalidInput $error) {
+                return $error->details()['violations'][0]['field'];
+            }
+
+            return 'no error';
+        };
+        $twoParts = "## A\n\na\n\n## B\n\nb";
+
+        self::assertSame('notesSection', $field(self::NOTES, 'Sources', "### Sources\n\nA."));
+        self::assertSame(
+            ['notes', 'notes', 'notes', 'notes', 'notes', 'notes', 'notes', 'notes', 'notes'],
+            [
+                $field(self::NOTES, 'Research', 'Fact two.'),
+                $field(self::NOTES, 'Research', "## Steps\n\nA."),
+                $field(self::NOTES, 'Research', "\n## Research"),
+                $field(self::NOTES, '', "## Intro\n\nA."),
+                $field("## The `code` part\n\nA.", 'The code part', "## The `code` part\n\nB.\n\n## The `code` part\n\nC."),
+                $field($twoParts, 'A', "## A\n\nnew\n\n## B\n\nmine"),
+                $field($twoParts, 'A', "# A\n\nnew"),
+                $field($twoParts, 'A', "## A\n\n```\nopen"),
+                $field('Intro.', '', "\n"),
+            ],
+            'Not the first heading, a heading first, a blank line first, a heading twice, a later part, a level that takes in B, an open fence, an empty part.',
+        );
+    }
+
     #[TestDox('A heading that the notes do not have is invalid input on notesSections')]
     public function testUnknownHeading(): void
     {

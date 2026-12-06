@@ -264,6 +264,8 @@ export type UpdateIssueInput = {
     result?: Markdown | null;
     followUps?: Markdown | null;
     notes?: Markdown | null;
+    /** A heading of `notes`: `notes` is then the new text of that part (D162). */
+    notesSection?: string | null;
     /** Only in a `by_issue` project. */
     approval?: IssueApproval | null;
     requester?: IssuePartyKind | null;

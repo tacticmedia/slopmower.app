@@ -192,7 +192,7 @@ A token call gives the same result as the MCP tool `create_issue`.
 
 - **Request:** `PATCH /api/v1/issues/{issueKey}`
 - **Authentication:** S, B
-- **Body:** [`UpdateIssueInput`](schemas/inputs.schema.json), `{title, category, problem, acceptanceCriteria, plan, result, followUps, notes, approval, requester, assignee, session}`. Absent or null keeps a field, and `session` is no field to change. A text has at least 1 character, so no section is cleared. A session sets any `approval`, and a token changes it only to `user`. Example: [fixtures/inputs.update-issue.json](fixtures/inputs.update-issue.json).
+- **Body:** [`UpdateIssueInput`](schemas/inputs.schema.json), `{title, category, problem, acceptanceCriteria, plan, result, followUps, notes, notesSection, approval, requester, assignee, session}`. Absent or null keeps a field, and `session` and `notesSection` are no fields to change. With `notesSection`, `notes` is the new text of the part under that heading, as `update_issue` says (D162). A text has at least 1 character, so no section is cleared. A session sets any `approval`, and a token changes it only to `user`. Example: [fixtures/inputs.update-issue.json](fixtures/inputs.update-issue.json).
 - **Success:** 200 [`IssueWriteResult`](schemas/issue.schema.json). Each section with new text writes a `section_changed` entry with that text, which replaces the entry of the version before it, and a `plan` with new text clears `planApproval`. A change of `title`, `category`, `approval`, `requester`, or `assignee` writes one `field_changed` entry with the value before and after (D149), and a change of `category` does not set `updatedAt`. A value that equals the stored one changes nothing and writes no entry.
 - **Errors:** 422 `invalid_input`:
   - on `session`, for a token without it, and for an issue that another session holds;
@@ -202,6 +202,8 @@ A token call gives the same result as the MCP tool `create_issue`.
   - on `approval`, for `by_issue`, for a project of another approval mode, and for a change of a token to another value than `user`;
   - on `requester`, for `agent` when the approval of the issue is `user`;
   - on `problem`, `acceptanceCriteria`, `plan`, or `result`, for a new text of a token of more than 1,500 characters (D144, D147);
+  - on `notesSection`, without `notes`, and for a heading that `notes` has more than once;
+  - on `notes`, for a text that is not exactly the part under `notesSection` after the join, and for `notes` of more than 65,536 characters after the join;
   - on the field of a broken rule of the [issue tools](mcp.md#issue-tools), for example on `plan` for a plan of whitespace only in `in_progress`.
 
 The call has no precondition: the last write wins. A token call gives the same result as the MCP tool `update_issue`.

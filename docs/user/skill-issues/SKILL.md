@@ -34,7 +34,7 @@ This skill has the workflow. The rules of each call are in three places:
 | `list_issues` | `project`, `sort?`, `status?`, `category?`, `waitingForKind?`, `activeWithinHours?`, `idleForHours?`, `noActivity?`, `cursor?`, `limit?` | List the issues in the order of the user, with filters |
 | `get_issue` | `issue`, `fields?`, `notesSections?`, `history?`, `label?`, `kind?`, `since?`, `limit?`, `bodies?` | Read the state of one issue, and the parts that `fields` names |
 | `create_issue` | `project`, `title`, `category`, `problem?`, `acceptanceCriteria?`, `status?`, `approval?`, `material?`, `materialReason?`, `requester?`, `assignee?`, `priority?`, `session?` | Start an issue |
-| `update_issue` | `issue`, `session`, `title?`, `category?`, `problem?`, `acceptanceCriteria?`, `plan?`, `result?`, `followUps?`, `notes?`, `approval?`, `requester?`, `assignee?` | Write the title, the category, a section, or a party |
+| `update_issue` | `issue`, `session`, `title?`, `category?`, `problem?`, `acceptanceCriteria?`, `plan?`, `result?`, `followUps?`, `notes?`, `notesSection?`, `approval?`, `requester?`, `assignee?` | Write the title, the category, a section, one part of `notes`, or a party |
 | `set_issue_status` | `issue`, `session`, `status`, `waitingFor?`, `note?`, `reviewer?` | Move an issue, or hand it to the other party |
 | `comment_on_issue` | `issue`, `session`, `body`, `label?`, `replaces?`, `questions?`, `waitingFor?` | Record a decision or a finding, ask the user, or replace a comment |
 | `list_comments` | `project`, `issue?`, `label?`, `cursor?`, `limit?`, `since?`, `bodies?` | Read the comments of a project or of one issue, by label |
@@ -63,8 +63,12 @@ Each result takes room in your context. Read only what the step needs.
   text.
 - A write returns the new state of the issue, and `comment_on_issue` also
   the `entryId` of the comment. Do not read the issue again after a write.
-- `update_issue` replaces the whole section. Before you write `notes`, read
-  all of `notes`, and send the whole text with your change.
+- `update_issue` replaces the whole section. To add or change one part of
+  `notes`, send its heading in `notesSection` as `notesOutline` lists it, and
+  in `notes` only that part, from its heading on. The part includes its
+  nested headings, so send them too. The other parts stay. A new heading goes
+  at the end. To change more parts, read all of `notes`, and send the whole
+  text.
 
 ## Start
 
@@ -241,7 +245,7 @@ Write each text of an issue in ASD-STE100 Simplified Technical English.
 | `acceptanceCriteria` | For the user: how to tell that the issue is done, as outcomes that the user can see, not a mechanism. For a bug, what is expected. |
 | `plan` | For the user: what changes, one line each; out of scope; risk. No files, tests, sources, quotes of the user, "if" branches, or priority, effort, or triage lines. |
 | `result` | For the user: what changed, where the work is, and each deviation. No file lists or test counts. |
-| `notes` | For the agents: research with sources, steps with files, tests, docs, what is not checked, and progress. One `##` heading per topic, so that a reader gets one part with `notesSections`. |
+| `notes` | For the agents: research with sources, steps with files, tests, docs, what is not checked, and progress. One `##` heading per topic, so that a reader gets one part with `notesSections`, and a writer writes one part with `notesSection`. |
 | Comment | One thing per comment. Its `label` says what it is: `decision`, a choice of the user with its reason; `finding`, a fact that the user needs, with its source, while research goes into `notes`; `deviation`, work that differs from the plan; `scope_creep`, work that was left out or added; `review`, the findings of a reviewer; else `comment`. Do not start the text with the label as a word. |
 
 ## Rules

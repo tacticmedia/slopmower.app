@@ -6,6 +6,7 @@ namespace App\Application;
 
 use App\Application\Event\IssueChanged;
 use App\Application\Query\IssueQuery;
+use App\Application\Query\NotesOutline;
 use App\Domain\Actor\Actor;
 use App\Domain\Actor\ActorKind;
 use App\Domain\Error\Forbidden;
@@ -54,6 +55,7 @@ final class IssueCommands
 {
     private const int REVIEW_NOTE_MIN_CHARACTERS = 20;
     private const int AGENT_SECTION_MAX_CHARACTERS = 1500;
+    private const int NOTES_MAX_CHARACTERS = 65536;
     private const array AGENT_LIMITED_SECTIONS = [IssueSection::Problem, IssueSection::AcceptanceCriteria, IssueSection::Plan, IssueSection::Result];
     private const array HAND_OVER_ON_USER_APPROVAL = [IssueStatus::Draft, IssueStatus::Todo, IssueStatus::InProgress];
     private const string YOLO_MODE_OFF = 'YOLO mode must be enabled by the user. Please ask the user to go to Project Settings and tick the YOLO mode checkbox';
@@ -123,11 +125,20 @@ final class IssueCommands
      *
      * @throws NotFound|InvalidInput
      */
-    public function update(IssueKey $key, ?string $title, ?string $problem, ?string $acceptanceCriteria, ?string $plan, ?string $result, ?string $followUps, ?string $notes, Actor $actor, ?string $session, ?ApprovalMode $approval = null, ?IssueCategory $category = null, ?IssuePartyKind $requester = null, ?IssuePartyKind $assignee = null): Issue
+    public function update(IssueKey $key, ?string $title, ?string $problem, ?string $acceptanceCriteria, ?string $plan, ?string $result, ?string $followUps, ?string $notes, Actor $actor, ?string $session, ?ApprovalMode $approval = null, ?IssueCategory $category = null, ?IssuePartyKind $requester = null, ?IssuePartyKind $assignee = null, ?string $notesSection = null): Issue
     {
         $texts = array_filter(['problem' => $problem, 'acceptanceCriteria' => $acceptanceCriteria, 'plan' => $plan, 'result' => $result, 'followUps' => $followUps, 'notes' => $notes], static fn (?string $text): bool => null !== $text);
 
-        return $this->write($key, $actor, $session, function (Issue $issue, \DateTimeImmutable $now) use ($title, $texts, $actor, $session, $approval, $category, $requester, $assignee): void {
+        return $this->write($key, $actor, $session, function (Issue $issue, \DateTimeImmutable $now) use ($title, $texts, $actor, $session, $approval, $category, $requester, $assignee, $notesSection): void {
+            if (null !== $notesSection) {
+                $part = $texts['notes'] ?? throw InvalidInput::field('notesSection', 'Give notes, the new text of the part under notesSection.');
+                $texts['notes'] = NotesOutline::replace($issue->getSection(IssueSection::Notes) ?? '', $notesSection, $part);
+
+                if (mb_strlen($texts['notes'], 'UTF-8') > self::NOTES_MAX_CHARACTERS) {
+                    throw InvalidInput::field('notes', 'The notes would have more than 65,536 characters. Shorten another part.');
+                }
+            }
+
             if (null === $title && [] === $texts && null === $approval && null === $category && null === $requester && null === $assignee) {
                 throw InvalidInput::field('', 'Give at least one field to change.');
             }

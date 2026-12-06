@@ -125,6 +125,30 @@ final class IssueFieldsToolTest extends WebTestCase
         ], $read['notesOutline']);
     }
 
+    #[TestDox('update_issue and I7 with notesSection write one part of the notes and keep the others, and the thread has each whole version')]
+    public function testWriteOnePart(): void
+    {
+        $steps = "## Steps\n\n1. First.\n2. Second.";
+        $this->call('update_issue', ['issue' => 'SM-1', 'notesSection' => 'Steps', 'notes' => $steps]);
+        self::assertApiResponse(self::bearerRequest($this->client, $this->secret, 'PATCH', '/api/v1/issues/SM-1', ['session' => self::SESSION, 'notesSection' => 'Result', 'notes' => "## Result\n\nDone."]), 200, 'issue.schema.json#/$defs/IssueWriteResult');
+
+        $read = $this->call('get_issue', ['issue' => 'SM-1', 'fields' => ['notes', 'thread'], 'kind' => ['section_changed'], 'history' => true]);
+        $versions = array_column(array_filter($read['thread'], static fn (array $entry): bool => 'notes' === $entry['section']), 'body');
+        $joined = self::INTRODUCTION.self::RESEARCH.$steps."\n\n## Result\n\nDone.";
+
+        self::assertSame($joined, $read['issue']['notes']);
+        self::assertSame([self::NOTES, self::INTRODUCTION.self::RESEARCH.$steps, $joined], $versions);
+    }
+
+    #[TestDox('notesSection without notes, and notes that would pass 65,536 characters, are invalid_input')]
+    public function testWriteOnePartRefusals(): void
+    {
+        $field = fn (array $arguments): array => array_column(self::assertToolError($this->mcp->callTool('update_issue', ['issue' => 'SM-1', 'session' => self::SESSION] + $arguments), 'invalid_input')['details']['violations'] ?? [], 'field');
+
+        self::assertSame(['notesSection'], $field(['notesSection' => 'Steps']));
+        self::assertSame(['notes'], $field(['notesSection' => 'Big', 'notes' => "## Big\n\n".str_repeat('x', 65520)]));
+    }
+
     #[TestDox('I2 with fields returns the body of get_issue with the same selection')]
     public function testRestTwin(): void
     {

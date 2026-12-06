@@ -60,6 +60,8 @@ final readonly class UpdateIssueTool
         ?string $followUps = null,
         #[Schema(description: 'Markdown, the working memory of the agents: research with sources, steps with files, tests, progress. A change keeps the plan approval. Write it at milestones and before a hand-over', minLength: 1, maxLength: 65536, pattern: Input::NO_NUL)]
         ?string $notes = null,
+        #[Schema(description: 'A heading of notes, as notesOutline has it: notes is then the new text of that one part. It starts with this heading and replaces the part to the next heading of the same or a higher level. A new heading adds the part at the end. The empty heading is the text before the first heading', maxLength: 1000, pattern: Input::NO_NUL)]
+        ?string $notesSection = null,
         #[Schema(description: 'Only in approvalMode by_issue: who approves the plan and ends this issue. An agent changes it only to user', enum: ['user', 'agent_review', 'self', null])]
         ?ApprovalMode $approval = null,
         #[Schema(description: 'user or agent. Null keeps it')]
@@ -67,10 +69,10 @@ final readonly class UpdateIssueTool
         #[Schema(description: 'user or agent. Null keeps it')]
         ?IssuePartyKind $assignee = null,
     ): CallToolResult {
-        return $this->toolCall->run('update_issue', function () use ($issue, $session, $title, $category, $problem, $acceptanceCriteria, $plan, $result, $followUps, $notes, $approval, $requester, $assignee): IssueWriteResult {
+        return $this->toolCall->run('update_issue', function () use ($issue, $session, $title, $category, $problem, $acceptanceCriteria, $plan, $result, $followUps, $notes, $notesSection, $approval, $requester, $assignee): IssueWriteResult {
             $actor = $this->currentActor->get();
 
-            return $this->issues->writeResult($this->issueCommands->update(IssueKey::fromString($issue, 'issue'), $title, $problem, $acceptanceCriteria, $plan, $result, $followUps, $notes, $actor, $session, $approval, $category, $requester, $assignee), $actor);
+            return $this->issues->writeResult($this->issueCommands->update(IssueKey::fromString($issue, 'issue'), $title, $problem, $acceptanceCriteria, $plan, $result, $followUps, $notes, $actor, $session, $approval, $category, $requester, $assignee, $notesSection), $actor);
         });
     }
 }

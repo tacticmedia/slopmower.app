@@ -1861,6 +1861,16 @@
                     "maxLength": 65536,
                     "pattern": "^[^\\x00]*$"
                 },
+                "notesSection": {
+                    "type": [
+                        "null",
+                        "string"
+                    ],
+                    "default": null,
+                    "description": "A heading of notes, as notesOutline has it: notes is then the new text of that one part. It starts with this heading and replaces the part to the next heading of the same or a higher level. A new heading adds the part at the end. The empty heading is the text before the first heading",
+                    "maxLength": 1000,
+                    "pattern": "^[^\\x00]*$"
+                },
                 "approval": {
                     "type": [
                         "string",

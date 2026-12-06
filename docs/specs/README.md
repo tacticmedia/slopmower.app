@@ -308,6 +308,7 @@ All cacheable responses send `Vary: Authorization, Cookie`. A 304 has no body an
     - Size of an answer, bug SM-279. Not additive, a changed meaning: `chars` of I2, I5, I10, `get_issue`, `list_comments`, and `get_issue_updates` also counts each question of the entry with its detail and its answer, so an answer of a user no longer has `chars` 0. The schemas do not change.
     - Short results of the request write tools, decision D160. Not additive: the ten request write tools return `RequestWriteResult`, `link_commits` returns `LinkCommitsWriteResult`, and `link_pull_request` returns `LinkPullRequestWriteResult`, where they returned the REST result with the whole request summary and each new event. REST keeps its results. A connected session reconnects once, because the `outputSchema` of each of the twelve tools changes.
     - Each issue summary once, decision D161. Not additive: an item of `list_comments` and an entry of `get_issue_updates` have `issue`, the key, where they had the summary, and the result has `issues` with the summary of each issue once. `list_comments` with `issue` has `issues` empty. I5 and I10 keep their pages. `IssueComment` is `IssueCommentEntry` with `issue`, the same members. A connected session reconnects once, because the `outputSchema` of the two tools changes.
+    - One part of the notes, decision D162: the optional input `notesSection` of I7 and `update_issue`. Additive.
 
 ## 9. Contract tests
 

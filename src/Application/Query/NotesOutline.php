@@ -70,6 +70,49 @@ final class NotesOutline
     }
 
     /**
+     * @param string $part The new text of the part under $heading: that heading, as the outline has it, and for '' no heading
+     *
+     * @return string $notes with the part replaced. A new heading goes at the end, and '' at the start
+     *
+     * @throws InvalidInput A heading that $notes has twice, or a $part that is not exactly the part under $heading in the result
+     */
+    public static function replace(string $notes, string $heading, string $part): string
+    {
+        $part = rtrim($part);
+        $stored = self::partsUnder($notes, $heading);
+
+        if (\count($stored) > 1) {
+            throw InvalidInput::field('notesSection', "The notes have the heading \"{$heading}\" more than once. Send the whole notes without notesSection, with another heading for each part.");
+        }
+
+        if ('' === trim($notes)) {
+            $joined = $part;
+        } elseif ([] === $stored) {
+            $joined = '' === $heading ? $part."\n\n".ltrim($notes) : rtrim($notes)."\n\n".$part;
+        } else {
+            $after = substr($notes, $stored[0]['end']);
+            $joined = substr($notes, 0, $stored[0]['start']).$part.('' === $after ? '' : "\n\n".$after);
+        }
+
+        // The read-back keeps the other parts as they are: no part that $part takes in, splits off, or hides in a code block.
+        $readBack = self::partsUnder($joined, $heading);
+
+        if (1 !== \count($readBack) || rtrim(substr($joined, $readBack[0]['start'], $readBack[0]['end'] - $readBack[0]['start'])) !== $part) {
+            throw InvalidInput::field('notes', "notes is not exactly the part \"{$heading}\". It starts with that heading as notesOutline lists it, or with no heading for the empty one, and has no later heading of the same or a higher level and no unclosed code or HTML block.");
+        }
+
+        return $joined;
+    }
+
+    /**
+     * @return list<array{heading: string, level: int, start: int, end: int}>
+     */
+    private static function partsUnder(string $notes, string $heading): array
+    {
+        return array_values(array_filter(self::split($notes), static fn (array $part): bool => $part['heading'] === $heading));
+    }
+
+    /**
      * @return list<array{heading: string, level: int, start: int, end: int}> In text order, with byte offsets into $notes
      */
     private static function split(string $notes): array

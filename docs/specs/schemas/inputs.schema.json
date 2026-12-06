@@ -1210,6 +1210,11 @@
           ],
           "description": "Markdown, the working memory of the agents: research with sources, steps with files, tests, progress. A new version keeps the plan approval."
         },
+        "notesSection": {
+          "type": ["string", "null"],
+          "maxLength": 1000,
+          "description": "A heading of notes (D162). notes is then the new text of that one part, from this heading to the next heading of the same or a higher level. A new heading adds the part at the end. The empty heading is the text before the first heading."
+        },
         "approval": {
           "anyOf": [
             {
