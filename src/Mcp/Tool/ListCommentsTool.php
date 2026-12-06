@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tool;
 
-use App\Application\Query\IssueCommentPage;
 use App\Application\Query\IssueQuery;
 use App\Domain\Identity\IssueEntryId;
 use App\Domain\Issue\CommentLabel;
 use App\Domain\Issue\IssueKey;
 use App\Mcp\BundledSchemas;
+use App\Mcp\Result\ListCommentsResult;
 use App\Mcp\ToolCall;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
@@ -22,9 +22,9 @@ use Mcp\Schema\ToolAnnotations;
 #[McpTool(
     name: 'list_comments',
     title: 'List comments',
-    description: 'List the comments of every issue of one project, newest first, each with its issue, its label, its body, and its questions. A replaced comment is left out. issue returns only the comments of that issue. label returns only the comments with one of these labels: every decision of the project or of one issue is one call. question returns the questions that wait for the user, because the answers and a dismissal replace their question comment.',
+    description: 'List the comments of every issue of one project, newest first, each with the key of its issue, its label, its body, and its questions. issues has the summary of each issue once. A replaced comment is left out. issue returns only the comments of that issue, and no summary. label returns only the comments with one of these labels: every decision of the project or of one issue is one call. question returns the questions that wait for the user, because the answers and a dismissal replace their question comment.',
     annotations: new ToolAnnotations(readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false),
-    outputSchema: BundledSchemas::ISSUE_COMMENT_PAGE,
+    outputSchema: BundledSchemas::LIST_COMMENTS_RESULT,
 )]
 final readonly class ListCommentsTool
 {
@@ -53,6 +53,6 @@ final readonly class ListCommentsTool
         #[Schema(description: 'false: each comment without body and questions, and with chars, the size of its body and its questions with their answers')]
         bool $bodies = true,
     ): CallToolResult {
-        return $this->toolCall->run('list_comments', fn (): IssueCommentPage => $this->issues->comments($project, null === $issue ? null : IssueKey::fromString($issue, 'issue'), array_map(CommentLabel::from(...), $label), $limit, $cursor, null === $since ? null : IssueEntryId::fromString($since, 'since'), $bodies));
+        return $this->toolCall->run('list_comments', fn (): ListCommentsResult => ListCommentsResult::of($this->issues->comments($project, null === $issue ? null : IssueKey::fromString($issue, 'issue'), array_map(CommentLabel::from(...), $label), $limit, $cursor, null === $since ? null : IssueEntryId::fromString($since, 'since'), $bodies), null !== $issue));
     }
 }

@@ -2,7 +2,7 @@
 
 This file continues [rest-api.md](rest-api.md). That file has the conventions, the [endpoint index](rest-api.md#2-endpoint-index), and the common errors, which this file does not repeat. Request bodies are defined in [inputs.schema.json](schemas/inputs.schema.json).
 
-The endpoints are the issue tracker for the web UI and for agents without MCP (D120, D122). The issue endpoints call the same application services as the [issue tools](mcp.md#issue-tools) and return the same JSON. The model, the visibility, and the rules of the issue tools hold here too. P2 and P3 have no tool: only a signed-in user creates and changes a project. I9 has no tool: the graph is for the web UI. I10 is the twin of the tool `get_issue_updates`, for the watch loop of the `slopmower-issues` skill (D128). I11 has no tool: only a user releases a claim. I12 has no tool. I13 has no tool: only a user moves an issue (D137).
+The endpoints are the issue tracker for the web UI and for agents without MCP (D120, D122). The issue endpoints call the same application services as the [issue tools](mcp.md#issue-tools) and return the same JSON, except that `list_comments` and `get_issue_updates` give each issue summary once (D161). The model, the visibility, and the rules of the issue tools hold here too. P2 and P3 have no tool: only a signed-in user creates and changes a project. I9 has no tool: the graph is for the web UI. I10 is the twin of the tool `get_issue_updates`, for the watch loop of the `slopmower-issues` skill (D128). I11 has no tool: only a user releases a claim. I12 has no tool. I13 has no tool: only a user moves an issue (D137).
 
 ## 1. Keys, actors, and rules
 
@@ -166,7 +166,7 @@ An agent does not call I4. Its approval is the MCP tool `approve_plan`, which re
 | `limit` | integer 1-200 | 50 | |
 | `cursor` | Cursor | none | |
 
-The list is sorted by the entry `id` descending, which is newest first. The MCP tool `list_comments` returns the same body.
+The list is sorted by the entry `id` descending, which is newest first. The MCP tool `list_comments` returns the same comments with the key of the issue on each, and the summary of each issue once in `issues` (D161).
 
 ### I6 Create an issue
 
@@ -256,7 +256,7 @@ Each write that appends an entry to the thread of an issue gives the entry the n
 - **The caller** is the actor of the call: a session is its user, and a token is the agent of its name and its user. Two tokens of one user with the same name are one caller. With `session`, the entries of the caller are only those with this session or without one, so an agent sees the entries of its other sessions. Without `session`, an agent does not see the entries of another session with its token name, for example the review comment that it recorded. An entry of a user, of a `create_issue` without `session`, or from before the column has no session.
 - **No entry:** a link, a new issue without a `problem`, and the release of a claim (I11) write no entry, so no update tells of them. A change of the title, `category`, `approval`, `requester`, or `assignee` is a `field_changed` entry (D149).
 
-The answers of a user are one `comment` entry with the label `answer`, which replaces the question comment (D124). The entry has no answer: I2 with `fields=thread` and `label=answer` has each question with its `answer`. A dismissal is a `comment` entry with the label `dismissal`, which replaces the question comment. A plan approval of a user is a `plan_approved` entry, followed by a `status_changed` entry when it hands the issue to the assignee. The MCP tool `get_issue_updates` returns the same body.
+The answers of a user are one `comment` entry with the label `answer`, which replaces the question comment (D124). The entry has no answer: I2 with `fields=thread` and `label=answer` has each question with its `answer`. A dismissal is a `comment` entry with the label `dismissal`, which replaces the question comment. A plan approval of a user is a `plan_approved` entry, followed by a `status_changed` entry when it hands the issue to the assignee. The MCP tool `get_issue_updates` returns the same entries with the key of the issue on each, and the summary of each issue once in `issues` (D161).
 
 ### I11 Release the claim
 

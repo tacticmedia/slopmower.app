@@ -34,9 +34,9 @@ final class BundleSchemasCommand
         'REVIEW' => 'review.schema.json',
         'PROJECT_PAGE' => 'lists.schema.json#/$defs/ProjectPage',
         'ISSUE_PAGE' => 'lists.schema.json#/$defs/IssuePage',
-        'ISSUE_COMMENT_PAGE' => 'lists.schema.json#/$defs/IssueCommentPage',
+        'LIST_COMMENTS_RESULT' => 'lists.schema.json#/$defs/ListCommentsResult',
         'ISSUE_SELECTION' => 'issue.schema.json#/$defs/IssueSelection',
-        'ISSUE_UPDATES_PAGE' => 'issue.schema.json#/$defs/IssueUpdatesPage',
+        'GET_ISSUE_UPDATES_RESULT' => 'issue.schema.json#/$defs/GetIssueUpdatesResult',
         'ISSUE_WRITE_RESULT' => 'issue.schema.json#/$defs/IssueWriteResult',
     ];
 

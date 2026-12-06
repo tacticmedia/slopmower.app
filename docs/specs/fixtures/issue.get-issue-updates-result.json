@@ -1,0 +1,128 @@
+{
+  "cursor": 44,
+  "hasMore": false,
+  "issues": [
+    {
+      "key": "BILL-14",
+      "title": "Round the totals of credit notes",
+      "category": "change",
+      "status": "todo",
+      "approval": "agent_review",
+      "claim": null,
+      "requester": {
+        "kind": "user",
+        "userId": "01K6AZZ9Y8X7W6V5T4S3R2Q1P0",
+        "name": "janklan"
+      },
+      "assignee": {
+        "kind": "agent",
+        "userId": null,
+        "name": null
+      },
+      "waitingFor": "assignee",
+      "updatedAt": "2026-10-02T09:31:07Z",
+      "lastActivityAt": "2026-10-02T09:31:07Z"
+    }
+  ],
+  "entries": [
+    {
+      "issue": "BILL-14",
+      "entry": {
+        "id": "01K7F3G2H3J4K5M6N7P8Q9R0S1",
+        "kind": "comment",
+        "label": "answer",
+        "actor": {
+          "kind": "user",
+          "userId": "01K6AZZ9Y8X7W6V5T4S3R2Q1P0",
+          "agentName": null,
+          "name": "janklan",
+          "avatarUrl": "https://avatars.githubusercontent.com/u/1?v=4"
+        },
+        "session": null,
+        "createdAt": "2026-10-02T09:30:12Z",
+        "body": null,
+        "chars": 27,
+        "questions": [],
+        "section": null,
+        "from": null,
+        "to": null,
+        "waitingFor": null,
+        "note": null,
+        "reviewer": null,
+        "reviewNote": null,
+        "planRevision": null,
+        "field": null,
+        "oldValue": null,
+        "newValue": null,
+        "replaces": "01K7F3FZH3J4K5M6N7P8Q9R0S1",
+        "replacedBy": null
+      }
+    },
+    {
+      "issue": "BILL-14",
+      "entry": {
+        "id": "01K7F3G9H3J4K5M6N7P8Q9R0S1",
+        "kind": "plan_approved",
+        "label": null,
+        "actor": {
+          "kind": "user",
+          "userId": "01K6AZZ9Y8X7W6V5T4S3R2Q1P0",
+          "agentName": null,
+          "name": "janklan",
+          "avatarUrl": "https://avatars.githubusercontent.com/u/1?v=4"
+        },
+        "session": null,
+        "createdAt": "2026-10-02T09:31:07Z",
+        "body": null,
+        "chars": 0,
+        "questions": [],
+        "section": null,
+        "from": null,
+        "to": null,
+        "waitingFor": null,
+        "note": null,
+        "reviewer": null,
+        "reviewNote": null,
+        "planRevision": "01K7F3FAH3J4K5M6N7P8Q9R0S1",
+        "field": null,
+        "oldValue": null,
+        "newValue": null,
+        "replaces": null,
+        "replacedBy": null
+      }
+    },
+    {
+      "issue": "BILL-14",
+      "entry": {
+        "id": "01K7F3G9H3J4K5M6N7P8Q9R0S2",
+        "kind": "status_changed",
+        "label": null,
+        "actor": {
+          "kind": "user",
+          "userId": "01K6AZZ9Y8X7W6V5T4S3R2Q1P0",
+          "agentName": null,
+          "name": "janklan",
+          "avatarUrl": "https://avatars.githubusercontent.com/u/1?v=4"
+        },
+        "session": null,
+        "createdAt": "2026-10-02T09:31:07Z",
+        "body": null,
+        "chars": 0,
+        "questions": [],
+        "section": null,
+        "from": "todo",
+        "to": "todo",
+        "waitingFor": "assignee",
+        "note": null,
+        "reviewer": null,
+        "reviewNote": null,
+        "planRevision": null,
+        "field": null,
+        "oldValue": null,
+        "newValue": null,
+        "replaces": null,
+        "replacedBy": null
+      }
+    }
+  ]
+}

@@ -3108,14 +3108,20 @@ final class BundledSchemas
         ],
     ];
 
-    /** lists.schema.json#/$defs/IssueCommentPage */
-    public const array ISSUE_COMMENT_PAGE = [
+    /** lists.schema.json#/$defs/ListCommentsResult */
+    public const array LIST_COMMENTS_RESULT = [
         'type' => 'object',
+        'description' => 'MCP only: the result of list_comments (D161). Each item names its issue by its key, and issues has the summary of each issue once.',
         'properties' => [
             'items' => [
                 'type' => 'array',
-                'items' => ['$ref' => '#/$defs/IssueComment'],
+                'items' => ['$ref' => '#/$defs/KeyedIssueComment'],
                 'description' => 'Newest first.',
+            ],
+            'issues' => [
+                'type' => 'array',
+                'items' => ['$ref' => '#/$defs/IssueSummary'],
+                'description' => 'The issue of each item, once, in the order of the items. Empty with the input issue, which names the only issue.',
             ],
             'nextCursor' => ['$ref' => '#/$defs/NextCursor'],
         ],
@@ -3234,12 +3240,11 @@ final class BundledSchemas
                     'until' => ['$ref' => '#/$defs/DateTime', 'description' => '2 hours after the newest write of the holder.'],
                 ],
             ],
-            'IssueComment' => [
+            'IssueCommentEntry' => [
                 'type' => 'object',
-                'description' => 'A comment entry with its issue: an item of I5 and list_comments.',
+                'description' => 'A comment entry without its issue: the part that IssueComment and KeyedIssueComment share.',
                 'properties' => [
                     'id' => ['$ref' => '#/$defs/Ulid', 'description' => 'The ID of the entry in the thread of its issue.'],
-                    'issue' => ['$ref' => '#/$defs/IssueSummary'],
                     'label' => ['$ref' => '#/$defs/CommentLabel'],
                     'actor' => ['$ref' => '#/$defs/Actor'],
                     'session' => [
@@ -3339,6 +3344,18 @@ final class BundledSchemas
                             ['type' => 'null'],
                         ],
                         'description' => 'As lastActivityAt of Issue.',
+                    ],
+                ],
+            ],
+            'KeyedIssueComment' => [
+                'description' => 'MCP only: a comment entry with the key of its issue, an item of list_comments (D161).',
+                'allOf' => [
+                    ['$ref' => '#/$defs/IssueCommentEntry'],
+                    [
+                        'type' => 'object',
+                        'properties' => [
+                            'issue' => ['$ref' => '#/$defs/IssueKey'],
+                        ],
                     ],
                 ],
             ],
@@ -3894,24 +3911,24 @@ final class BundledSchemas
         ],
     ];
 
-    /** issue.schema.json#/$defs/IssueUpdatesPage */
-    public const array ISSUE_UPDATES_PAGE = [
+    /** issue.schema.json#/$defs/GetIssueUpdatesResult */
+    public const array GET_ISSUE_UPDATES_RESULT = [
         'type' => 'object',
-        'description' => 'The result of I10 and get_issue_updates (D128): what changed in a project since a cursor, without the entries of the caller.',
+        'description' => 'MCP only: the result of get_issue_updates (D161). IssueUpdatesPage with the key of its issue on each entry, and the summary of each issue once in issues.',
         'properties' => [
             'cursor' => ['type' => 'integer', 'description' => 'Pass as cursor next time. A number of the entry sequence of the project.'],
             'hasMore' => ['type' => 'boolean', 'description' => 'More entries wait: call again at once with cursor.'],
             'issues' => [
                 'type' => 'array',
                 'items' => ['$ref' => '#/$defs/IssueSummary'],
-                'description' => 'Without a cursor: the issues in todo, in_progress, in_review, and approved, newest updatedAt first. With a cursor: empty.',
+                'description' => 'Without a cursor: the issues in todo, in_progress, in_review, and approved, newest updatedAt first. With a cursor: the issue of each entry, once, in the order of the entries.',
             ],
             'entries' => [
                 'type' => 'array',
                 'items' => [
                     'type' => 'object',
                     'properties' => [
-                        'issue' => ['$ref' => '#/$defs/IssueSummary'],
+                        'issue' => ['$ref' => '#/$defs/IssueKey'],
                         'entry' => ['$ref' => '#/$defs/IssueEntry'],
                     ],
                 ],

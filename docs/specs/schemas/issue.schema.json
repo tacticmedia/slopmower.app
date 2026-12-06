@@ -503,17 +503,14 @@
         }
       }
     },
-    "IssueComment": {
+    "IssueCommentEntry": {
       "type": "object",
-      "required": ["id", "issue", "label", "actor", "session", "createdAt", "body", "chars", "questions"],
-      "description": "A comment entry with its issue: an item of I5 and list_comments.",
+      "required": ["id", "label", "actor", "session", "createdAt", "body", "chars", "questions"],
+      "description": "A comment entry without its issue: the part that IssueComment and KeyedIssueComment share.",
       "properties": {
         "id": {
           "$ref": "common.schema.json#/$defs/Ulid",
           "description": "The ID of the entry in the thread of its issue."
-        },
-        "issue": {
-          "$ref": "#/$defs/IssueSummary"
         },
         "label": {
           "$ref": "common.schema.json#/$defs/CommentLabel"
@@ -553,6 +550,40 @@
           "description": "The questions of a comment with the label question or dismissal, or each question with its answer of a comment with the label answer. Else empty (D124)."
         }
       }
+    },
+    "IssueComment": {
+      "description": "A comment entry with its issue: an item of I5.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/IssueCommentEntry"
+        },
+        {
+          "type": "object",
+          "required": ["issue"],
+          "properties": {
+            "issue": {
+              "$ref": "#/$defs/IssueSummary"
+            }
+          }
+        }
+      ]
+    },
+    "KeyedIssueComment": {
+      "description": "MCP only: a comment entry with the key of its issue, an item of list_comments (D161).",
+      "allOf": [
+        {
+          "$ref": "#/$defs/IssueCommentEntry"
+        },
+        {
+          "type": "object",
+          "required": ["issue"],
+          "properties": {
+            "issue": {
+              "$ref": "common.schema.json#/$defs/IssueKey"
+            }
+          }
+        }
+      ]
     },
     "IssueDetail": {
       "type": "object",
@@ -899,7 +930,7 @@
     "IssueUpdatesPage": {
       "type": "object",
       "required": ["cursor", "hasMore", "issues", "entries"],
-      "description": "The result of I10 and get_issue_updates (D128): what changed in a project since a cursor, without the entries of the caller.",
+      "description": "The result of I10 (D128): what changed in a project since a cursor, without the entries of the caller. get_issue_updates returns GetIssueUpdatesResult (D161).",
       "properties": {
         "cursor": {
           "type": "integer",
@@ -925,6 +956,45 @@
             "properties": {
               "issue": {
                 "$ref": "#/$defs/IssueSummary"
+              },
+              "entry": {
+                "$ref": "#/$defs/IssueEntry"
+              }
+            }
+          },
+          "description": "With a cursor: the entries after it, oldest first, without a replaced entry. Each entry is without its text: body, note, and reviewNote are null, questions is empty, and chars is the size of the texts that it leaves out, as IssueEntry.chars says. Without a cursor: empty."
+        }
+      }
+    },
+    "GetIssueUpdatesResult": {
+      "type": "object",
+      "required": ["cursor", "hasMore", "issues", "entries"],
+      "description": "MCP only: the result of get_issue_updates (D161). IssueUpdatesPage with the key of its issue on each entry, and the summary of each issue once in issues.",
+      "properties": {
+        "cursor": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Pass as cursor next time. A number of the entry sequence of the project."
+        },
+        "hasMore": {
+          "type": "boolean",
+          "description": "More entries wait: call again at once with cursor."
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/IssueSummary"
+          },
+          "description": "Without a cursor: the issues in todo, in_progress, in_review, and approved, newest updatedAt first. With a cursor: the issue of each entry, once, in the order of the entries."
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["issue", "entry"],
+            "properties": {
+              "issue": {
+                "$ref": "common.schema.json#/$defs/IssueKey"
               },
               "entry": {
                 "$ref": "#/$defs/IssueEntry"

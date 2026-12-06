@@ -318,7 +318,7 @@ final class McpRestParityTest extends WebTestCase
      * Each write tool works on SM-1, and its REST endpoint on the twin SM-2, at a frozen time. The bodies differ only in
      * the key.
      */
-    #[TestDox('The issue tools with a REST endpoint return the same bodies as P1, I1 to I3, I5 to I8, and I10')]
+    #[TestDox('The issue tools with a REST endpoint return the same bodies as P1, I1 to I3, and I6 to I8, and the short copies of I5 and I10')]
     public function testIssueToolsEqualRestEndpoints(): void
     {
         self::mockTime('2026-09-29 07:40:00');
@@ -351,14 +351,16 @@ final class McpRestParityTest extends WebTestCase
         $restComments = self::assertApiResponse(self::bearerRequest($this->client, $this->secret, 'GET', '/api/v1/projects/SM/comments?label=finding'), 200, self::TOOL_SCHEMAS['list_comments']);
         $mcpComments = self::assertToolResult($this->mcp, $this->mcp->callTool('list_comments', ['project' => 'SM', 'label' => ['finding']]), 'list_comments');
 
-        self::assertSame(self::withoutNulls($restComments), $mcpComments);
-        self::assertSame([['SM-2', 'finding'], ['SM-1', 'finding']], array_map(static fn (array $item): array => [$item['issue']['key'], $item['label']], $mcpComments['items']), 'The label of I3 and of the tool.');
+        self::assertSame(self::withoutNulls(self::commentsOnce($restComments, false)), $mcpComments);
+        self::assertSame([['SM-2', 'finding'], ['SM-1', 'finding']], array_map(static fn (array $item): array => [$item['issue'], $item['label']], $mcpComments['items']), 'The label of I3 and of the tool.');
+        self::assertSame(['SM-2', 'SM-1'], array_column($mcpComments['issues'], 'key'));
 
         $restIssueComments = self::assertApiResponse(self::bearerRequest($this->client, $this->secret, 'GET', '/api/v1/projects/SM/comments?issue=SM-2'), 200, self::TOOL_SCHEMAS['list_comments']);
         $mcpIssueComments = self::assertToolResult($this->mcp, $this->mcp->callTool('list_comments', ['project' => 'SM', 'issue' => 'SM-2']), 'list_comments');
 
-        self::assertSame(self::withoutNulls($restIssueComments), $mcpIssueComments);
-        self::assertSame(['SM-2'], array_values(array_unique(array_map(static fn (array $item): string => $item['issue']['key'], $mcpIssueComments['items']))));
+        self::assertSame(self::withoutNulls(self::commentsOnce($restIssueComments, true)), $mcpIssueComments);
+        self::assertSame(['SM-2'], array_values(array_unique(array_column($mcpIssueComments['items'], 'issue'))));
+        self::assertSame([], $mcpIssueComments['issues'], 'The caller named the issue.');
 
         $this->client->loginUser($this->user, 'web');
         self::apiRequest($this->client, 'POST', '/api/v1/issues/SM-1/comments', ['body' => 'Keep `round()` as deprecated.']);
@@ -367,10 +369,11 @@ final class McpRestParityTest extends WebTestCase
             $restUpdates = self::assertApiResponse(self::bearerRequest($this->client, $this->secret, 'GET', "/api/v1/projects/SM/updates{$query}"), 200, self::TOOL_SCHEMAS['get_issue_updates']);
             $mcpUpdates = self::assertToolResult($this->mcp, $this->mcp->callTool('get_issue_updates', ['project' => 'SM', ...$arguments]), 'get_issue_updates');
 
-            self::assertSame(self::withoutNulls($restUpdates), $mcpUpdates, $query);
+            self::assertSame(self::withoutNulls(self::updatesOnce($restUpdates)), $mcpUpdates, $query);
         }
 
-        self::assertSame([['user', \strlen('Keep `round()` as deprecated.')]], array_map(static fn (array $item): array => [$item['entry']['actor']['kind'], $item['entry']['chars']], $mcpUpdates['entries']), 'Only the comment of the user, without its text.');
+        self::assertSame([['SM-1', 'user', \strlen('Keep `round()` as deprecated.')]], array_map(static fn (array $item): array => [$item['issue'], $item['entry']['actor']['kind'], $item['entry']['chars']], $mcpUpdates['entries']), 'Only the comment of the user, without its text.');
+        self::assertSame(['SM-1'], array_column($mcpUpdates['issues'], 'key'));
     }
 
     #[TestDox('link_pull_request on a local repository gives invalid_input on url')]
@@ -422,6 +425,51 @@ final class McpRestParityTest extends WebTestCase
         self::assertSame([], SchemaValidator::errors(json_encode($short, \JSON_THROW_ON_ERROR), $schema), "The short copy of the body of {$tool} does not match {$schema}.");
 
         return $short;
+    }
+
+    /**
+     * @param array<string, mixed> $rest The page of I5
+     *
+     * @return array<string, mixed> The page as list_comments returns it (D161), checked against its schema file
+     */
+    private static function commentsOnce(array $rest, bool $ofOneIssue): array
+    {
+        $page = [
+            'items' => array_map(static fn (array $item): array => [...$item, 'issue' => $item['issue']['key']], $rest['items']),
+            'issues' => $ofOneIssue ? [] : self::eachIssueOnce(array_column($rest['items'], 'issue')),
+            'nextCursor' => $rest['nextCursor'],
+        ];
+        self::assertSame([], SchemaValidator::errors(json_encode($page, \JSON_THROW_ON_ERROR), 'lists.schema.json#/$defs/ListCommentsResult'));
+
+        return $page;
+    }
+
+    /**
+     * @param array<string, mixed> $rest The page of I10
+     *
+     * @return array<string, mixed> The page as get_issue_updates returns it (D161), checked against its schema file
+     */
+    private static function updatesOnce(array $rest): array
+    {
+        $page = [
+            'cursor' => $rest['cursor'],
+            'hasMore' => $rest['hasMore'],
+            'issues' => self::eachIssueOnce([...$rest['issues'], ...array_column($rest['entries'], 'issue')]),
+            'entries' => array_map(static fn (array $entry): array => ['issue' => $entry['issue']['key'], 'entry' => $entry['entry']], $rest['entries']),
+        ];
+        self::assertSame([], SchemaValidator::errors(json_encode($page, \JSON_THROW_ON_ERROR), 'issue.schema.json#/$defs/GetIssueUpdatesResult'));
+
+        return $page;
+    }
+
+    /**
+     * @param array<array<string, mixed>> $summaries
+     *
+     * @return list<array<string, mixed>> Each issue once, in the order of its first summary
+     */
+    private static function eachIssueOnce(array $summaries): array
+    {
+        return array_values(array_column($summaries, null, 'key'));
     }
 
     /**

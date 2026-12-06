@@ -125,7 +125,7 @@ export type IssuePage = {
     nextCursor: NextCursor;
 };
 
-/** `list_comments`: newest first. */
+/** I5: newest first. */
 export type IssueCommentPage = {
     items: IssueComment[];
     nextCursor: NextCursor;

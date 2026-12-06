@@ -140,7 +140,7 @@ export type IssueEntry = {
     replacedBy: Ulid | null;
 };
 
-/** A comment entry with its issue: an item of `list_comments`. */
+/** A comment entry with its issue: an item of I5. */
 export type IssueComment = {
     id: Ulid;
     issue: IssueSummary;
@@ -192,7 +192,7 @@ export type IssueGraph = {
     otherOpenIssues: number;
 };
 
-/** The result of I10 and `get_issue_updates` (D128). Without a cursor: `issues`. With one: `entries`, without the entries of the caller, and each entry without its text. */
+/** The result of I10 (D128). Without a cursor: `issues`. With one: `entries`, without the entries of the caller, and each entry without its text. */
 export type IssueUpdatesPage = {
     cursor: number;
     hasMore: boolean;

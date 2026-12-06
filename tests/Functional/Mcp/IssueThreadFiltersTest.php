@@ -129,13 +129,17 @@ final class IssueThreadFiltersTest extends WebTestCase
         self::assertSame(['cursor'], array_column($otherFilter['details']['violations'] ?? [], 'field'));
     }
 
-    #[TestDox('I5 with the filters returns the body of list_comments, and I2 and I5 answer an unknown label or kind with 422 where the tools answer -32602')]
+    #[TestDox('I5 with the filters returns the comments of list_comments, and I2 and I5 answer an unknown label or kind with 422 where the tools answer -32602')]
     public function testRestTwinAndUnknownValues(): void
     {
         $rest = self::assertApiResponse(self::bearerRequest($this->client, $this->secret, 'GET', "/api/v1/projects/SM/comments?label=decision,finding&bodies=false&since={$this->replaced}"), 200, 'lists.schema.json#/$defs/IssueCommentPage');
         $unknown = fn (string $uri): array => array_column(self::assertApiError(self::bearerRequest($this->client, $this->secret, 'GET', $uri), 422, 'invalid_input')['details']['violations'] ?? [], 'field');
 
-        self::assertSame(self::withoutNulls($rest), $this->call('list_comments', ['project' => 'SM', 'label' => ['decision', 'finding'], 'bodies' => false, 'since' => $this->replaced]));
+        $mcp = $this->call('list_comments', ['project' => 'SM', 'label' => ['decision', 'finding'], 'bodies' => false, 'since' => $this->replaced]);
+
+        $keyed = array_map(static fn (array $item): array => [...$item, 'issue' => $item['issue']['key']], $rest['items']);
+
+        self::assertSame(self::withoutNulls(['items' => $keyed, 'issues' => [$rest['items'][0]['issue']], 'nextCursor' => $rest['nextCursor']]), $mcp, 'Two comments of one issue give its summary once.');
         self::assertSame([['label'], ['label'], ['kind'], ['fields']], [$unknown('/api/v1/projects/SM/comments?label=decision,idea'), $unknown('/api/v1/issues/SM-1?label=idea'), $unknown('/api/v1/issues/SM-1?kind=moved'), $unknown('/api/v1/issues/SM-1?fields=title')]);
         self::assertJsonRpcError($this->mcp->callToolResponse('list_comments', ['project' => 'SM', 'label' => ['idea']]), -32602);
         self::assertJsonRpcError($this->mcp->callToolResponse('get_issue', ['issue' => 'SM-1', 'kind' => ['moved']]), -32602);

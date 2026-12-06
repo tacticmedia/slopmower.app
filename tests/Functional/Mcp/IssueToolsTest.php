@@ -103,7 +103,7 @@ final class IssueToolsTest extends WebTestCase
         self::assertSame(['SM-1', 'bug'], [$bug['key'], self::wholeIssue($this->mcp, 'SM-1')['category']]);
         self::assertEquals(['SM-1' => 'bug', 'SM-2' => 'change'], array_column($this->call('list_issues', ['project' => 'SM'])['items'], 'category', 'key'));
         self::assertSame('bug', $this->call('get_issue', ['issue' => 'SM-2'] + self::WHOLE_ISSUE)['links'][0]['issue']['category']);
-        self::assertSame('bug', $this->call('list_comments', ['project' => 'SM'])['items'][0]['issue']['category']);
+        self::assertSame('bug', $this->call('list_comments', ['project' => 'SM'])['issues'][0]['category']);
     }
 
     #[TestDox('list_issues filters by category, and refuses a cursor of another category')]
@@ -469,7 +469,7 @@ final class IssueToolsTest extends WebTestCase
         $this->call('comment_on_issue', ['issue' => 'SM-1', 'body' => 'The test is next.']);
         $commented = $this->call('comment_on_issue', ['issue' => 'SM-2', 'body' => 'Keep `round()` as deprecated.', 'label' => 'decision']);
         $this->call('comment_on_issue', ['issue' => 'DOC-1', 'body' => 'Describe it in the README.', 'label' => 'decision']);
-        $row = static fn (array $comment): array => [$comment['issue']['key'], $comment['label'], $comment['body']];
+        $row = static fn (array $comment): array => [$comment['issue'], $comment['label'], $comment['body']];
 
         $decisions = $this->call('list_comments', ['project' => 'SM', 'label' => ['decision']]);
         $all = $this->call('list_comments', ['project' => 'SM']);
@@ -478,9 +478,10 @@ final class IssueToolsTest extends WebTestCase
 
         self::assertSame([['SM-2', 'decision', 'Keep `round()` as deprecated.'], ['SM-1', 'decision', 'Round once per invoice.']], array_map($row, $decisions['items']));
         self::assertNull($decisions['nextCursor']);
-        self::assertSame(self::withoutNulls(['key' => 'SM-2', 'title' => 'Show the rounding mode', 'category' => 'change', 'status' => 'draft', 'approval' => 'self', 'claim' => null, 'requester' => $this->userParty(), 'assignee' => self::AGENT_PARTY, 'waitingFor' => 'requester', 'updatedAt' => $commented['updatedAt'], 'lastActivityAt' => $commented['updatedAt']]), $decisions['items'][0]['issue']);
+        self::assertSame(self::withoutNulls(['key' => 'SM-2', 'title' => 'Show the rounding mode', 'category' => 'change', 'status' => 'draft', 'approval' => 'self', 'claim' => null, 'requester' => $this->userParty(), 'assignee' => self::AGENT_PARTY, 'waitingFor' => 'requester', 'updatedAt' => $commented['updatedAt'], 'lastActivityAt' => $commented['updatedAt']]), $decisions['issues'][0]);
         self::assertSame(self::AGENT_NAME, $decisions['items'][0]['actor']['agentName']);
-        self::assertSame([['SM-2', 'decision'], ['SM-1', 'comment'], ['SM-1', 'decision']], array_map(static fn (array $comment): array => [$comment['issue']['key'], $comment['label']], $all['items']), 'No section_changed entry, and no comment of DOC.');
+        self::assertSame([['SM-2', 'decision'], ['SM-1', 'comment'], ['SM-1', 'decision']], array_map(static fn (array $comment): array => [$comment['issue'], $comment['label']], $all['items']), 'No section_changed entry, and no comment of DOC.');
+        self::assertSame(['SM-2', 'SM-1'], array_column($all['issues'], 'key'), 'Each issue of the page once.');
         self::assertSame(['Keep `round()` as deprecated.', 'The test is next.'], [$firstPage['items'][0]['body'], $secondPage['items'][0]['body']]);
     }
 
@@ -717,7 +718,7 @@ final class IssueToolsTest extends WebTestCase
         self::assertSame([['key' => 'SM', 'name' => 'Project SM', 'approvalMode' => 'self', 'notMaterialApproval' => 'agent_review', 'unsureApproval' => 'agent_review', 'yoloMode' => false, 'repositories' => ['alpha']]], $projects['items']);
         self::assertSame(['SM-1'], array_column($issues['items'], 'key'));
         self::assertSame(['A comment of SM.'], array_column($comments['items'], 'body'));
-        self::assertSame([['SM-1', \strlen('A comment of SM.')]], array_map(static fn (array $item): array => [$item['issue']['key'], $item['entry']['chars']], $updates['entries']), 'The entries of another token name.');
+        self::assertSame([['SM-1', \strlen('A comment of SM.')]], array_map(static fn (array $item): array => [$item['issue'], $item['entry']['chars']], $updates['entries']), 'The entries of another token name.');
         self::assertSame('SM-2', self::assertToolResult($scoped, $scoped->callTool('create_issue', ['project' => 'SM', 'title' => 'From the scoped agent', 'category' => 'change']), 'create_issue')['key']);
 
         foreach (['DOC', 'OPS'] as $hidden) {

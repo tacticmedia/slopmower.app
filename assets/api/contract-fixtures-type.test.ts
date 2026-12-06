@@ -355,6 +355,8 @@ const checkedFixtures = {
 
 /** Results of MCP tools only, which the web app does not read. */
 const mcpOnlyFixtures = [
+    'issue.get-issue-updates-result.json',
+    'lists.list-comments-result.json',
     'request-write-result.link-commits.json',
     'request-write-result.link-pull-request.json',
     'request-write-result.proposed.json',

@@ -1,6 +1,6 @@
 # Slopmower REST API v1
 
-This file has the endpoint index and the account, repository, review, and code endpoints. [rest-api-requests.md](rest-api-requests.md) has the requests, updates, drafts, API tokens, and the routes outside `/api/v1`. [rest-api-issues.md](rest-api-issues.md) has the projects and the issues. The MCP tools in [mcp.md](mcp.md) return the same JSON.
+This file has the endpoint index and the account, repository, review, and code endpoints. [rest-api-requests.md](rest-api-requests.md) has the requests, updates, drafts, API tokens, and the routes outside `/api/v1`. [rest-api-issues.md](rest-api-issues.md) has the projects and the issues. The MCP tools in [mcp.md](mcp.md) return the same JSON, except the short results of D160 and D161.
 
 ## 1. Conventions
 

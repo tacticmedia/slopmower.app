@@ -412,6 +412,30 @@
           "$ref": "#/$defs/NextCursor"
         }
       }
+    },
+    "ListCommentsResult": {
+      "type": "object",
+      "required": ["items", "issues", "nextCursor"],
+      "description": "MCP only: the result of list_comments (D161). Each item names its issue by its key, and issues has the summary of each issue once.",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "issue.schema.json#/$defs/KeyedIssueComment"
+          },
+          "description": "Newest first."
+        },
+        "issues": {
+          "type": "array",
+          "items": {
+            "$ref": "issue.schema.json#/$defs/IssueSummary"
+          },
+          "description": "The issue of each item, once, in the order of the items. Empty with the input issue, which names the only issue."
+        },
+        "nextCursor": {
+          "$ref": "#/$defs/NextCursor"
+        }
+      }
     }
   }
 }

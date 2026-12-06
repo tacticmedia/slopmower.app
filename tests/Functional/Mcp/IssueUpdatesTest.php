@@ -83,13 +83,13 @@ final class IssueUpdatesTest extends WebTestCase
         ], array_map($row, $updates['entries']));
         self::assertSame([[], $question], [$updates['entries'][1]['entry']['questions'], $updates['entries'][1]['entry']['replaces']], 'An entry of the updates has no text.');
         self::assertSame([$updates['entries'][1]['entry']['id'], [['question' => 'Remove `round()` in 3.0?', 'answer' => 'Yes']]], [$answer['id'], $answer['questions']], 'get_issue has the answers.');
-        self::assertSame(['SM-1', 'todo', 'assignee', $approved['updatedAt']], [$updates['entries'][0]['issue']['key'], $updates['entries'][0]['issue']['status'], $updates['entries'][0]['issue']['waitingFor'], $updates['entries'][0]['issue']['updatedAt']], 'The issue as it is now.');
+        self::assertSame(['SM-1', ['SM-1'], 'todo', 'assignee', $approved['updatedAt']], [$updates['entries'][0]['issue'], array_column($updates['issues'], 'key'), $updates['issues'][0]['status'], $updates['issues'][0]['waitingFor'], $updates['issues'][0]['updatedAt']], 'The issue as it is now, once.');
         self::assertSame(['todo', 'assignee'], [$updates['entries'][4]['entry']['from'], $updates['entries'][4]['entry']['waitingFor']], 'The approval hands the issue to the assignee.');
-        self::assertSame([11, false, []], [$updates['cursor'], $updates['hasMore'], $updates['issues']]);
+        self::assertSame([11, false], [$updates['cursor'], $updates['hasMore']]);
         self::assertSame([['comment', 'comment', 'agent', null, \strlen('I wait for the approval.'), null]], array_map($row, $ofUser['entries']));
     }
 
-    #[TestDox('Entries of two issues take rising numbers, and hasMore pages them with the cursor of the last entry read')]
+    #[TestDox('Entries of two issues take rising numbers, hasMore pages them with the cursor of the last entry read, and a page has each issue once')]
     public function testPagesAcrossIssues(): void
     {
         self::storeProject($this->user->getTenantId(), 'SM');
@@ -103,10 +103,12 @@ final class IssueUpdatesTest extends WebTestCase
 
         $first = $this->call('get_issue_updates', ['project' => 'SM', 'cursor' => $start, 'limit' => 2]);
         $second = $this->call('get_issue_updates', ['project' => 'SM', 'cursor' => $first['cursor'], 'limit' => 2]);
-        $row = static fn (array $item): array => [$item['issue']['key'], $item['entry']['chars']];
+        $row = static fn (array $item): array => [$item['issue'], $item['entry']['chars']];
 
         self::assertSame([0, true, [['SM-1', 1], ['SM-2', 2]], 2], [$start, $first['hasMore'], array_map($row, $first['entries']), $first['cursor']]);
         self::assertSame([false, [['SM-1', 3]], 3], [$second['hasMore'], array_map($row, $second['entries']), $second['cursor']]);
+        $all = $this->call('get_issue_updates', ['project' => 'SM', 'cursor' => $start]);
+        self::assertSame([['SM-1', 'SM-2', 'SM-1'], ['SM-1', 'SM-2']], [array_column($all['entries'], 'issue'), array_column($all['issues'], 'key')], 'Each issue of the page once.');
     }
 
     #[TestDox('A change of the approval by the user reaches the agent in get_issue_updates')]
@@ -121,7 +123,7 @@ final class IssueUpdatesTest extends WebTestCase
 
         self::assertSame(
             [['SM-1', 'field_changed', 'user', 'approval', 'user', 'self']],
-            array_map(static fn (array $item): array => [$item['issue']['key'], $item['entry']['kind'], $item['entry']['actor']['kind'], $item['entry']['field'], $item['entry']['oldValue'], $item['entry']['newValue']], $updates['entries']),
+            array_map(static fn (array $item): array => [$item['issue'], $item['entry']['kind'], $item['entry']['actor']['kind'], $item['entry']['field'], $item['entry']['oldValue'], $item['entry']['newValue']], $updates['entries']),
         );
     }
 

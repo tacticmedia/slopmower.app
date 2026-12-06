@@ -306,14 +306,15 @@ All cacheable responses send `Vary: Authorization, Cookie`. A 304 has no body an
     - Tool results without null members, decision D159. Not additive: a tool result leaves out each member whose value is null, and its text copy is compact JSON, where it was indented. The bundled output schemas require no member. REST does not change. A connected session reconnects once, because the `outputSchema` of each tool changes.
     - Approval on record, decision D163. Not additive: `approval` of `Issue`, `IssueSummary`, `IssueWriteResult`, and `IssueSelection` is null for an ended issue without a stored approval, and absent in a tool result. A `field_changed` entry of the approval can have `oldValue` null. A connected session reconnects once, because the `outputSchema` of the issue tools changes.
     - Size of an answer, bug SM-279. Not additive, a changed meaning: `chars` of I2, I5, I10, `get_issue`, `list_comments`, and `get_issue_updates` also counts each question of the entry with its detail and its answer, so an answer of a user no longer has `chars` 0. The schemas do not change.
-    - Short results of the request write tools, decision D160. Not additive: the ten request write tools return `RequestWriteResult`, `link_commits` returns `LinkCommitsWriteResult`, and `link_pull_request` returns `LinkPullRequestWriteResult`, where they returned the REST result with the whole request summary and each new event. REST keeps its results.
+    - Short results of the request write tools, decision D160. Not additive: the ten request write tools return `RequestWriteResult`, `link_commits` returns `LinkCommitsWriteResult`, and `link_pull_request` returns `LinkPullRequestWriteResult`, where they returned the REST result with the whole request summary and each new event. REST keeps its results. A connected session reconnects once, because the `outputSchema` of each of the twelve tools changes.
+    - Each issue summary once, decision D161. Not additive: an item of `list_comments` and an entry of `get_issue_updates` have `issue`, the key, where they had the summary, and the result has `issues` with the summary of each issue once. `list_comments` with `issue` has `issues` empty. I5 and I10 keep their pages. `IssueComment` is `IssueCommentEntry` with `issue`, the same members. A connected session reconnects once, because the `outputSchema` of the two tools changes.
 
 ## 9. Contract tests
 
 - Functional tests validate REST responses with `JsonApiAssertions::assertApiResponse()`, which uses `opis/json-schema` 2.6.0.
 - Every MCP `structuredContent` is validated against the `outputSchema` of its tool, has no null member, and equals its compact text copy. Every fixture of a tool result is validated, without its null members, against the bundled copy of its schema.
 - Every fixture in [section 11](#11-fixtures) is validated against the schema that the table names. The TypeScript types of the web UI are checked against the same fixture files.
-- `McpRestParityTest` compares the MCP payload with the REST payload without its null members, for every tool with a REST endpoint: `list_repositories`, `list_reviews`, `list_requests`, `get_updates`, `get_request`, every write tool of the requests and reviews, `list_projects`, `list_issues`, `get_issue`, `create_issue`, `update_issue`, `set_issue_status`, `comment_on_issue`, `list_comments`, and `get_issue_updates`. For a request write tool, it compares the short result with the same members of the REST payload (D160). See [mcp.md](mcp.md#6-mcp-and-rest).
+- `McpRestParityTest` compares the MCP payload with the REST payload without its null members, for every tool with a REST endpoint: `list_repositories`, `list_reviews`, `list_requests`, `get_updates`, `get_request`, every write tool of the requests and reviews, `list_projects`, `list_issues`, `get_issue`, `create_issue`, `update_issue`, `set_issue_status`, `comment_on_issue`, `list_comments`, and `get_issue_updates`. For a request write tool, it compares the short result with the same members of the REST payload (D160). For `list_comments` and `get_issue_updates`, it compares the result with the REST page after it moves each summary to `issues` (D161). See [mcp.md](mcp.md#6-mcp-and-rest).
 
 ## 10. Schemas
 
@@ -361,7 +362,7 @@ All cacheable responses send `Vary: Authorization, Cookie`. A 304 has no body an
 | [inputs.schema.json](schemas/inputs.schema.json) | `https://slopmower.invalid/schemas/v1/inputs.schema.json` | `$defs` only: every REST request body |
 | [live-update.schema.json](schemas/live-update.schema.json) | `https://slopmower.invalid/schemas/v1/live-update.schema.json` | Data of one Mercure update, IDs only |
 | [project.schema.json](schemas/project.schema.json) | `https://slopmower.invalid/schemas/v1/project.schema.json` | A project of the issue tracker, with the names of its repositories |
-| [issue.schema.json](schemas/issue.schema.json) | `https://slopmower.invalid/schemas/v1/issue.schema.json` | An issue without its links and its thread, plus `PlanApproval`, `IssueSummary`, `IssueLink`, `IssueEntry`, `IssueComment`, `IssueDetail`, the result of I2 and `get_issue`, `IssueGraph`, the result of I9, `IssueUpdatesPage`, the result of I10 and `get_issue_updates`, and `IssueCommits`, the result of I12 |
+| [issue.schema.json](schemas/issue.schema.json) | `https://slopmower.invalid/schemas/v1/issue.schema.json` | An issue without its links and its thread, plus `PlanApproval`, `IssueSummary`, `IssueLink`, `IssueEntry`, `IssueCommentEntry`, `IssueComment`, `KeyedIssueComment`, `IssueDetail`, the result of I2 and `get_issue`, `IssueGraph`, the result of I9, `IssueUpdatesPage`, the result of I10, `GetIssueUpdatesResult`, the result of `get_issue_updates`, and `IssueCommits`, the result of I12 |
 
 ## 11. Fixtures
 
@@ -397,7 +398,8 @@ All cacheable responses send `Vary: Authorization, Cookie`. A 304 has no body an
 | [issue.commits.json](fixtures/issue.commits.json) | `issue.schema.json#/$defs/IssueCommits` | I12 |
 | [issue.detail.json](fixtures/issue.detail.json) | `issue.schema.json#/$defs/IssueDetail` | I2 without `fields`, with `history` |
 | [issue.graph.json](fixtures/issue.graph.json) | `issue.schema.json#/$defs/IssueGraph` | I9 |
-| [issue.updates-cursor.json](fixtures/issue.updates-cursor.json) | `issue.schema.json#/$defs/IssueUpdatesPage` | I10 with a cursor, `get_issue_updates` |
+| [issue.updates-cursor.json](fixtures/issue.updates-cursor.json) | `issue.schema.json#/$defs/IssueUpdatesPage` | I10 with a cursor, `get_issue_updates` as a short copy |
+| [issue.get-issue-updates-result.json](fixtures/issue.get-issue-updates-result.json) | `issue.schema.json#/$defs/GetIssueUpdatesResult` | `get_issue_updates` with a cursor |
 | [issue.updates-first-call.json](fixtures/issue.updates-first-call.json) | `issue.schema.json#/$defs/IssueUpdatesPage` | I10 without a cursor, `get_issue_updates` |
 | [issue.plan-approved.json](fixtures/issue.plan-approved.json) | `issue.schema.json#/$defs/IssueWriteResult` | `approve_plan`, and the shape of every issue write: I3, I4, I6 to I8, I11, I13, and the write tools |
 | [issue.selection.json](fixtures/issue.selection.json) | `issue.schema.json#/$defs/IssueSelection` | `get_issue` and I2 with `fields` of `plan`, `notesOutline`, and `thread`, `label` of `decision`, and `bodies` false |
@@ -453,7 +455,8 @@ All cacheable responses send `Vary: Authorization, Cookie`. A 304 has no body an
 | [lists.commit-list.json](fixtures/lists.commit-list.json) | `lists.schema.json#/$defs/CommitLog` | R9 |
 | [lists.declaration-list.json](fixtures/lists.declaration-list.json) | `lists.schema.json#/$defs/DeclarationList` | V14 |
 | [lists.draft-list.json](fixtures/lists.draft-list.json) | `lists.schema.json#/$defs/DraftList` | D1 |
-| [lists.issue-comment-page.json](fixtures/lists.issue-comment-page.json) | `lists.schema.json#/$defs/IssueCommentPage` | I5, `list_comments` |
+| [lists.issue-comment-page.json](fixtures/lists.issue-comment-page.json) | `lists.schema.json#/$defs/IssueCommentPage` | I5, `list_comments` as a short copy |
+| [lists.list-comments-result.json](fixtures/lists.list-comments-result.json) | `lists.schema.json#/$defs/ListCommentsResult` | `list_comments` |
 | [lists.issue-page.json](fixtures/lists.issue-page.json) | `lists.schema.json#/$defs/IssuePage` | I1 and `list_issues` with `sort=updated` |
 | [lists.mercure-authorization.json](fixtures/lists.mercure-authorization.json) | `lists.schema.json#/$defs/MercureAuthorization` | A3 |
 | [lists.project-page.json](fixtures/lists.project-page.json) | `lists.schema.json#/$defs/ProjectPage` | P1, `list_projects` |
