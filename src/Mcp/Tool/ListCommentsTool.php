@@ -50,7 +50,7 @@ final readonly class ListCommentsTool
         int $limit = 50,
         #[Schema(description: 'Only the comments after the entry with this id', pattern: Input::ULID)]
         ?string $since = null,
-        #[Schema(description: 'false: each comment without body and questions, and with chars, the size of its body')]
+        #[Schema(description: 'false: each comment without body and questions, and with chars, the size of its body and its questions with their answers')]
         bool $bodies = true,
     ): CallToolResult {
         return $this->toolCall->run('list_comments', fn (): IssueCommentPage => $this->issues->comments($project, null === $issue ? null : IssueKey::fromString($issue, 'issue'), array_map(CommentLabel::from(...), $label), $limit, $cursor, null === $since ? null : IssueEntryId::fromString($since, 'since'), $bodies));

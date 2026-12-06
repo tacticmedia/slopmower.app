@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Mcp;
 
+use App\Entity\User;
 use App\Tests\Support\Api\ApiFixtures;
 use App\Tests\Support\Contract\JsonApiAssertions;
 use App\Tests\Support\Database\ResetDatabase;
@@ -33,6 +34,8 @@ final class IssueThreadFiltersTest extends WebTestCase
 
     private KernelBrowser $client;
 
+    private User $user;
+
     private string $secret;
 
     private McpTestClient $mcp;
@@ -46,10 +49,10 @@ final class IssueThreadFiltersTest extends WebTestCase
     protected function setUp(): void
     {
         $this->client = static::createClient();
-        $user = TenantFixtures::of(self::getContainer())->create();
-        $this->secret = self::storeToken($user)[1];
+        $this->user = TenantFixtures::of(self::getContainer())->create();
+        $this->secret = self::storeToken($this->user)[1];
         $this->mcp = new McpTestClient($this->client, $this->secret);
-        self::storeProject($user->getTenantId(), 'SM');
+        self::storeProject($this->user->getTenantId(), 'SM');
         $this->call('create_issue', ['project' => 'SM', 'title' => 'Round invoice totals once', 'category' => 'change', 'problem' => self::PROBLEM, 'status' => 'todo']);
         $this->replaced = (string) $this->call('comment_on_issue', ['issue' => 'SM-1', 'body' => 'Round once per invoice.', 'label' => 'decision'])['entryId'];
         $this->finding = (string) $this->call('comment_on_issue', ['issue' => 'SM-1', 'body' => self::FINDING, 'label' => 'finding'])['entryId'];
@@ -88,6 +91,25 @@ final class IssueThreadFiltersTest extends WebTestCase
             [[self::FINDING, null, null], [self::DECISION, null, null], [null, self::NOTE, null]],
             array_map(static fn (array $entry): array => [$entry['body'], $entry['note'], $entry['chars']], $withBodies),
         );
+    }
+
+    #[TestDox('chars of an answer counts each question with its detail and its answer, in get_issue, list_comments, I2, and I5')]
+    public function testCharsCountsQuestionsAndAnswers(): void
+    {
+        $question = ['question' => 'Round half up?', 'detail' => 'Banks round half even.'];
+        $asked = (string) $this->call('comment_on_issue', ['issue' => 'SM-1', 'body' => 'One decision.', 'questions' => [$question]])['entryId'];
+        $this->client->loginUser($this->user, 'web');
+        self::assertApiResponse(self::apiRequest($this->client, 'POST', '/api/v1/issues/SM-1/comments', ['body' => '', 'replaces' => $asked, 'questions' => [['question' => $question['question'], 'answer' => 'Yes, half up.']]]), 201, 'issue.schema.json#/$defs/IssueWriteResult');
+        $chars = static fn (array $entries): array => array_column(array_filter($entries, static fn (array $entry): bool => 'answer' === $entry['label']), 'chars');
+
+        $size = mb_strlen('Round half up?Banks round half even.Yes, half up.');
+
+        self::assertSame([$size, $size, $size, $size], [
+            ...$chars($this->call('get_issue', ['issue' => 'SM-1', 'fields' => ['thread'], 'bodies' => false])['thread']),
+            ...$chars($this->call('list_comments', ['project' => 'SM', 'label' => ['answer'], 'bodies' => false])['items']),
+            ...$chars(self::assertApiResponse(self::apiRequest($this->client, 'GET', '/api/v1/issues/SM-1?fields=thread&bodies=false'), 200, 'issue.schema.json#/$defs/IssueSelection')['thread']),
+            ...$chars(self::assertApiResponse(self::apiRequest($this->client, 'GET', '/api/v1/projects/SM/comments?label=answer&bodies=false'), 200, 'lists.schema.json#/$defs/IssueCommentPage')['items']),
+        ]);
     }
 
     #[TestDox('list_comments takes several labels, since, and bodies false, and its cursor holds for these filters only')]

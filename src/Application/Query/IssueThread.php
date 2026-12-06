@@ -96,7 +96,20 @@ final class IssueThread
     }
 
     /**
-     * @param bool $bodies False: without `body`, `questions`, `note`, and `reviewNote`, and `chars` is the size of the three texts
+     * The size in characters of the texts that `bodies: false` leaves out: $texts, and each question of the entry with
+     * its detail and its answer.
+     */
+    public static function chars(IssueEntry $entry, ?string ...$texts): int
+    {
+        foreach ($entry->getQuestions() as $question) {
+            array_push($texts, $question['question'], $question['detail'], $question['answer']);
+        }
+
+        return mb_strlen(implode('', $texts), 'UTF-8');
+    }
+
+    /**
+     * @param bool $bodies False: without `body`, `questions`, `note`, and `reviewNote`, and `chars` is the size of these texts
      *
      * @return array<string, mixed> An IssueEntry of issue.schema.json
      */
@@ -114,7 +127,7 @@ final class IssueThread
             'session' => $entry->getSession(),
             'createdAt' => $entry->getCreatedAt(),
             'body' => $bodies ? $body : null,
-            'chars' => $bodies ? null : mb_strlen($body.$note.$reviewNote, 'UTF-8'),
+            'chars' => $bodies ? null : self::chars($entry, $body, $note, $reviewNote),
             'questions' => $bodies ? $entry->getQuestions() : [],
             'section' => $entry->get('section'),
             'from' => $entry->get('from'),

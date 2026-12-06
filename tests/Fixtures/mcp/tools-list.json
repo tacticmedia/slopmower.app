@@ -832,7 +832,7 @@
                 "bodies": {
                     "type": "boolean",
                     "default": true,
-                    "description": "false: each comment without body and questions, and with chars, the size of its body"
+                    "description": "false: each comment without body and questions, and with chars, the size of its body and its questions with their answers"
                 }
             },
             "required": [

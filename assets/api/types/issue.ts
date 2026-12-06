@@ -151,7 +151,7 @@ export type IssueComment = {
     createdAt: DateTime;
     /** Empty for the answers of a user. Null with `bodies=false`. */
     body: Markdown | null;
-    /** With `bodies=false`: the size of the body. Else null. */
+    /** With `bodies=false`: the size of the body and of each question with its detail and its answer. Else null. */
     chars: number | null;
     questions: Question[];
 };

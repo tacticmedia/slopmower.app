@@ -316,7 +316,7 @@ final class IssueQuery
         $now = $this->clock->now();
 
         return new IssueCommentPage(
-            array_map(static fn (IssueEntry $entry): array => ['id' => $entry->getId(), 'issue' => IssueSummaryView::of($entry->getIssue(), $now), 'label' => $entry->getLabel(), 'actor' => $entry->getActor(), 'session' => $entry->getSession(), 'createdAt' => $entry->getCreatedAt(), 'body' => $bodies ? $entry->getBody() : null, 'chars' => $bodies ? null : mb_strlen($entry->getBody() ?? '', 'UTF-8'), 'questions' => $bodies ? $entry->getQuestions() : []], array_slice($rows, 0, $limit)),
+            array_map(static fn (IssueEntry $entry): array => ['id' => $entry->getId(), 'issue' => IssueSummaryView::of($entry->getIssue(), $now), 'label' => $entry->getLabel(), 'actor' => $entry->getActor(), 'session' => $entry->getSession(), 'createdAt' => $entry->getCreatedAt(), 'body' => $bodies ? $entry->getBody() : null, 'chars' => $bodies ? null : IssueThread::chars($entry, $entry->getBody()), 'questions' => $bodies ? $entry->getQuestions() : []], array_slice($rows, 0, $limit)),
             Cursor::next($rows, $limit, $filters, static fn (IssueEntry $entry): array => [$entry->getId()->toString()]),
         );
     }

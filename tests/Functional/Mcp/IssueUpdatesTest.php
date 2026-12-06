@@ -76,7 +76,7 @@ final class IssueUpdatesTest extends WebTestCase
         self::assertSame(self::withoutNulls(['cursor' => 4, 'hasMore' => false, 'issues' => [['key' => 'SM-1', 'title' => 'Round invoice totals once', 'category' => 'change', 'status' => 'todo', 'approval' => 'user', 'claim' => null, 'requester' => $requester, 'assignee' => $assignee, 'waitingFor' => 'requester', 'updatedAt' => $start['issues'][0]['updatedAt'], 'lastActivityAt' => $start['issues'][0]['updatedAt']]], 'entries' => []]), $start);
         self::assertSame([
             ['comment', 'comment', 'user', null, \strlen('Use Money for the amounts.'), null],
-            ['comment', 'answer', 'user', null, 0, null],
+            ['comment', 'answer', 'user', null, mb_strlen('Remove `round()` in 3.0?Yes'), null],
             ['section_changed', null, 'user', null, 0, null],
             ['plan_approved', null, 'user', null, 0, null],
             ['status_changed', null, 'user', null, 0, 'todo'],

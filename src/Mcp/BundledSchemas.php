@@ -4674,7 +4674,7 @@ final class BundledSchemas
                     ],
                     'chars' => [
                         'type' => ['integer', 'null'],
-                        'description' => 'With bodies false: the size of the body in characters, and questions is empty. Else null.',
+                        'description' => 'With bodies false: the size in characters of the body and of each question with its detail and its answer, and questions is empty. Else null.',
                     ],
                     'questions' => [
                         'type' => 'array',
@@ -5055,7 +5055,7 @@ final class BundledSchemas
                     ],
                     'chars' => [
                         'type' => ['integer', 'null'],
-                        'description' => 'With bodies false: the size in characters of the text that the entry leaves out: body, note, and reviewNote. Then questions is empty, and note and reviewNote are null. Else null.',
+                        'description' => 'With bodies false: the size in characters of the text that the entry leaves out: body, note, reviewNote, and each question with its detail and its answer. Then questions is empty, and note and reviewNote are null. Else null.',
                     ],
                     'questions' => [
                         'type' => 'array',
@@ -5333,7 +5333,7 @@ final class BundledSchemas
                         'entry' => ['$ref' => '#/$defs/IssueEntry'],
                     ],
                 ],
-                'description' => 'With a cursor: the entries after it, oldest first, without a replaced entry. Each entry is without its text: body, note, and reviewNote are null, questions is empty, and chars is the size of the three texts. Without a cursor: empty.',
+                'description' => 'With a cursor: the entries after it, oldest first, without a replaced entry. Each entry is without its text: body, note, and reviewNote are null, questions is empty, and chars is the size of the texts that it leaves out, as IssueEntry.chars says. Without a cursor: empty.',
             ],
         ],
         '$defs' => [
@@ -5478,7 +5478,7 @@ final class BundledSchemas
                     ],
                     'chars' => [
                         'type' => ['integer', 'null'],
-                        'description' => 'With bodies false: the size in characters of the text that the entry leaves out: body, note, and reviewNote. Then questions is empty, and note and reviewNote are null. Else null.',
+                        'description' => 'With bodies false: the size in characters of the text that the entry leaves out: body, note, reviewNote, and each question with its detail and its answer. Then questions is empty, and note and reviewNote are null. Else null.',
                     ],
                     'questions' => [
                         'type' => 'array',
