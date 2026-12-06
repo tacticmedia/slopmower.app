@@ -70,9 +70,11 @@ export function IssueRoute() {
                     <SidebarSection title="Category">
                         <CategoryOfIssue key={issue.key} issue={issue} />
                     </SidebarSection>
-                    <SidebarSection title="Approval">
-                        <ApprovalOfIssue key={issue.key} issue={issue} />
-                    </SidebarSection>
+                    {null !== issue.approval && (
+                        <SidebarSection title="Approval">
+                            <ApprovalOfIssue key={issue.key} issue={issue} approval={issue.approval} />
+                        </SidebarSection>
+                    )}
                     <SidebarSection title="Requester">
                         <PartyOfIssue key={issue.key} issue={issue} role="requester" />
                     </SidebarSection>

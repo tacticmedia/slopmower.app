@@ -326,10 +326,13 @@ function EntryAction({ issue, entry }: { issue: Issue; entry: IssueEntry }) {
     if ('plan_approved' === entry.kind) {
         return `approved the plan${reviewedBy}`;
     }
-    if ('field_changed' === entry.kind && null !== entry.field && null !== entry.oldValue && null !== entry.newValue) {
+    if ('field_changed' === entry.kind && null !== entry.field && null !== entry.newValue) {
         const names = FIELD_VALUE_NAMES[entry.field] ?? {};
+        const newValue = names[entry.newValue] ?? entry.newValue;
 
-        return `changed the ${entry.field} from ${names[entry.oldValue] ?? entry.oldValue} to ${names[entry.newValue] ?? entry.newValue}`;
+        return null === entry.oldValue
+            ? `set the ${entry.field} to ${newValue}`
+            : `changed the ${entry.field} from ${names[entry.oldValue] ?? entry.oldValue} to ${newValue}`;
     }
     if ('comment' === entry.kind && null !== entry.planRevision) {
         return 'requested changes to the plan';

@@ -423,7 +423,7 @@ final class IssueQuery
             $issue->getKey(),
             $issue->getStatus(),
             $issue->getWaitingFor(),
-            $issue->getApprovalMode(),
+            $issue->getShownApproval(),
             IssueClaim::held($issue->getClaim(), $this->clock->now()),
             $state->planRevision,
             null !== $issue->getPlanApproval(),
@@ -446,7 +446,7 @@ final class IssueQuery
             $issue->getTitle(),
             $issue->getCategory(),
             $issue->getStatus(),
-            $issue->getApprovalMode(),
+            $issue->getShownApproval(),
             IssueClaim::held($issue->getClaim(), $this->clock->now()),
             $issue->getRequester(),
             $issue->getAssignee(),
@@ -500,6 +500,25 @@ final class IssueQuery
             ->setParameter('requesterRole', WaitingFor::Requester)
             ->setParameter('assigneeRole', WaitingFor::Assignee)
             ->setParameter('waitingKind', $kind);
+    }
+
+    /**
+     * @return list<Issue>
+     */
+    public function openWithoutApproval(Project $project): array
+    {
+        /* @var list<Issue> */
+        return $this->entityManager->createQueryBuilder()
+            ->select('issue')
+            ->from(Issue::class, 'issue')
+            ->where('issue.project = :project')
+            ->andWhere('issue.approval IS NULL')
+            ->andWhere('issue.status NOT IN (:ended)')
+            ->setParameter('project', $project->getId(), ProjectId::class)
+            ->setParameter('ended', IssueStatus::ended())
+            ->orderBy('issue.number')
+            ->getQuery()
+            ->getResult();
     }
 
     /**

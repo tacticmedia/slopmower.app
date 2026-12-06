@@ -278,17 +278,21 @@ test.describe('Issues', () => {
         await expect(entries).toHaveCount(10);
     });
 
-    test('A field change shows the field with its values before and after, by the names of the sidebar menus', async ({ page, api }) => {
+    test('A field change shows the field with its values before and after, by the names of the sidebar menus, and an approval without a value before shows only the new one', async ({ page, api }) => {
         const detail = issueDetail();
         const categoryChange = detail.thread.find(({ kind }) => 'field_changed' === kind) as IssueEntry;
-        const change = (field: IssueField, oldValue: string, newValue: string): IssueEntry => ({ ...categoryChange, id: newId(), field, oldValue, newValue });
-        new FakeIssues(api).add({ ...detail, thread: [...detail.thread, change('approval', 'agent_review', 'self'), change('assignee', 'agent', 'user'), change('title', 'Round totals', 'Round invoice totals once per invoice')] });
+        const change = (field: IssueField, oldValue: string | null, newValue: string): IssueEntry => ({ ...categoryChange, id: newId(), field, oldValue, newValue });
+        new FakeIssues(api).add({
+            ...detail,
+            thread: [...detail.thread, change('approval', 'agent_review', 'self'), change('approval', null, 'user'), change('assignee', 'agent', 'user'), change('title', 'Round totals', 'Round invoice totals once per invoice')],
+        });
 
         await page.goto(`/issues/${ISSUE_KEY}`);
 
         await expect(page.locator('[data-testid="issue-entry"][data-kind="field_changed"]')).toHaveText([
             /changed the category from Change request to Bug report/,
             /changed the approval from Agent review to No approval/,
+            /set the approval to User approval/,
             /changed the assignee from the agent to the user/,
             /changed the title from Round totals to Round invoice totals once per invoice/,
         ]);

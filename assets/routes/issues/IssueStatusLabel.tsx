@@ -42,7 +42,7 @@ export function BugLabel({ category }: { category: IssueCategory }) {
 }
 
 /** An issue that an agent works on and ends without the user (D129). */
-export function NoApprovalLabel({ approval }: { approval: IssueApproval }) {
+export function NoApprovalLabel({ approval }: { approval: IssueApproval | null }) {
     return 'self' === approval ? (
         <Label variant="secondary" data-testid="no-approval">
             {APPROVAL_MODE_NAMES.self}

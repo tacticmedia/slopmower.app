@@ -4272,7 +4272,7 @@ final class BundledSchemas
             ],
             'Cursor' => ['type' => 'string', 'description' => 'Opaque pagination cursor.'],
             'IssueApproval' => [
-                'description' => 'The approval mode that binds an issue: the approval of the issue in a by_issue project, else the mode of the project (D129).',
+                'description' => 'The approval mode that binds an issue: the approval of the issue in a by_issue project, else the mode of the project (D129). Each open issue of a by_issue project stores it (D163).',
                 'anyOf' => [
                     [
                         'enum' => ['user', 'agent_review', 'self'],
@@ -4402,7 +4402,7 @@ final class BundledSchemas
             'Cursor' => ['type' => 'string', 'description' => 'Opaque pagination cursor.'],
             'DateTime' => ['type' => 'string', 'format' => 'date-time', 'description' => 'RFC 3339, UTC, \'Z\' suffix, second precision.'],
             'IssueApproval' => [
-                'description' => 'The approval mode that binds an issue: the approval of the issue in a by_issue project, else the mode of the project (D129).',
+                'description' => 'The approval mode that binds an issue: the approval of the issue in a by_issue project, else the mode of the project (D129). Each open issue of a by_issue project stores it (D163).',
                 'anyOf' => [
                     [
                         'enum' => ['user', 'agent_review', 'self'],
@@ -4473,7 +4473,13 @@ final class BundledSchemas
                     'title' => ['type' => 'string'],
                     'category' => ['$ref' => '#/$defs/IssueCategory'],
                     'status' => ['$ref' => '#/$defs/IssueStatus'],
-                    'approval' => ['$ref' => '#/$defs/IssueApproval'],
+                    'approval' => [
+                        'anyOf' => [
+                            ['$ref' => '#/$defs/IssueApproval'],
+                            ['type' => 'null'],
+                        ],
+                        'description' => 'Null for an ended issue without a stored approval (D163).',
+                    ],
                     'claim' => [
                         'anyOf' => [
                             ['$ref' => '#/$defs/IssueClaim'],
@@ -4619,7 +4625,7 @@ final class BundledSchemas
             'Cursor' => ['type' => 'string', 'description' => 'Opaque pagination cursor.'],
             'DateTime' => ['type' => 'string', 'format' => 'date-time', 'description' => 'RFC 3339, UTC, \'Z\' suffix, second precision.'],
             'IssueApproval' => [
-                'description' => 'The approval mode that binds an issue: the approval of the issue in a by_issue project, else the mode of the project (D129).',
+                'description' => 'The approval mode that binds an issue: the approval of the issue in a by_issue project, else the mode of the project (D129). Each open issue of a by_issue project stores it (D163).',
                 'anyOf' => [
                     [
                         'enum' => ['user', 'agent_review', 'self'],
@@ -4721,7 +4727,13 @@ final class BundledSchemas
                     'title' => ['type' => 'string'],
                     'category' => ['$ref' => '#/$defs/IssueCategory'],
                     'status' => ['$ref' => '#/$defs/IssueStatus'],
-                    'approval' => ['$ref' => '#/$defs/IssueApproval'],
+                    'approval' => [
+                        'anyOf' => [
+                            ['$ref' => '#/$defs/IssueApproval'],
+                            ['type' => 'null'],
+                        ],
+                        'description' => 'Null for an ended issue without a stored approval (D163).',
+                    ],
                     'claim' => [
                         'anyOf' => [
                             ['$ref' => '#/$defs/IssueClaim'],
@@ -4807,7 +4819,13 @@ final class BundledSchemas
                         ],
                         'description' => 'As waitingFor of Issue.',
                     ],
-                    'approval' => ['$ref' => '#/$defs/IssueApproval'],
+                    'approval' => [
+                        'anyOf' => [
+                            ['$ref' => '#/$defs/IssueApproval'],
+                            ['type' => 'null'],
+                        ],
+                        'description' => 'Null for an ended issue without a stored approval (D163).',
+                    ],
                     'claim' => [
                         'anyOf' => [
                             ['$ref' => '#/$defs/IssueClaim'],
@@ -4982,7 +5000,7 @@ final class BundledSchemas
             ],
             'DateTime' => ['type' => 'string', 'format' => 'date-time', 'description' => 'RFC 3339, UTC, \'Z\' suffix, second precision.'],
             'IssueApproval' => [
-                'description' => 'The approval mode that binds an issue: the approval of the issue in a by_issue project, else the mode of the project (D129).',
+                'description' => 'The approval mode that binds an issue: the approval of the issue in a by_issue project, else the mode of the project (D129). Each open issue of a by_issue project stores it (D163).',
                 'anyOf' => [
                     [
                         'enum' => ['user', 'agent_review', 'self'],
@@ -5100,7 +5118,7 @@ final class BundledSchemas
                     ],
                     'oldValue' => [
                         'type' => ['string', 'null'],
-                        'description' => 'field_changed only: the value before the change. The title, the value of the category or the approval, or the kind of a party.',
+                        'description' => 'field_changed only: the value before the change. The title, the value of the category or the approval, or the kind of a party. Null for an approval that the issue did not store (D163).',
                     ],
                     'newValue' => [
                         'type' => ['string', 'null'],
@@ -5212,7 +5230,13 @@ final class BundledSchemas
                     'title' => ['type' => 'string'],
                     'category' => ['$ref' => '#/$defs/IssueCategory'],
                     'status' => ['$ref' => '#/$defs/IssueStatus'],
-                    'approval' => ['$ref' => '#/$defs/IssueApproval'],
+                    'approval' => [
+                        'anyOf' => [
+                            ['$ref' => '#/$defs/IssueApproval'],
+                            ['type' => 'null'],
+                        ],
+                        'description' => 'Null for an ended issue without a stored approval (D163).',
+                    ],
                     'claim' => [
                         'anyOf' => [
                             ['$ref' => '#/$defs/IssueClaim'],
@@ -5399,7 +5423,7 @@ final class BundledSchemas
             ],
             'DateTime' => ['type' => 'string', 'format' => 'date-time', 'description' => 'RFC 3339, UTC, \'Z\' suffix, second precision.'],
             'IssueApproval' => [
-                'description' => 'The approval mode that binds an issue: the approval of the issue in a by_issue project, else the mode of the project (D129).',
+                'description' => 'The approval mode that binds an issue: the approval of the issue in a by_issue project, else the mode of the project (D129). Each open issue of a by_issue project stores it (D163).',
                 'anyOf' => [
                     [
                         'enum' => ['user', 'agent_review', 'self'],
@@ -5517,7 +5541,7 @@ final class BundledSchemas
                     ],
                     'oldValue' => [
                         'type' => ['string', 'null'],
-                        'description' => 'field_changed only: the value before the change. The title, the value of the category or the approval, or the kind of a party.',
+                        'description' => 'field_changed only: the value before the change. The title, the value of the category or the approval, or the kind of a party. Null for an approval that the issue did not store (D163).',
                     ],
                     'newValue' => [
                         'type' => ['string', 'null'],
@@ -5609,7 +5633,13 @@ final class BundledSchemas
                     'title' => ['type' => 'string'],
                     'category' => ['$ref' => '#/$defs/IssueCategory'],
                     'status' => ['$ref' => '#/$defs/IssueStatus'],
-                    'approval' => ['$ref' => '#/$defs/IssueApproval'],
+                    'approval' => [
+                        'anyOf' => [
+                            ['$ref' => '#/$defs/IssueApproval'],
+                            ['type' => 'null'],
+                        ],
+                        'description' => 'Null for an ended issue without a stored approval (D163).',
+                    ],
                     'claim' => [
                         'anyOf' => [
                             ['$ref' => '#/$defs/IssueClaim'],
@@ -5684,7 +5714,13 @@ final class BundledSchemas
                 ],
                 'description' => 'As waitingFor of Issue.',
             ],
-            'approval' => ['$ref' => '#/$defs/IssueApproval'],
+            'approval' => [
+                'anyOf' => [
+                    ['$ref' => '#/$defs/IssueApproval'],
+                    ['type' => 'null'],
+                ],
+                'description' => 'Null for an ended issue without a stored approval (D163).',
+            ],
             'claim' => [
                 'anyOf' => [
                     ['$ref' => '#/$defs/IssueClaim'],
@@ -5793,7 +5829,7 @@ final class BundledSchemas
             ],
             'DateTime' => ['type' => 'string', 'format' => 'date-time', 'description' => 'RFC 3339, UTC, \'Z\' suffix, second precision.'],
             'IssueApproval' => [
-                'description' => 'The approval mode that binds an issue: the approval of the issue in a by_issue project, else the mode of the project (D129).',
+                'description' => 'The approval mode that binds an issue: the approval of the issue in a by_issue project, else the mode of the project (D129). Each open issue of a by_issue project stores it (D163).',
                 'anyOf' => [
                     [
                         'enum' => ['user', 'agent_review', 'self'],

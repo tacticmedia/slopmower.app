@@ -23,7 +23,7 @@ final readonly class IssueSummaryView
         public string $title,
         public IssueCategory $category,
         public IssueStatus $status,
-        public ApprovalMode $approval,
+        public ?ApprovalMode $approval,
         public ?IssueClaim $claim,
         public IssueParty $requester,
         public IssueParty $assignee,
@@ -35,6 +35,6 @@ final readonly class IssueSummaryView
 
     public static function of(Issue $issue, \DateTimeImmutable $now): self
     {
-        return new self($issue->getKey(), $issue->getTitle(), $issue->getCategory(), $issue->getStatus(), $issue->getApprovalMode(), IssueClaim::held($issue->getClaim(), $now), $issue->getRequester(), $issue->getAssignee(), $issue->getWaitingFor(), $issue->getUpdatedAt(), $issue->getLastActivityAt());
+        return new self($issue->getKey(), $issue->getTitle(), $issue->getCategory(), $issue->getStatus(), $issue->getShownApproval(), IssueClaim::held($issue->getClaim(), $now), $issue->getRequester(), $issue->getAssignee(), $issue->getWaitingFor(), $issue->getUpdatedAt(), $issue->getLastActivityAt());
     }
 }

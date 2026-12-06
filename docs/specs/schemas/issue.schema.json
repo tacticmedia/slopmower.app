@@ -21,7 +21,15 @@
       "$ref": "common.schema.json#/$defs/IssueStatus"
     },
     "approval": {
-      "$ref": "common.schema.json#/$defs/IssueApproval"
+      "anyOf": [
+        {
+          "$ref": "common.schema.json#/$defs/IssueApproval"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Null for an ended issue without a stored approval (D163)."
     },
     "claim": {
       "anyOf": [
@@ -241,7 +249,15 @@
           "$ref": "common.schema.json#/$defs/IssueStatus"
         },
         "approval": {
-          "$ref": "common.schema.json#/$defs/IssueApproval"
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/IssueApproval"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null for an ended issue without a stored approval (D163)."
         },
         "claim": {
           "anyOf": [
@@ -456,7 +472,7 @@
         "oldValue": {
           "type": ["string", "null"],
           "maxLength": 200,
-          "description": "field_changed only: the value before the change. The title, the value of the category or the approval, or the kind of a party."
+          "description": "field_changed only: the value before the change. The title, the value of the category or the approval, or the kind of a party. Null for an approval that the issue did not store (D163)."
         },
         "newValue": {
           "type": ["string", "null"],
@@ -585,7 +601,15 @@
           "description": "As waitingFor of Issue."
         },
         "approval": {
-          "$ref": "common.schema.json#/$defs/IssueApproval"
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/IssueApproval"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null for an ended issue without a stored approval (D163)."
         },
         "claim": {
           "anyOf": [
@@ -672,7 +696,15 @@
               "description": "As waitingFor of Issue."
             },
             "approval": {
-              "$ref": "common.schema.json#/$defs/IssueApproval"
+              "anyOf": [
+                {
+                  "$ref": "common.schema.json#/$defs/IssueApproval"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Null for an ended issue without a stored approval (D163)."
             },
             "claim": {
               "anyOf": [

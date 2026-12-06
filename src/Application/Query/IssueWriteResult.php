@@ -25,7 +25,7 @@ final readonly class IssueWriteResult
         public IssueKey $key,
         public IssueStatus $status,
         public ?WaitingFor $waitingFor,
-        public ApprovalMode $approval,
+        public ?ApprovalMode $approval,
         public ?IssueClaim $claim,
         public ?string $planRevision,
         public bool $planApproved,

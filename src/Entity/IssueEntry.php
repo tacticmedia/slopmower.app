@@ -138,8 +138,10 @@ class IssueEntry implements TenantOwned
 
     /**
      * A party is its kind, so a change between two users reads as user to user (D149).
+     *
+     * @param string|null $oldValue Null for an approval that the issue did not store (D163)
      */
-    public static function fieldChanged(Issue $issue, Actor $actor, ?string $session, IssueField $field, string $oldValue, string $newValue, \DateTimeImmutable $createdAt): self
+    public static function fieldChanged(Issue $issue, Actor $actor, ?string $session, IssueField $field, ?string $oldValue, string $newValue, \DateTimeImmutable $createdAt): self
     {
         return new self($issue, $actor, $session, IssueEntryKind::FieldChanged, null, ['field' => $field->value, 'oldValue' => $oldValue, 'newValue' => $newValue], $createdAt);
     }

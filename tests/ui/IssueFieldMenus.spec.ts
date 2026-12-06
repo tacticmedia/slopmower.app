@@ -124,6 +124,15 @@ test.describe('IssueFieldMenus', () => {
         await expect(summary).toHaveText('A second agent reviews the plan and the work. Then the agent approves the plan and ends the issue, with the review on record.');
     });
 
+    test('An ended issue without an approval shows no approval in the sidebar', async ({ page, api }) => {
+        new FakeIssues(api).add(issueDetail({ status: 'wont_do', waitingFor: null, approval: null }));
+        await page.goto(`/issues/${ISSUE_KEY}`);
+        await expect(page.getByTestId('issue-detail')).toBeVisible();
+
+        await expect(page.getByTestId('issue-approval')).toHaveCount(0);
+        await expect(page.getByTestId('issue-approval-summary')).toHaveCount(0);
+    });
+
     test('The approval is text in a project of another mode', async ({ page, api }) => {
         await openPerIssueApproval(page, api);
 

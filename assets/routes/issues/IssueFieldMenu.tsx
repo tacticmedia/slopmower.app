@@ -2,7 +2,7 @@ import { ActionList, ActionMenu } from '@primer/react';
 import { InlineMessage } from '@primer/react/experimental';
 import { useState } from 'react';
 import { useRouteLoaderData } from 'react-router';
-import { ISSUE_APPROVALS, ISSUE_CATEGORIES, ISSUE_PARTY_KINDS, type IssuePartyKind, type WaitingFor } from '../../api/types/common';
+import { ISSUE_APPROVALS, ISSUE_CATEGORIES, ISSUE_PARTY_KINDS, type IssueApproval, type IssuePartyKind, type WaitingFor } from '../../api/types/common';
 import type { UpdateIssueInput } from '../../api/types/inputs';
 import type { Issue } from '../../api/types/issue';
 import type { Me } from '../../api/types/me';
@@ -103,13 +103,13 @@ export function PartyOfIssue({ issue, role }: { issue: Issue; role: WaitingFor }
 }
 
 /** The mode that binds the issue, with what it does. In a `by_issue` project the user changes it with I7 (D129). */
-export function ApprovalOfIssue({ issue }: { issue: Issue }) {
+export function ApprovalOfIssue({ issue, approval }: { issue: Issue; approval: IssueApproval }) {
     return (
         <>
             {'by_issue' === issue.project.approvalMode ? (
                 <FieldMenu
                     field="Approval"
-                    value={issue.approval}
+                    value={approval}
                     options={ISSUE_APPROVALS}
                     text={APPROVAL_MODE_NAMES}
                     description={APPROVAL_MODE_SUMMARIES}
@@ -117,10 +117,10 @@ export function ApprovalOfIssue({ issue }: { issue: Issue }) {
                     testId="issue-approval"
                 />
             ) : (
-                <span data-testid="issue-approval">{APPROVAL_MODE_NAMES[issue.approval]}</span>
+                <span data-testid="issue-approval">{APPROVAL_MODE_NAMES[approval]}</span>
             )}
             <span className={styles.muted} data-testid="issue-approval-summary">
-                {APPROVAL_MODE_SUMMARIES[issue.approval]}
+                {APPROVAL_MODE_SUMMARIES[approval]}
             </span>
         </>
     );

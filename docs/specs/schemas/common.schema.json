@@ -358,7 +358,7 @@
     },
     "IssueApproval": {
       "enum": ["user", "agent_review", "self"],
-      "description": "The approval mode that binds an issue: the approval of the issue in a by_issue project, else the mode of the project (D129)."
+      "description": "The approval mode that binds an issue: the approval of the issue in a by_issue project, else the mode of the project (D129). Each open issue of a by_issue project stores it (D163)."
     },
     "Material": {
       "enum": ["yes", "no", "unsure"],

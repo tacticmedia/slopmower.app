@@ -99,6 +99,11 @@ final class IssueCommands
                 $this->entityManager->persist(IssueEntry::materialStatement($issue, $actor, $session, $stated, $reason, $now));
             }
 
+            // D163: in a by_issue project each new issue stores its approval.
+            if (null === $approval && ApprovalMode::ByIssue === $project->getApprovalMode()) {
+                $approval = ApprovalMode::User;
+            }
+
             self::changeApproval($issue, $approval, $actor, $now, anyApproval: true);
 
             foreach ($texts as $section => $text) {
@@ -127,10 +132,10 @@ final class IssueCommands
                 throw InvalidInput::field('', 'Give at least one field to change.');
             }
 
-            $oldApproval = self::changeApproval($issue, $approval, $actor, $now, anyApproval: false);
+            $oldApproval = $issue->getApproval();
 
-            if (null !== $oldApproval) {
-                $this->entityManager->persist(IssueEntry::fieldChanged($issue, $actor, $session, IssueField::Approval, $oldApproval->value, $issue->getApprovalMode()->value, $now));
+            if (self::changeApproval($issue, $approval, $actor, $now, anyApproval: false)) {
+                $this->entityManager->persist(IssueEntry::fieldChanged($issue, $actor, $session, IssueField::Approval, $oldApproval?->value, $issue->getApprovalMode()->value, $now));
             }
 
             $oldRequester = $issue->getRequester();
@@ -177,10 +182,10 @@ final class IssueCommands
     public function setApprovalInYoloMode(IssueKey $key, ApprovalMode $approval, Actor $actor, string $session): Issue
     {
         return $this->write($key, $actor, $session, function (Issue $issue, \DateTimeImmutable $now) use ($approval, $actor, $session): void {
-            $oldApproval = self::changeApproval($issue, $approval, $actor, $now, anyApproval: true);
+            $oldApproval = $issue->getApproval();
 
-            if (null !== $oldApproval) {
-                $this->entityManager->persist(IssueEntry::fieldChanged($issue, $actor, $session, IssueField::Approval, $oldApproval->value, $approval->value, $now));
+            if (self::changeApproval($issue, $approval, $actor, $now, anyApproval: true)) {
+                $this->entityManager->persist(IssueEntry::fieldChanged($issue, $actor, $session, IssueField::Approval, $oldApproval?->value, $approval->value, $now));
             }
         }, requiresYoloMode: true);
     }
@@ -588,6 +593,12 @@ final class IssueCommands
         $this->entityManager->persist(IssueEntry::statusChanged($issue, $actor, $session, $from, $to, $waitingFor, $note, $reviewer, $now));
         $issue->setStatus($to, $waitingFor, $now);
 
+        // D163: a reopened issue of a by_issue project stores the approval that it reads as.
+        if ($from->isEnded() && !$to->isEnded() && null === $issue->getApproval() && ApprovalMode::ByIssue === $issue->getProject()->getApprovalMode()) {
+            $issue->setApproval(ApprovalMode::User, $now);
+            $this->entityManager->persist(IssueEntry::fieldChanged($issue, $actor, $session, IssueField::Approval, null, ApprovalMode::User->value, $now));
+        }
+
         if (IssueClaim::endsWith($from, $to, $issue->waitsFor()?->kind)) {
             $issue->claim(null);
         }
@@ -598,11 +609,11 @@ final class IssueCommands
      * new issue (D158), or the one of YOLO mode (D148). Else an agent sets only user, so it never lowers the approval of a
      * plan that it wrote.
      *
-     * @return ApprovalMode|null The approval before the change, or null when it did not change
+     * @return bool Whether the stored approval changed
      *
      * @throws InvalidInput
      */
-    private static function changeApproval(Issue $issue, ?ApprovalMode $approval, Actor $actor, \DateTimeImmutable $now, bool $anyApproval): ?ApprovalMode
+    private static function changeApproval(Issue $issue, ?ApprovalMode $approval, Actor $actor, \DateTimeImmutable $now, bool $anyApproval): bool
     {
         $mode = $issue->getProject()->getApprovalMode();
         $refusal = match (true) {
@@ -617,15 +628,13 @@ final class IssueCommands
             throw InvalidInput::field('approval', $refusal);
         }
 
-        $oldApproval = $issue->getApprovalMode();
-
-        if (null === $approval || $approval === $oldApproval) {
-            return null;
+        if (null === $approval || $approval === $issue->getApproval()) {
+            return false;
         }
 
         $issue->setApproval($approval, $now);
 
-        return $oldApproval;
+        return true;
     }
 
     /**

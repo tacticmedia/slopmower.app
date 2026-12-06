@@ -29,7 +29,7 @@ final readonly class IssueView
         public string $title,
         public IssueCategory $category,
         public IssueStatus $status,
-        public ApprovalMode $approval,
+        public ?ApprovalMode $approval,
         public ?IssueClaim $claim,
         public IssueParty $requester,
         public IssueParty $assignee,

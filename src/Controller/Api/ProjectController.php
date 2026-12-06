@@ -9,15 +9,20 @@ use App\Application\Query\IssueQuery;
 use App\Controller\Api\Input\CreateProjectInput;
 use App\Controller\Api\Input\ProjectListQuery;
 use App\Controller\Api\Input\UpdateProjectInput;
+use App\Domain\Actor\Actor;
 use App\Domain\Error\InvalidInput;
 use App\Domain\Error\NotFound;
 use App\Domain\Identity\RepositoryId;
+use App\Domain\Issue\ApprovalMode;
+use App\Domain\Issue\IssueField;
 use App\Domain\Issue\IssueKey;
+use App\Entity\IssueEntry;
 use App\Entity\Project;
 use App\Entity\User;
 use App\Repository\RepositoryRepository;
 use App\Security\CurrentActor;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
 use Psr\Clock\ClockInterface;
@@ -95,8 +100,14 @@ final class ProjectController extends AbstractController
         #[MapRequestPayload(acceptFormat: 'json')] UpdateProjectInput $input,
         RepositoryRepository $repositories,
         GitHubRepositoriesLock $repositoriesLock,
+        CurrentActor $currentActor,
+        ClockInterface $clock,
     ): JsonResponse {
-        $project = $repositoriesLock->run($project->getTenantId(), static function () use ($project, $input, $repositories): Project {
+        $project = $repositoriesLock->run($project->getTenantId(), function () use ($project, $input, $repositories, $currentActor, $clock): Project {
+            // The locked read refreshes the project, so it comes before any change of it. The lock also orders the
+            // numbers of the entries of storeApprovals().
+            $formerMode = $this->issues->project($project->getKey(), LockMode::PESSIMISTIC_WRITE)->getApprovalMode();
+
             if (null !== $input->repositoryIds) {
                 $members = [];
 
@@ -127,6 +138,10 @@ final class ProjectController extends AbstractController
             }
 
             if (null !== $input->approvalMode) {
+                if (ApprovalMode::ByIssue === $input->approvalMode && ApprovalMode::ByIssue !== $formerMode) {
+                    $this->storeApprovals($project, $formerMode, $currentActor->get(), new \DateTimeImmutable('@'.$clock->now()->getTimestamp()));
+                }
+
                 $project->setApprovalMode($input->approvalMode);
             }
 
@@ -150,5 +165,17 @@ final class ProjectController extends AbstractController
         }) ?? throw new NotFound();
 
         return $this->json($this->issues->projectView($project));
+    }
+
+    /**
+     * D163: a project that takes by_issue stores on each open issue without an approval the one that its former mode
+     * gave. The caller holds the row lock of the project.
+     */
+    private function storeApprovals(Project $project, ApprovalMode $former, Actor $actor, \DateTimeImmutable $now): void
+    {
+        foreach ($this->issues->openWithoutApproval($project) as $issue) {
+            $issue->setApproval($former, $now);
+            $this->entityManager->persist(IssueEntry::fieldChanged($issue, $actor, null, IssueField::Approval, null, $former->value, $now));
+        }
     }
 }

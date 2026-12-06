@@ -49,7 +49,8 @@ export type Issue = {
     title: string;
     category: IssueCategory;
     status: IssueStatus;
-    approval: IssueApproval;
+    /** Null for an ended issue without a stored approval (D163). */
+    approval: IssueApproval | null;
     /** Null without a claim and after its end. */
     claim: IssueClaim | null;
     requester: IssueParty;
@@ -83,7 +84,8 @@ export type IssueSummary = {
     title: string;
     category: IssueCategory;
     status: IssueStatus;
-    approval: IssueApproval;
+    /** Null for an ended issue without a stored approval (D163). */
+    approval: IssueApproval | null;
     claim: IssueClaim | null;
     requester: IssueParty;
     assignee: IssueParty;
@@ -129,7 +131,7 @@ export type IssueEntry = {
     /** `plan_approved`: the approved revision. A `review` comment: the revision that it asks to change (D136). */
     planRevision: Ulid | null;
     field: IssueField | null;
-    /** `field_changed`: the title, the value of the category or the approval, or the kind of a party. */
+    /** `field_changed`: the title, the value of the category or the approval, or the kind of a party. Null for an approval that the issue did not store (D163). */
     oldValue: string | null;
     newValue: string | null;
     /** The entry that this entry replaced. */

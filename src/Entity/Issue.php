@@ -225,6 +225,25 @@ class Issue implements TenantOwned
         return ApprovalMode::ByIssue === $mode ? $this->approval ?? ApprovalMode::User : $mode;
     }
 
+    /**
+     * The stored approval. In a by_issue project each open issue has one (D163).
+     */
+    public function getApproval(): ?ApprovalMode
+    {
+        return $this->approval;
+    }
+
+    /**
+     * The approval that the issue shows: none for an ended issue of a by_issue project without a stored one, which can
+     * have ended under another mode of its project (D163).
+     */
+    public function getShownApproval(): ?ApprovalMode
+    {
+        $isUnknown = $this->status->isEnded() && null === $this->approval && ApprovalMode::ByIssue === $this->project->getApprovalMode();
+
+        return $isUnknown ? null : $this->getApprovalMode();
+    }
+
     public function getSection(IssueSection $section): ?string
     {
         return match ($section) {
