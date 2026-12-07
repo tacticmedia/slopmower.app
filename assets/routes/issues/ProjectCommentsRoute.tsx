@@ -6,7 +6,7 @@ import { useDocumentTitle } from '../../layout/useDocumentTitle';
 import headerStyles from '../../requests/RequestListHeader.module.css';
 import rowStyles from '../../requests/RequestRow.module.css';
 import listStyles from '../requests/RequestList.module.css';
-import { ActorName, CommentLabelBadge, CommentLabelFilter, NoCommentWithLabel } from './CommentParts';
+import { ActorName, CommentLabelBadge, CommentLabelFilter, CoordinationSwitch, NoCommentWithLabel, showsCoordination } from './CommentParts';
 import { BugLabel } from './IssueStatusLabel';
 import styles from './Issues.module.css';
 import { labelFilter, type ProjectCommentsData } from './issueData';
@@ -14,8 +14,10 @@ import { useIssuePanelLink } from './issuePanelLink';
 
 /** The comments of one project across its issues, newest first. The label filter is the URL search parameter `label` of I5. */
 export function ProjectCommentsRoute() {
-    const { project, comments } = useLoaderData<ProjectCommentsData>();
-    const filter = labelFilter(useSearchParams()[0]);
+    const { project, comments: loaded } = useLoaderData<ProjectCommentsData>();
+    const [searchParams] = useSearchParams();
+    const filter = labelFilter(searchParams);
+    const comments = showsCoordination(searchParams) ? loaded : loaded.filter(({ label }) => 'coordination' !== label);
     const panelLink = useIssuePanelLink();
     const panel = useOutlet();
     useDocumentTitle(null === panel ? `Comments of ${project.name}` : null);
@@ -34,12 +36,13 @@ export function ProjectCommentsRoute() {
                         {comments.length} {1 === comments.length ? 'comment' : 'comments'}
                     </span>
                     <div className={headerStyles.tools}>
+                        <CoordinationSwitch />
                         <CommentLabelFilter />
                     </div>
                 </div>
                 {0 === comments.length ? (
                     <p className={listStyles.empty} data-testid="comment-list-empty">
-                        {null === filter ? 'No comments yet.' : <NoCommentWithLabel />}
+                        {null !== filter ? <NoCommentWithLabel /> : 0 === loaded.length ? 'No comments yet.' : 'Each comment is coordination.'}
                     </p>
                 ) : (
                     <ul className={listStyles.list} aria-label="Comments" data-testid="comment-list">

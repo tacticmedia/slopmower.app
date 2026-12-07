@@ -32,6 +32,7 @@ use App\Domain\Issue\IssueKey;
 use App\Domain\Issue\IssueLinkKind;
 use App\Domain\Issue\IssuePartyKind;
 use App\Domain\Issue\IssueStatus;
+use App\Domain\Issue\StatusStatement;
 use App\Domain\Repository\CodeAccess;
 use App\Domain\Repository\RepositorySource;
 use App\Domain\Repository\SyncState;
@@ -242,7 +243,7 @@ final class IssueController extends AbstractController
     ): JsonResponse {
         \assert(null !== $input->status);
         $actor = $this->currentActor->get();
-        $moved = $this->commands->setStatus($issue->getKey(), $input->status, $input->note, $input->reviewer, $actor, $input->session, $input->waitingFor, $input->firstCommitAuthoredAt);
+        $moved = $this->commands->setStatus($issue->getKey(), $input->status, $input->note, $input->reviewer, $actor, $input->session, $input->waitingFor, new StatusStatement($input->firstCommitAuthoredAt, $input->openQuestionsForUser));
 
         return $this->json($this->issues->writeResult($moved, $actor));
     }

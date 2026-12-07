@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import type { UpdateProjectInput } from '../../assets/api/types/inputs';
-import { issueDetail, project } from './support/builders';
+import type { IssueEntry } from '../../assets/api/types/issue';
+import { issueDetail, newId, project } from './support/builders';
 import { FakeIssues } from './support/fakeIssues';
 import { FakeRepositories } from './support/fakeRepositories';
 import { expect, test } from './support/test';
@@ -31,6 +32,21 @@ test.describe('Issue projects', () => {
         await rows.getByRole('link', { name: 'Round invoice totals once per invoice' }).click();
         await expect(page).toHaveURL(`/issues/${ISSUE_KEY}`);
         await expect(page.getByRole('dialog', { name: ISSUE_KEY }).getByTestId('issue-detail')).toBeVisible();
+    });
+
+    test('The comments page hides a coordination comment until "Show coordination" is checked', async ({ page, api }) => {
+        const detail = issueDetail();
+        const comment = detail.thread.find(({ kind, replacedBy }) => 'comment' === kind && null === replacedBy) as IssueEntry;
+        new FakeIssues(api).add({ ...detail, thread: [...detail.thread, { ...comment, id: newId(), label: 'coordination', body: 'Merge after BILL-9.' }] });
+        const rows = page.getByTestId('comment-row');
+        await page.goto('/projects/BILL/comments');
+        await expect(rows).toHaveCount(2);
+
+        await page.getByRole('checkbox', { name: 'Show coordination' }).click();
+
+        await expect(page.getByRole('checkbox', { name: 'Show coordination' })).toBeChecked();
+        await expect(rows).toHaveCount(3);
+        await expect(rows.filter({ hasText: 'Merge after BILL-9.' }).getByTestId('comment-label')).toHaveText('Coordination');
     });
 
     test('"New project" shows the error of a taken key at the Key field, and a new project opens its page', async ({ page, api }) => {

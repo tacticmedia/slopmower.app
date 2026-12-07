@@ -30,7 +30,7 @@ final class Input
     public const array ISSUE_PARTS = ['problem', 'acceptanceCriteria', 'plan', 'result', 'followUps', 'notes', 'notesOutline', 'planApproval', 'links', 'thread'];
 
     /** The values of {@see \App\Domain\Issue\CommentLabel}. */
-    public const array COMMENT_LABELS = ['comment', 'decision', 'question', 'answer', 'dismissal', 'finding', 'deviation', 'scope_creep', 'review'];
+    public const array COMMENT_LABELS = ['comment', 'decision', 'question', 'answer', 'dismissal', 'finding', 'deviation', 'scope_creep', 'review', 'coordination'];
 
     /** The values of {@see \App\Domain\Issue\IssueEntryKind}. */
     public const array ENTRY_KINDS = ['comment', 'status_changed', 'section_changed', 'plan_approved', 'field_changed'];

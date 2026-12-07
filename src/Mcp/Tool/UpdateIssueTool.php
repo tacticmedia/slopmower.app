@@ -58,7 +58,7 @@ final readonly class UpdateIssueTool
         ?string $result = null,
         #[Schema(description: 'Markdown: what came up and was left out', minLength: 1, maxLength: 65536, pattern: Input::NO_NUL)]
         ?string $followUps = null,
-        #[Schema(description: 'Markdown, for the agents: research with sources, steps with files, tests, what is not checked, and progress. One ## heading per topic. A change keeps the plan approval. Write it at milestones and before a hand-over', minLength: 1, maxLength: 65536, pattern: Input::NO_NUL)]
+        #[Schema(description: 'Markdown, for the agents: research with sources, steps with files, tests, what is not checked, and progress. A decision, a finding, or a deviation is a comment with that label, and notes name its entry ID. A question to the user is a question comment. One ## heading per topic. A change keeps the plan approval. Write it at milestones and before a hand-over', minLength: 1, maxLength: 65536, pattern: Input::NO_NUL)]
         ?string $notes = null,
         #[Schema(description: 'A heading of notes, as notesOutline lists it: notes is then only the new text of that part, from its heading to the next heading of the same or a higher level, with its nested headings. A new heading goes at the end. The empty heading is the text before the first heading', maxLength: 1000, pattern: Input::NO_NUL)]
         ?string $notesSection = null,

@@ -288,6 +288,22 @@ test.describe('Issues', () => {
         await expect(entries).toHaveCount(10);
     });
 
+    test('A coordination comment is hidden until "Show coordination" is checked', async ({ page, api }) => {
+        const detail = issueDetail();
+        const comment = detail.thread.find(({ kind, replacedBy }) => 'comment' === kind && null === replacedBy) as IssueEntry;
+        new FakeIssues(api).add({ ...detail, thread: [...detail.thread, { ...comment, id: newId(), label: 'coordination', body: 'Merge after BILL-9.' }] });
+        await page.goto(`/issues/${ISSUE_KEY}`);
+        const coordination = page.getByTestId('issue-entry').filter({ hasText: 'Merge after BILL-9.' });
+        await expect(page.getByTestId('issue-thread')).toBeVisible();
+        await expect(coordination).toHaveCount(0);
+
+        await page.getByRole('checkbox', { name: 'Show coordination' }).click();
+
+        await expect(page.getByRole('checkbox', { name: 'Show coordination' })).toBeChecked();
+        await expect(page).toHaveURL(`/issues/${ISSUE_KEY}?coordination=shown`);
+        await expect(coordination.getByTestId('comment-label')).toHaveText('Coordination');
+    });
+
     test('A field change shows the field with its values before and after, by the names of the sidebar menus, and an approval without a value before shows only the new one', async ({ page, api }) => {
         const detail = issueDetail();
         const categoryChange = detail.thread.find(({ kind }) => 'field_changed' === kind) as IssueEntry;

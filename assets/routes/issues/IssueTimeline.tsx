@@ -6,8 +6,9 @@ import { type CommentLabel, ISSUE_SECTIONS, type IssueField, type IssuePartyKind
 import type { Issue, IssueEntry } from '../../api/types/issue';
 import { MarkdownBody } from '../../comments/MarkdownBody';
 import { QuestionList } from '../../comments/Questions';
+import headerStyles from '../../requests/RequestListHeader.module.css';
 import { APPROVAL_MODE_NAMES } from './ApprovalModeField';
-import { ActorName, CommentLabelBadge, CommentLabelFilter, NoCommentWithLabel } from './CommentParts';
+import { ActorName, CommentLabelBadge, CommentLabelFilter, CoordinationSwitch, NoCommentWithLabel, showsCoordination } from './CommentParts';
 import { answeredAfterPlan, hasPlanWithoutUserApproval, hasText, isOpenQuestion, planChangeRequest, SectionEditor, sectionTitle, useSectionWrite } from './IssueSection';
 import { ISSUE_CATEGORY_TEXT, IssueStatusLabel } from './IssueStatusLabel';
 import styles from './Issues.module.css';
@@ -56,7 +57,8 @@ function isCurrentVersion(issue: Issue, entry: IssueEntry): entry is SectionVers
 export function IssueTimeline({ issue, thread }: { issue: Issue; thread: IssueEntry[] }) {
     const { search, hash, key } = useLocation();
     const filter = labelFilter(new URLSearchParams(search));
-    const entries = null === filter ? thread : thread.filter((entry) => filter === entry.label);
+    const coordination = showsCoordination(new URLSearchParams(search));
+    const entries = thread.filter((entry) => (null === filter || filter === entry.label) && (coordination || 'coordination' !== entry.label));
     const closed = new Map(thread.flatMap(({ label, replaces }) => (null === label || undefined === CLOSED_QUESTIONS[label] ? [] : [[replaces, CLOSED_QUESTIONS[label]] as const])));
     const changesRequest = planChangeRequest(issue, thread);
     const openQuestion = thread.find(isOpenQuestion);
@@ -78,7 +80,10 @@ export function IssueTimeline({ issue, thread }: { issue: Issue; thread: IssueEn
                 <h2 id="issue-timeline" className={styles.threadTitle}>
                     Timeline
                 </h2>
-                <CommentLabelFilter />
+                <div className={headerStyles.tools}>
+                    <CoordinationSwitch />
+                    <CommentLabelFilter />
+                </div>
             </div>
             <div className={styles.current} role="group" aria-label="Current sections" data-testid="issue-current">
                 <span className={styles.muted}>Current</span>

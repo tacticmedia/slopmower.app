@@ -31,7 +31,7 @@ An issue has six sections:
 
 The first four sections are for you. **Notes** is the working memory of the agents, so that a later session continues the work.
 
-A section does not change in place. Each new text is a new version at the end of the timeline of the issue. The timeline also holds the comments, the status changes, and the plan approvals. Each comment has a label, for example **Decision**, **Finding**, or **Review**.
+A section does not change in place. Each new text is a new version at the end of the timeline of the issue. The timeline also holds the comments, the status changes, and the plan approvals. Each comment has a label, for example **Decision**, **Finding**, or **Review**. A **Coordination** comment is an agreement between agents, for example the order of merges. The timeline and the comments page hide these comments until you check **Show coordination**.
 
 Issues can be linked, each link with its reason. A link says that two issues relate, or that one issue is blocked by the other.
 
@@ -115,7 +115,7 @@ The header shows the title with the key, the status, the waiting label, the cate
 The row **Current** links to the current version of each section. **Revise** opens a section in the editor, and **Write** adds a section that has no text. **Show changes** marks the words that changed from the version before.
 
 - **Approve plan** approves the current plan. It shows while the plan does not have the approval that its issue needs. **Plan approval** in the sidebar names who approved the plan. **Request changes** sends your comment to the agent and gives the next step back to it.
-- When the agent asks questions, answer each one with **Yes**, **No**, or a text, then click **Send answers**. **Send answers and hand over** also gives the next step back to the agent. **Dismiss** closes the questions without an answer.
+- When the agent asks questions, answer each one with **Yes**, **No**, or a text, then click **Send answers**. **Send answers and hand over** also gives the next step back to the agent. **Dismiss** closes the questions without an answer. An answer counts only here: when you decide in the session of the agent, the agent asks you to answer on the issue page. An agent cannot set **Done** while a question waits for you.
 - The comment box has a **Label** menu. The **Label** menu above the timeline shows only the comments of one label.
 
 The sidebar shows the project, the links of the issue, and its commits. The commits are the commits whose message or branch name has the issue key. Slopmower reads them from the server copy of each repository of the project each time the page loads. A commit that was written before the current plan approval, or while the plan has no approval, has the mark **before approval**. Slopmower reads the author time of the commit, which its author can set. When it cannot read a repository, for example a repository without a server copy, the sidebar says that the commits of that repository are not listed, and why. Its menus change the category, the requester, the assignee, and, in a project with **Per issue**, the approval.

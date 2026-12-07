@@ -19,4 +19,5 @@ enum CommentLabel: string
     case Deviation = 'deviation';
     case ScopeCreep = 'scope_creep';
     case Review = 'review';
+    case Coordination = 'coordination';
 }

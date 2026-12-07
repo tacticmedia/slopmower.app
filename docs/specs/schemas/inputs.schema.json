@@ -1318,6 +1318,18 @@
           ],
           "description": "The author time of the first commit of the issue, an ISO 8601 time with its offset as `git log --format=%aI` prints it, or `none` (D167). A move of an agent to in_review or done from another status needs it. The issue keeps the earliest time."
         },
+        "openQuestionsForUser": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The number of questions to the user that the texts of the agent on the issue still hold (D168). A move of an agent to done needs it, and refuses a number above 0."
+        },
         "session": {
           "anyOf": [
             {

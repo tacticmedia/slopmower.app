@@ -122,7 +122,7 @@ final class IssueClaimsTest extends WebTestCase
             self::assertSame(self::HOLDER, $this->call('set_issue_status', self::of(self::HOLDER) + ['status' => 'in_progress'])['claim']['session'], 'todo to in_progress keeps it.');
         }
 
-        self::assertNull($this->call('set_issue_status', self::of(self::HOLDER) + ['status' => $status, 'note' => 'SM-9 covers it.', 'firstCommitAuthoredAt' => 'none'])['claim']);
+        self::assertNull($this->call('set_issue_status', self::of(self::HOLDER) + ['status' => $status, 'note' => 'SM-9 covers it.', 'firstCommitAuthoredAt' => 'none', 'openQuestionsForUser' => 0])['claim']);
     }
 
     /**

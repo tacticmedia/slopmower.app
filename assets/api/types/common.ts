@@ -272,7 +272,7 @@ export const ISSUE_FIELDS = ['title', 'category', 'approval', 'requester', 'assi
 export type IssueField = (typeof ISSUE_FIELDS)[number];
 
 /** What a comment of an issue is (D121). The server sets `question` and `answer` on a comment with questions, and `dismissal` (D124). */
-export const COMMENT_LABELS = ['comment', 'decision', 'question', 'answer', 'dismissal', 'finding', 'deviation', 'scope_creep', 'review'] as const;
+export const COMMENT_LABELS = ['comment', 'decision', 'question', 'answer', 'dismissal', 'finding', 'deviation', 'scope_creep', 'review', 'coordination'] as const;
 export type CommentLabel = (typeof COMMENT_LABELS)[number];
 
 /** What a link is for the issue that is read (D126). `blocks` is a `blocked_by` link, read from its target. */

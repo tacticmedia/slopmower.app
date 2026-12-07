@@ -25,6 +25,8 @@ final readonly class IssueStatusInput
         public ?string $session = null,
         #[Assert\Length(min: 1, max: 32)]
         public ?string $firstCommitAuthoredAt = null,
+        #[Assert\PositiveOrZero]
+        public ?int $openQuestionsForUser = null,
     ) {
     }
 }

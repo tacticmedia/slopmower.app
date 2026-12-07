@@ -162,9 +162,9 @@ test.describe('IssueFieldMenus', () => {
 
         await page.getByRole('button', { name: 'Comment label: Comment' }).click();
 
-        await expect(labels, 'The server sets Question, Answer, and Dismissal.').toHaveText([/^Comment/, /^Decision/, /^Finding/, /^Deviation/, /^Scope creep/, /^Review/]);
+        await expect(labels, 'The server sets Question, Answer, and Dismissal.').toHaveText([/^Comment/, /^Decision/, /^Finding/, /^Deviation/, /^Scope creep/, /^Review/, /^Coordination/]);
         await expect(labels.nth(0)).toHaveAttribute('aria-checked', 'true');
-        for (const [index, label] of ['comment', 'decision', 'finding', 'deviation', 'scope_creep', 'review'].entries()) {
+        for (const [index, label] of ['comment', 'decision', 'finding', 'deviation', 'scope_creep', 'review', 'coordination'].entries()) {
             await expect(labels.nth(index), label).toHaveAccessibleDescription(commentLabelText(label));
         }
     });

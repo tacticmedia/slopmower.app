@@ -358,7 +358,7 @@ final class IssueApiTest extends WebTestCase
         $inReview = $this->agent('set_issue_status', ['issue' => 'SM-1', 'status' => 'in_review', 'firstCommitAuthoredAt' => 'none']);
 
         $approved = self::assertApiResponse(self::apiRequest($this->client, 'POST', '/api/v1/issues/SM-1/status', ['status' => 'approved']), 200, self::ISSUE);
-        $done = $this->agent('set_issue_status', ['issue' => 'SM-1', 'status' => 'done', 'firstCommitAuthoredAt' => 'none']);
+        $done = $this->agent('set_issue_status', ['issue' => 'SM-1', 'status' => 'done', 'firstCommitAuthoredAt' => 'none', 'openQuestionsForUser' => 0]);
 
         self::assertSame(['requester', ['draft', 'backlog', 'todo', 'in_progress']], [$inReview['waitingFor'], $inReview['allowedStatuses']], 'Neither approved nor done for the agent.');
         self::assertSame(['approved', 'assignee'], [$approved['status'], $approved['waitingFor']]);

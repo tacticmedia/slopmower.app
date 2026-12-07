@@ -119,9 +119,10 @@
                         "finding",
                         "deviation",
                         "scope_creep",
-                        "review"
+                        "review",
+                        "coordination"
                     ],
-                    "description": "comment: a remark. decision: a choice of the user, with its reason. question, answer, and dismissal: the server sets them, and refuses them on a comment without questions. finding: a fact that the user needs, with its source; research goes into notes. deviation: the work differs from the plan. scope_creep: work that came up and was left out, or was added. review: the findings of a reviewing agent."
+                    "description": "comment: a remark. decision: a choice about the product or the design, with its reason. question, answer, and dismissal: the server sets them, and refuses them on a comment without questions. finding: a fact that the user needs, with its source; research goes into notes. deviation: the work differs from the plan. scope_creep: work that came up and was left out, or was added. review: the findings of a reviewing agent. coordination: an agreement between agents, for example the order of merges; the web UI hides it until the user shows it."
                 },
                 "replaces": {
                     "type": [
@@ -184,7 +185,7 @@
                 "body"
             ]
         },
-        "description": "Add a Markdown comment to the thread of an issue, in any status. The answers of the user to questions replace the comment, with the label answer. When the user does not answer, a comment with the label dismissal replaces it. A replaced comment stays in the history, and get_issue and list_comments leave it out. A comment without waitingFor is never refused on session.",
+        "description": "Add a Markdown comment to the thread of an issue, in any status. Each question to the user is a question comment: a question in another text does not reach the user. The answers of the user to questions replace the comment, with the label answer. When the user does not answer, a comment with the label dismissal replaces it. A replaced comment stays in the history, and get_issue and list_comments leave it out. A comment without waitingFor is never refused on session.",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,
@@ -424,7 +425,8 @@
                             "finding",
                             "deviation",
                             "scope_creep",
-                            "review"
+                            "review",
+                            "coordination"
                         ]
                     },
                     "uniqueItems": true
@@ -798,7 +800,8 @@
                             "finding",
                             "deviation",
                             "scope_creep",
-                            "review"
+                            "review",
+                            "coordination"
                         ]
                     },
                     "uniqueItems": true
@@ -1495,6 +1498,15 @@
                     "minLength": 1,
                     "maxLength": 32,
                     "pattern": "^[^\\x00]*$"
+                },
+                "openQuestionsForUser": {
+                    "type": [
+                        "null",
+                        "integer"
+                    ],
+                    "default": null,
+                    "description": "The number of questions to the user that your texts of this issue still hold: result, notes, and comments that are no question comment. Required for done. Above 0 is refused: ask each as a question comment first",
+                    "minimum": 0
                 }
             },
             "required": [
@@ -1503,7 +1515,7 @@
                 "status"
             ]
         },
-        "description": "Move an issue to another status, or hand it to the other party in the status that it has. The server checks the state after the move: backlog, todo, in_progress, in_review, approved, and done need problem; in_progress, in_review, approved, and done need a plan that is approved as the approval of the issue says; in_review, approved, and done need result. approved, done, and wont_do from an agent are refused in the approval user. In agent_review an agent sets approved and done only from in_review. wont_do of a bug from an agent needs a reviewer in every approval. A reviewer is never the session of the call or the session that wrote the plan. done from approved is free in each approval. in_review and done from another status need firstCommitAuthoredAt. A refusal is invalid_input on the field of the rule. allowedStatuses lists the other statuses that you can set now.",
+        "description": "Move an issue to another status, or hand it to the other party in the status that it has. The server checks the state after the move: backlog, todo, in_progress, in_review, approved, and done need problem; in_progress, in_review, approved, and done need a plan that is approved as the approval of the issue says; in_review, approved, and done need result. approved, done, and wont_do from an agent are refused in the approval user. In agent_review an agent sets approved and done only from in_review. wont_do of a bug from an agent needs a reviewer in every approval. A reviewer is never the session of the call or the session that wrote the plan. done from approved is free in each approval. in_review and done from another status need firstCommitAuthoredAt, and done needs openQuestionsForUser 0 and no open question comment. A refusal is invalid_input on the field of the rule. allowedStatuses lists the other statuses that you can set now.",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,
@@ -1867,7 +1879,7 @@
                         "string"
                     ],
                     "default": null,
-                    "description": "Markdown, for the agents: research with sources, steps with files, tests, what is not checked, and progress. One ## heading per topic. A change keeps the plan approval. Write it at milestones and before a hand-over",
+                    "description": "Markdown, for the agents: research with sources, steps with files, tests, what is not checked, and progress. A decision, a finding, or a deviation is a comment with that label, and notes name its entry ID. A question to the user is a question comment. One ## heading per topic. A change keeps the plan approval. Write it at milestones and before a hand-over",
                     "minLength": 1,
                     "maxLength": 65536,
                     "pattern": "^[^\\x00]*$"

@@ -3209,10 +3209,10 @@ final class BundledSchemas
                 ],
             ],
             'CommentLabel' => [
-                'description' => 'What a comment of an issue is (D121). comment: a remark. decision: a choice of the user, with its reason. question: asks the user with its questions. answer: the answers of a user to a question comment, which it replaces. dismissal: the user does not answer a question comment, which it replaces. The server sets question, answer, and dismissal (D124). finding: a fact that the user needs, with its source; research goes into notes. deviation: the work differs from the plan. scope_creep: work that came up and was left out, or was added. review: the findings of a reviewing agent.',
+                'description' => 'What a comment of an issue is (D121). comment: a remark. decision: a choice about the product or the design, with its reason. question: asks the user with its questions. answer: the answers of a user to a question comment, which it replaces. dismissal: the user does not answer a question comment, which it replaces. The server sets question, answer, and dismissal (D124). finding: a fact that the user needs, with its source; research goes into notes. deviation: the work differs from the plan. scope_creep: work that came up and was left out, or was added. review: the findings of a reviewing agent. coordination: an agreement between agents, for example the order of merges; the web UI hides it until the user shows it.',
                 'anyOf' => [
                     [
-                        'enum' => ['comment', 'decision', 'question', 'answer', 'dismissal', 'finding', 'deviation', 'scope_creep', 'review'],
+                        'enum' => ['comment', 'decision', 'question', 'answer', 'dismissal', 'finding', 'deviation', 'scope_creep', 'review', 'coordination'],
                     ],
                     ['type' => 'string'],
                 ],
@@ -3603,10 +3603,10 @@ final class BundledSchemas
                 ],
             ],
             'CommentLabel' => [
-                'description' => 'What a comment of an issue is (D121). comment: a remark. decision: a choice of the user, with its reason. question: asks the user with its questions. answer: the answers of a user to a question comment, which it replaces. dismissal: the user does not answer a question comment, which it replaces. The server sets question, answer, and dismissal (D124). finding: a fact that the user needs, with its source; research goes into notes. deviation: the work differs from the plan. scope_creep: work that came up and was left out, or was added. review: the findings of a reviewing agent.',
+                'description' => 'What a comment of an issue is (D121). comment: a remark. decision: a choice about the product or the design, with its reason. question: asks the user with its questions. answer: the answers of a user to a question comment, which it replaces. dismissal: the user does not answer a question comment, which it replaces. The server sets question, answer, and dismissal (D124). finding: a fact that the user needs, with its source; research goes into notes. deviation: the work differs from the plan. scope_creep: work that came up and was left out, or was added. review: the findings of a reviewing agent. coordination: an agreement between agents, for example the order of merges; the web UI hides it until the user shows it.',
                 'anyOf' => [
                     [
-                        'enum' => ['comment', 'decision', 'question', 'answer', 'dismissal', 'finding', 'deviation', 'scope_creep', 'review'],
+                        'enum' => ['comment', 'decision', 'question', 'answer', 'dismissal', 'finding', 'deviation', 'scope_creep', 'review', 'coordination'],
                     ],
                     ['type' => 'string'],
                 ],
@@ -4037,10 +4037,10 @@ final class BundledSchemas
                 ],
             ],
             'CommentLabel' => [
-                'description' => 'What a comment of an issue is (D121). comment: a remark. decision: a choice of the user, with its reason. question: asks the user with its questions. answer: the answers of a user to a question comment, which it replaces. dismissal: the user does not answer a question comment, which it replaces. The server sets question, answer, and dismissal (D124). finding: a fact that the user needs, with its source; research goes into notes. deviation: the work differs from the plan. scope_creep: work that came up and was left out, or was added. review: the findings of a reviewing agent.',
+                'description' => 'What a comment of an issue is (D121). comment: a remark. decision: a choice about the product or the design, with its reason. question: asks the user with its questions. answer: the answers of a user to a question comment, which it replaces. dismissal: the user does not answer a question comment, which it replaces. The server sets question, answer, and dismissal (D124). finding: a fact that the user needs, with its source; research goes into notes. deviation: the work differs from the plan. scope_creep: work that came up and was left out, or was added. review: the findings of a reviewing agent. coordination: an agreement between agents, for example the order of merges; the web UI hides it until the user shows it.',
                 'anyOf' => [
                     [
-                        'enum' => ['comment', 'decision', 'question', 'answer', 'dismissal', 'finding', 'deviation', 'scope_creep', 'review'],
+                        'enum' => ['comment', 'decision', 'question', 'answer', 'dismissal', 'finding', 'deviation', 'scope_creep', 'review', 'coordination'],
                     ],
                     ['type' => 'string'],
                 ],

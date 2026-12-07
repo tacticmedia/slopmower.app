@@ -106,7 +106,10 @@ The statuses are `draft`, `backlog` or `todo`, `in_progress`, `in_review`,
 9. Delivery. After `approved`, the session that built the branch rebases it
    onto the default branch, runs the checks, and merges it as the repository
    does. Then name the commits on the default branch in `result`, and set
-   `done`.
+   `done` with `openQuestionsForUser`: the number of questions to the user
+   that your texts of the issue still hold. Ask each of them as a question
+   comment first, so that the number is 0. The server refuses `done` while a
+   question comment is open.
 
 | `approval` | Plan | Result |
 |---|---|---|
@@ -159,9 +162,16 @@ and on the work in `in_review`.
 A `dismissal` means that the user does not answer: do not ask again. Decide,
 or leave the issue as the user left it.
 
-If the user answers in the session, write a `decision` comment that quotes
-the answer, `replaces` your question comment, and takes the issue back with
-`waitingFor: assignee`. Take an issue back from the user only in this way.
+An answer of the user counts only on the issue page. If the user answers
+in the session, ask the user to answer your question comment on the issue
+page. Do not record the answer as your own comment.
+
+If the user decides something in the session that no question comment
+asks, write a question comment that quotes the user, with your session name
+and the time, and ask the user to answer it on the issue page. If the user
+approves a plan in the session, ask the user to click "Approve plan".
+
+Take an issue back from the user only after one of the entries of step 4.
 
 In Claude Code, the `Monitor` tool does step 4 for you. Give it the
 description `Slopmower project <project key>`, `timeout_ms` 1800000, and the
@@ -250,6 +260,13 @@ parameter.
   child issues in the parent. The parent becomes workflow anchor, not knowledge base.
 - Work on a tracked deliverable goes into its `notes` and its thread, not
   into a new issue.
+- Each question to the user is a question comment. A question in `result`,
+  `notes`, or another comment does not reach the user.
+- Each decision, finding, and deviation is a comment with that label.
+  `notes` names its entry ID and does not repeat it. A `decision` is a
+  choice about the product or the design.
+- An agreement between agents, for example the order of merges, is a
+  `coordination` comment. The web UI hides it until the user shows it.
 - Slopmower holds the development memory: briefs, decisions, plans,
   research, reviews, and deviations, each in the issue where the work
   happened. Do not write them into Markdown files in the repository. The

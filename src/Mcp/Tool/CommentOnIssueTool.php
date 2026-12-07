@@ -26,7 +26,7 @@ use Mcp\Schema\ToolAnnotations;
 #[McpTool(
     name: 'comment_on_issue',
     title: 'Comment on issue',
-    description: 'Add a Markdown comment to the thread of an issue, in any status. The answers of the user to questions replace the comment, with the label answer. When the user does not answer, a comment with the label dismissal replaces it. A replaced comment stays in the history, and get_issue and list_comments leave it out. A comment without waitingFor is never refused on session.',
+    description: 'Add a Markdown comment to the thread of an issue, in any status. Each question to the user is a question comment: a question in another text does not reach the user. The answers of the user to questions replace the comment, with the label answer. When the user does not answer, a comment with the label dismissal replaces it. A replaced comment stays in the history, and get_issue and list_comments leave it out. A comment without waitingFor is never refused on session.',
     annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false),
     outputSchema: BundledSchemas::ISSUE_WRITE_RESULT,
 )]
@@ -50,7 +50,7 @@ final readonly class CommentOnIssueTool
         string $session,
         #[Schema(description: 'Markdown comment, one thing per comment, not started with its label as a word', minLength: 1, maxLength: 65536, pattern: Input::NO_NUL)]
         string $body,
-        #[Schema(description: 'comment: a remark. decision: a choice of the user, with its reason. question, answer, and dismissal: the server sets them, and refuses them on a comment without questions. finding: a fact that the user needs, with its source; research goes into notes. deviation: the work differs from the plan. scope_creep: work that came up and was left out, or was added. review: the findings of a reviewing agent.')]
+        #[Schema(description: 'comment: a remark. decision: a choice about the product or the design, with its reason. question, answer, and dismissal: the server sets them, and refuses them on a comment without questions. finding: a fact that the user needs, with its source; research goes into notes. deviation: the work differs from the plan. scope_creep: work that came up and was left out, or was added. review: the findings of a reviewing agent. coordination: an agreement between agents, for example the order of merges; the web UI hides it until the user shows it.')]
         CommentLabel $label = CommentLabel::Comment,
         #[Schema(description: 'id of a comment of an agent on this issue that no longer holds, in place of a second comment. Replace a question comment to withdraw it', pattern: Input::ULID)]
         ?string $replaces = null,
