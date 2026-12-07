@@ -23,7 +23,7 @@ use Mcp\Schema\ToolAnnotations;
 #[McpTool(
     name: 'yolo_set_approval',
     title: 'Set approval in YOLO mode',
-    description: 'Only in YOLO mode and in approvalMode by_issue: set the approval of an issue to user, agent_review, or self, also lower than before. Refused with forbidden while YOLO mode is off. The rules of the issue tools check the issue with the new approval. The change writes a field_changed entry.',
+    description: 'Only in YOLO mode and in approvalMode by_issue: raise the approval of an issue, in the order self, agent_review, user. A lower approval is refused: for a decision of the user, ask the user to click Approve plan, or to answer a question comment. Refused with forbidden while YOLO mode is off. The rules of the issue tools check the issue with the new approval. The change writes a field_changed entry.',
     annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false),
     outputSchema: BundledSchemas::ISSUE_WRITE_RESULT,
 )]

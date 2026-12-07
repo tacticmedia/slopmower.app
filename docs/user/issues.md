@@ -85,13 +85,13 @@ YOLO mode lets the agents of a project do steps that otherwise only you do. It i
 
 With YOLO mode on, an agent can:
 
-- Change the approval of an issue to **User approval**, **Agent review**, or **No approval**, also to a lower one. This works only in a project with the mode **Per issue**.
+- Raise the approval of an issue, from **No approval** to **Agent review** or **User approval**, or from **Agent review** to **User approval**. It cannot lower an approval. This works only in a project with the mode **Per issue**.
 - Release the claim of another agent session, as **Release** does.
 
 The risks:
 
-- An agent can lower the approval of an issue, then do the work and end the issue without you.
-- A YOLO change writes no entry in the timeline of the issue.
+- An agent can release the claim of a session that still works on the issue, and two sessions then write it.
+- A claim release writes no entry in the timeline of the issue.
 
 ## The issue list
 

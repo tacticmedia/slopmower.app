@@ -7,6 +7,7 @@ namespace App\Entity;
 use App\Doctrine\Embeddable\ActorEmbeddable;
 use App\Domain\Actor\Actor;
 use App\Domain\Actor\ActorKind;
+use App\Domain\Error\InvalidInput;
 use App\Domain\Identity\IssueEntryId;
 use App\Domain\Identity\TenantId;
 use App\Domain\Issue\CommentLabel;
@@ -209,6 +210,36 @@ class IssueEntry implements TenantOwned
         return $this->data[$key] ?? null;
     }
 
+    /**
+     * The answers of a user as the questions of this open question comment, each with its detail (D124).
+     *
+     * @param list<CommentQuestion> $answers Each with an answer
+     *
+     * @return list<CommentQuestion>
+     *
+     * @throws InvalidInput
+     */
+    public function answeredWith(array $answers): array
+    {
+        $questions = $this->openQuestions();
+
+        return array_column($questions, 'question') === array_map(static fn (CommentQuestion $answer): string => trim($answer->question), $answers)
+            ? array_map(static fn (array $question, CommentQuestion $answer): CommentQuestion => new CommentQuestion($question['question'], $question['detail'], trim($answer->answer ?? '')), $questions, $answers)
+            : throw InvalidInput::field('questions', 'Must repeat each question of the question comment, in its order, with its answer.');
+    }
+
+    /**
+     * The questions of this open question comment, each with its detail and without an answer (D124).
+     *
+     * @return list<CommentQuestion>
+     *
+     * @throws InvalidInput
+     */
+    public function dismissedQuestions(): array
+    {
+        return array_map(static fn (array $question): CommentQuestion => new CommentQuestion($question['question'], $question['detail']), $this->openQuestions());
+    }
+
     public function getReplaces(): ?self
     {
         return $this->replaces;
@@ -222,5 +253,21 @@ class IssueEntry implements TenantOwned
     public function getSeq(): ?int
     {
         return $this->seq;
+    }
+
+    /**
+     * @return list<array{question: string, detail: ?string, answer: ?string}>
+     *
+     * @throws InvalidInput
+     */
+    private function openQuestions(): array
+    {
+        $questions = $this->getQuestions();
+
+        if (CommentLabel::Question !== $this->getLabel() || [] === $questions) {
+            throw InvalidInput::field('replaces', 'Is no open question comment.');
+        }
+
+        return $questions;
     }
 }

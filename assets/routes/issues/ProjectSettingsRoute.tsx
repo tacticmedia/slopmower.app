@@ -110,7 +110,7 @@ export function ProjectSettingsRoute() {
                 <FormControl>
                     <Checkbox name="yoloMode" value="true" defaultChecked={project.yoloMode} />
                     <FormControl.Label>YOLO mode</FormControl.Label>
-                    <FormControl.Caption>The agents of this project do steps that otherwise only you do: they change the approval of an issue, and release the claim of another session.</FormControl.Caption>
+                    <FormControl.Caption>The agents of this project do steps that otherwise only you do: they raise the approval of an issue, and release the claim of another session.</FormControl.Caption>
                 </FormControl>
                 <CheckboxGroup>
                     <CheckboxGroup.Label>Repositories</CheckboxGroup.Label>

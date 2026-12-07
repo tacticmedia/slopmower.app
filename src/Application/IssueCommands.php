@@ -186,13 +186,17 @@ final class IssueCommands
     }
 
     /**
-     * `yolo_set_approval` (D148): an agent sets any approval, also a lower one.
+     * `yolo_set_approval` (D148, D165): an agent raises the approval, also to agent_review.
      *
      * @throws NotFound|Forbidden|InvalidInput
      */
     public function setApprovalInYoloMode(IssueKey $key, ApprovalMode $approval, Actor $actor, string $session): Issue
     {
         return $this->write($key, $actor, $session, function (Issue $issue, \DateTimeImmutable $now) use ($approval, $actor, $session): void {
+            if (ApprovalMode::ByIssue === $issue->getProject()->getApprovalMode() && ApprovalMode::ByIssue !== $approval && $approval->isLowerThan($issue->getApprovalMode())) {
+                throw InvalidInput::field('approval', 'In YOLO mode an agent only raises the approval, in the order self, agent_review, user. For a decision of the user, ask the user to click Approve plan, or to answer a question comment.');
+            }
+
             $oldApproval = $issue->getApproval();
 
             if (self::changeApproval($issue, $approval, $actor, $now, anyApproval: true)) {
@@ -216,7 +220,7 @@ final class IssueCommands
 
             if ($after->status !== $before->status && IssueStatus::WontDo === $after->status) {
                 foreach ($this->openQuestionComments($issue) as $asked) {
-                    $this->entityManager->persist(IssueEntry::comment($issue, $actor, $session, "Dismissed: the issue is won't do.", CommentLabel::Dismissal, $now, $asked, self::dismissed($asked)));
+                    $this->entityManager->persist(IssueEntry::comment($issue, $actor, $session, "Dismissed: the issue is won't do.", CommentLabel::Dismissal, $now, $asked, $asked->dismissedQuestions()));
                 }
             }
         }, setsStatus: true, note: $note, reviewer: $reviewer);
@@ -316,9 +320,9 @@ final class IssueCommands
 
             $replaced = null === $replaces ? null : $this->replaceable($issue, $replaces, $actor);
             [$label, $questions] = match (true) {
-                $dismiss => [CommentLabel::Dismissal, self::dismissed($replaced)],
+                $dismiss => [CommentLabel::Dismissal, ($replaced ?? throw InvalidInput::field('replaces', 'A dismissal needs the ID of the question comment that it dismisses.'))->dismissedQuestions()],
                 [] === $questions => [$label, []],
-                ActorKind::User === $actor->kind => [CommentLabel::Answer, self::answers($questions, $replaced)],
+                ActorKind::User === $actor->kind => [CommentLabel::Answer, ($replaced ?? throw InvalidInput::field('replaces', 'Answers need the ID of the question comment that they answer.'))->answeredWith($questions)],
                 default => [CommentLabel::Question, array_map(static fn (CommentQuestion $question): CommentQuestion => new CommentQuestion(trim($question->question), $question->detail), $questions)],
             };
 
@@ -471,52 +475,6 @@ final class IssueCommands
     }
 
     /**
-     * The answers of a user as the questions of the open question comment $asked, each with its detail (D124).
-     *
-     * @param list<CommentQuestion> $answers Each with an answer
-     *
-     * @return list<CommentQuestion>
-     *
-     * @throws InvalidInput
-     */
-    private static function answers(array $answers, ?IssueEntry $asked): array
-    {
-        $questions = self::openQuestions($asked, 'Answers need the ID of the question comment that they answer.');
-
-        return array_column($questions, 'question') === array_map(static fn (CommentQuestion $answer): string => trim($answer->question), $answers)
-            ? array_map(static fn (array $question, CommentQuestion $answer): CommentQuestion => new CommentQuestion($question['question'], $question['detail'], trim($answer->answer ?? '')), $questions, $answers)
-            : throw InvalidInput::field('questions', 'Must repeat each question of the question comment, in its order, with its answer.');
-    }
-
-    /**
-     * The questions of the open question comment $asked, each with its detail and without an answer (D124).
-     *
-     * @return list<CommentQuestion>
-     *
-     * @throws InvalidInput
-     */
-    private static function dismissed(?IssueEntry $asked): array
-    {
-        return array_map(static fn (array $question): CommentQuestion => new CommentQuestion($question['question'], $question['detail']), self::openQuestions($asked, 'A dismissal needs the ID of the question comment that it dismisses.'));
-    }
-
-    /**
-     * @return list<array{question: string, detail: ?string, answer: ?string}>
-     *
-     * @throws InvalidInput
-     */
-    private static function openQuestions(?IssueEntry $asked, string $withoutReplaces): array
-    {
-        $questions = $asked?->getQuestions() ?? [];
-
-        return match (true) {
-            null === $asked => throw InvalidInput::field('replaces', $withoutReplaces),
-            CommentLabel::Question !== $asked->getLabel() || [] === $questions => throw InvalidInput::field('replaces', 'Is no open question comment.'),
-            default => $questions,
-        };
-    }
-
-    /**
      * @return list<IssueEntry> The question comments of $issue with questions that no comment replaced, oldest first
      */
     private function openQuestionComments(Issue $issue): array
@@ -617,8 +575,8 @@ final class IssueCommands
 
     /**
      * D129: only in a by_issue project. With $anyApproval the caller sets any approval: the one that the project gives a
-     * new issue (D158), or the one of YOLO mode (D148). Else an agent sets only user, so it never lowers the approval of a
-     * plan that it wrote.
+     * new issue (D158), or a higher one in YOLO mode (D165). Else an agent sets only user, so it never lowers the approval
+     * of a plan that it wrote.
      *
      * @return bool Whether the stored approval changed
      *

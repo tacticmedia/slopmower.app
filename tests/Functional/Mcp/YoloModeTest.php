@@ -27,6 +27,7 @@ final class YoloModeTest extends WebTestCase
 
     private const string HOLDER = 'billing-3f9a';
     private const string OTHER = 'billing-77c0';
+    private const string ISSUE = 'issue.schema.json#/$defs/IssueWriteResult';
     private const string YOLO_MODE_OFF = 'YOLO mode must be enabled by the user. Please ask the user to go to Project Settings and tick the YOLO mode checkbox';
 
     private KernelBrowser $client;
@@ -57,20 +58,42 @@ final class YoloModeTest extends WebTestCase
         self::assertSame(['user', self::HOLDER], [$issue['approval'], $issue['claim']['session']]);
     }
 
-    #[TestDox('In YOLO mode, yolo_set_approval lowers the approval that update_issue only raises, writes a field_changed entry, and takes the claim')]
-    public function testSetApproval(): void
+    #[TestDox('In YOLO mode, yolo_set_approval raises self to agent_review, which update_issue refuses, writes a field_changed entry, and takes the claim')]
+    public function testRaiseApproval(): void
     {
         $this->turnOnYoloMode();
+        self::assertApiResponse(self::apiRequest($this->client, 'PATCH', '/api/v1/issues/SM-1', ['approval' => 'self']), 200, self::ISSUE);
 
-        $refused = self::assertToolError($this->mcp->callTool('update_issue', ['issue' => 'SM-1', 'session' => self::HOLDER, 'approval' => 'self']), 'invalid_input');
-        $lowered = $this->call('yolo_set_approval', ['issue' => 'SM-1', 'session' => self::HOLDER, 'approval' => 'self']);
-        $byOther = self::assertToolError($this->mcp->callTool('yolo_set_approval', ['issue' => 'SM-1', 'session' => self::OTHER, 'approval' => 'agent_review']), 'invalid_input');
+        $refused = self::assertToolError($this->mcp->callTool('update_issue', ['issue' => 'SM-1', 'session' => self::HOLDER, 'approval' => 'agent_review']), 'invalid_input');
+        $raised = $this->call('yolo_set_approval', ['issue' => 'SM-1', 'session' => self::HOLDER, 'approval' => 'agent_review']);
+        $byOther = self::assertToolError($this->mcp->callTool('yolo_set_approval', ['issue' => 'SM-1', 'session' => self::OTHER, 'approval' => 'user']), 'invalid_input');
         $entry = array_last($this->call('get_issue', ['issue' => 'SM-1', 'history' => true] + self::WHOLE_ISSUE)['thread']);
 
         self::assertSame(['approval'], array_column($refused['details']['violations'] ?? [], 'field'));
-        self::assertSame(['self', self::HOLDER], [$lowered['approval'], $lowered['claim']['session']]);
+        self::assertSame(['agent_review', self::HOLDER], [$raised['approval'], $raised['claim']['session']]);
         self::assertSame(['session'], array_column($byOther['details']['violations'] ?? [], 'field'));
-        self::assertSame(['field_changed', 'agent', 'approval', 'user', 'self'], [$entry['kind'] ?? null, $entry['actor']['kind'] ?? null, $entry['field'] ?? null, $entry['oldValue'] ?? null, $entry['newValue'] ?? null]);
+        self::assertSame(['field_changed', 'agent', 'approval', 'self', 'agent_review'], [$entry['kind'] ?? null, $entry['actor']['kind'] ?? null, $entry['field'] ?? null, $entry['oldValue'] ?? null, $entry['newValue'] ?? null]);
+    }
+
+    #[TestDox('In YOLO mode, yolo_set_approval refuses a lower approval with the way to the user, and a user still lowers it')]
+    public function testLowerApprovalRefused(): void
+    {
+        $this->turnOnYoloMode();
+
+        $refusals = [
+            self::assertToolError($this->mcp->callTool('yolo_set_approval', ['issue' => 'SM-1', 'session' => self::HOLDER, 'approval' => 'self']), 'invalid_input'),
+            self::assertToolError($this->mcp->callTool('yolo_set_approval', ['issue' => 'SM-1', 'session' => self::HOLDER, 'approval' => 'agent_review']), 'invalid_input'),
+        ];
+        $unchanged = $this->call('get_issue', ['issue' => 'SM-1']);
+        $byUser = self::assertApiResponse(self::apiRequest($this->client, 'PATCH', '/api/v1/issues/SM-1', ['approval' => 'self']), 200, self::ISSUE);
+
+        foreach ($refusals as $refusal) {
+            self::assertSame(['approval'], array_column($refusal['details']['violations'] ?? [], 'field'));
+            self::assertStringContainsString('ask the user to click Approve plan, or to answer a question comment', $refusal['message']);
+        }
+
+        self::assertSame('user', $unchanged['issue']['approval']);
+        self::assertSame('self', $byUser['approval']);
     }
 
     #[TestDox('In YOLO mode, yolo_release_claim removes the claim of another session, which the next write takes')]

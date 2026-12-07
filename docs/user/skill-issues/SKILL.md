@@ -42,7 +42,7 @@ This skill has the workflow. The rules of each call are in three places:
 | `link_issues` | Link two issues, or say that one waits for the other |
 | `approve_plan` | Record the approval of a plan |
 | `get_issue_updates` | Learn what others wrote since your last cursor |
-| `yolo_set_approval` | In YOLO mode: set any approval of an issue |
+| `yolo_set_approval` | In YOLO mode: raise the approval of an issue |
 | `yolo_release_claim` | In YOLO mode: remove the claim of any session |
 
 An issue key is the project key, a hyphen, and a number, for example `SM-12`.
@@ -198,8 +198,9 @@ In a project with YOLO mode on, you do steps that otherwise only the user
 does. The resource `slopmower://yolo_mode` and `yoloMode` of `list_projects`
 tell you whether it is on.
 
-- `yolo_set_approval`: when an issue waits for the user only because of its
-  approval.
+- `yolo_set_approval`: to raise the approval of an issue. It never lowers
+  one. A decision of the user needs the user: Approve plan, or an answer to
+  a question comment.
 - `yolo_release_claim`: when another session holds an issue that you must
   take, for example after that session ended.
 - Name each YOLO action in `notes`.
