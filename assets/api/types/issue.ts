@@ -140,6 +140,8 @@ export type IssueEntry = {
     newValue: string | null;
     /** The entry that this entry replaced. */
     replaces: Ulid | null;
+    /** A comment that replaces another: one line on why the comment changed (D171). */
+    reason: string | null;
     /** The entry that replaced this entry. Null for a current entry. */
     replacedBy: Ulid | null;
 };

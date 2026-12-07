@@ -3253,6 +3253,10 @@ final class BundledSchemas
                         ],
                         'description' => 'The ID of the entry that this entry replaced. section_changed: the entry of the version before it. comment: the comment that its writer named, for the labels answer and dismissal the question comment. Else null.',
                     ],
+                    'reason' => [
+                        'type' => ['string', 'null'],
+                        'description' => 'A comment that replaces another: one line on why the comment changed (D171). Else null.',
+                    ],
                     'replacedBy' => [
                         'anyOf' => [
                             ['$ref' => '#/$defs/Ulid'],
@@ -3620,6 +3624,10 @@ final class BundledSchemas
                             ['type' => 'null'],
                         ],
                         'description' => 'The ID of the entry that this entry replaced. section_changed: the entry of the version before it. comment: the comment that its writer named, for the labels answer and dismissal the question comment. Else null.',
+                    ],
+                    'reason' => [
+                        'type' => ['string', 'null'],
+                        'description' => 'A comment that replaces another: one line on why the comment changed (D171). Else null.',
                     ],
                     'replacedBy' => [
                         'anyOf' => [

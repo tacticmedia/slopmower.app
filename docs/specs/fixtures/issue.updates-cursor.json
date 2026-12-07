@@ -55,6 +55,7 @@
         "oldValue": null,
         "newValue": null,
         "replaces": "01K7F3FZH3J4K5M6N7P8Q9R0S1",
+        "reason": null,
         "replacedBy": null
       }
     },
@@ -110,6 +111,7 @@
         "oldValue": null,
         "newValue": null,
         "replaces": null,
+        "reason": null,
         "replacedBy": null
       }
     },
@@ -165,6 +167,7 @@
         "oldValue": null,
         "newValue": null,
         "replaces": null,
+        "reason": null,
         "replacedBy": null
       }
     }

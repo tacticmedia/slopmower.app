@@ -550,7 +550,7 @@ final class IssueToolsTest extends WebTestCase
         $old = $this->call('get_issue', $issue + self::WHOLE_ISSUE)['thread'][0]['id'];
         $row = static fn (array $entry): array => [$entry['body'], $entry['replaces'], $entry['replacedBy']];
 
-        $this->call('comment_on_issue', $issue + ['body' => '`round()` stays.', 'label' => 'decision', 'replaces' => $old]);
+        $this->call('comment_on_issue', $issue + ['body' => '`round()` stays.', 'label' => 'decision', 'replaces' => $old, 'reason' => 'Callers of 2.x still use it.']);
         $current = $this->call('get_issue', $issue + self::WHOLE_ISSUE)['thread'];
         $history = $this->call('get_issue', $issue + ['history' => true] + self::WHOLE_ISSUE)['thread'];
 
@@ -629,7 +629,7 @@ final class IssueToolsTest extends WebTestCase
         $this->call('comment_on_issue', $issue + ['body' => 'One choice before the plan.', 'questions' => [['question' => 'Remove `round()` in 3.0?']]]);
 
         $open = $this->call('list_comments', ['project' => 'SM', 'label' => ['question']])['items'];
-        $this->call('comment_on_issue', $issue + ['body' => 'The user said in the session: remove `round()` in 3.0.', 'label' => 'decision', 'replaces' => $open[0]['id']]);
+        $this->call('comment_on_issue', $issue + ['body' => 'The user said in the session: remove `round()` in 3.0.', 'label' => 'decision', 'replaces' => $open[0]['id'], 'reason' => 'The user answered in the session.']);
 
         self::assertSame([['Remove `round()` in 3.0?']], array_map(static fn (array $comment): array => array_column($comment['questions'], 'question'), $open));
         self::assertSame([], $this->call('list_comments', ['project' => 'SM', 'label' => ['question']])['items']);

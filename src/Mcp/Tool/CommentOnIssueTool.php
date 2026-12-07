@@ -54,6 +54,8 @@ final readonly class CommentOnIssueTool
         CommentLabel $label = CommentLabel::Comment,
         #[Schema(description: 'id of a comment of an agent on this issue that no longer holds, in place of a second comment. Replace a question comment to withdraw it', pattern: Input::ULID)]
         ?string $replaces = null,
+        #[Schema(description: 'With replaces: one line on why the comment changes. Required to replace a decision, a deviation, a finding, or a question comment', minLength: 1, maxLength: 200, pattern: Input::NO_NUL)]
+        ?string $reason = null,
         #[Schema(description: 'Questions for the user, each answered with Yes, No, or text: one decision per question, your recommendation in detail. Send waitingFor requester with them', items: Input::QUESTION, maxItems: 10)]
         array $questions = [],
         #[Schema(description: 'requester or assignee: hand the issue to this party in the status that it has')]
@@ -61,10 +63,10 @@ final readonly class CommentOnIssueTool
     ): CallToolResult {
         $asked = array_map(static fn (array $item): CommentQuestion => new CommentQuestion($item['question'], $item['detail'] ?? null), $questions);
 
-        return $this->toolCall->run('comment_on_issue', function () use ($issue, $session, $body, $label, $replaces, $asked, $waitingFor): IssueWriteResult {
+        return $this->toolCall->run('comment_on_issue', function () use ($issue, $session, $body, $label, $replaces, $reason, $asked, $waitingFor): IssueWriteResult {
             $actor = $this->currentActor->get();
 
-            $comment = $this->issueCommands->comment(IssueKey::fromString($issue, 'issue'), $body, $label, $actor, $session, null === $replaces ? null : IssueEntryId::fromString($replaces, 'replaces'), $asked, waitingFor: $waitingFor);
+            $comment = $this->issueCommands->comment(IssueKey::fromString($issue, 'issue'), $body, $label, $actor, $session, null === $replaces ? null : IssueEntryId::fromString($replaces, 'replaces'), $asked, waitingFor: $waitingFor, reason: $reason);
 
             return $this->issues->writeResult($comment->getIssue(), $actor, $comment->getId());
         });

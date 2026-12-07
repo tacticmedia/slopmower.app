@@ -18,6 +18,7 @@ use App\Domain\Issue\IssueStatus;
 use App\Domain\Issue\Material;
 use App\Domain\Issue\WaitingFor;
 use App\Domain\Request\CommentQuestion;
+use App\Domain\Request\RequestDecider;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -99,10 +100,37 @@ class IssueEntry implements TenantOwned
     /**
      * @param list<CommentQuestion> $questions
      * @param IssueEntryId|null     $planRevision The plan revision that a request for changes rejects (D136)
+     * @param string|null           $reason       One line on why the comment replaces $replaces (D171)
+     *
+     * @throws InvalidInput
      */
-    public static function comment(Issue $issue, Actor $actor, ?string $session, string $body, CommentLabel $label, \DateTimeImmutable $createdAt, ?self $replaces = null, array $questions = [], ?IssueEntryId $planRevision = null): self
+    public static function comment(Issue $issue, Actor $actor, ?string $session, string $body, CommentLabel $label, \DateTimeImmutable $createdAt, ?self $replaces = null, array $questions = [], ?IssueEntryId $planRevision = null, ?string $reason = null): self
     {
-        return new self($issue, $actor, $session, IssueEntryKind::Comment, $body, null === $planRevision ? [] : ['planRevision' => $planRevision->toString()], $createdAt, $label, $replaces, $questions);
+        $violations = RequestDecider::titleViolations($reason, 'reason');
+
+        if ([] !== $violations) {
+            throw new InvalidInput($violations);
+        }
+
+        if (null !== $reason && null === $replaces) {
+            throw InvalidInput::field('reason', 'A reason goes only with replaces.');
+        }
+
+        if (null === $reason && true === $replaces?->needsReasonToReplace($actor)) {
+            throw InvalidInput::field('reason', 'A replacement of a decision, a deviation, a finding, or a question comment needs a reason: one line on why the comment changes.');
+        }
+
+        return new self($issue, $actor, $session, IssueEntryKind::Comment, $body, ['planRevision' => $planRevision?->toString(), 'reason' => null === $reason ? null : trim($reason)], $createdAt, $label, $replaces, $questions);
+    }
+
+    /**
+     * D171: a replacement of a decision, a deviation, or a finding, and the replacement of a question comment by an
+     * agent, which withdraws or rewords the question. The answers and the dismissal of a user need none.
+     */
+    public function needsReasonToReplace(Actor $by): bool
+    {
+        return \in_array($this->label, [CommentLabel::Decision, CommentLabel::Deviation, CommentLabel::Finding], true)
+            || (ActorKind::Agent === $by->kind && CommentLabel::Question === $this->label);
     }
 
     /**

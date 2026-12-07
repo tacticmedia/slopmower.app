@@ -776,6 +776,17 @@
           ],
           "description": "The ID of a comment of this issue that the new comment replaces. Absent or null: the comment replaces none. Required with answers and with dismiss: the open question comment that they answer or dismiss."
         },
+        "reason": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/Title"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "With replaces: one line on why the comment changes. Required to replace a decision, a deviation, or a finding, and for an agent to replace a question comment (D171). Refused without replaces."
+        },
         "questions": {
           "type": "array",
           "items": {

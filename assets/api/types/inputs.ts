@@ -186,6 +186,8 @@ export type IssueCommentInput = {
     label?: CommentLabel | null;
     /** The comment of the issue that this comment replaces. With answers or `dismiss`: the open question comment. */
     replaces?: Ulid | null;
+    /** With `replaces`: one line on why the comment changes. Required to replace a decision, a deviation, or a finding, and for an agent to replace a question comment (D171). */
+    reason?: string | null;
     /** At most 10. An agent asks without answers; a user answers every question of the comment of `replaces`. */
     questions?: QuestionInput[];
     /** A user does not answer the open question comment of `replaces` (D124). */

@@ -77,6 +77,18 @@ test.describe('Issue hand-back', () => {
         await expect(page.getByTestId('waiting-label').first()).toHaveText('Waiting for jan');
     });
 
+    test('A reworded question comment shows the reason of the agent and links the earlier comment', async ({ page, api }) => {
+        const issues = new FakeIssues(api);
+        issues.add(issueDetail({ waitingFor: 'requester' }));
+        const asked = issues.agentAsks(ISSUE_KEY, 'Two choices before the test.', QUESTIONS);
+        issues.agentAsks(ISSUE_KEY, 'One choice before the test.', QUESTIONS.slice(1), asked.id, 'BILL-9 covers the shipping totals.');
+        await page.goto(`/issues/${ISSUE_KEY}`);
+        const reason = page.getByTestId('replacement-reason');
+
+        await expect(reason).toHaveText('Replaces an earlier comment: BILL-9 covers the shipping totals.');
+        await expect(reason.getByRole('link', { name: 'earlier comment' })).toHaveAttribute('href', new RegExp(`#entry-${asked.id}$`));
+    });
+
     test('On an issue that waits for the agent, the answer form has only "Send answers"', async ({ page, api }) => {
         const issues = new FakeIssues(api);
         issues.add(issueDetail());

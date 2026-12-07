@@ -203,6 +203,11 @@ function TimelineEntry({
     const text = (entry.body ?? entry.note ?? entry.reviewNote ?? '').trim();
     const content = ('' !== text || entry.questions.length > 0) && (
         <div className={styles.entryText}>
+            {null !== entry.reason && null !== entry.replaces && (
+                <p className={styles.muted} data-testid="replacement-reason">
+                    Replaces an <EntryLink id={entry.replaces}>earlier comment</EntryLink>: {entry.reason}
+                </p>
+            )}
             {'' !== text && <MarkdownBody markdown={text} />}
             {entry.questions.length > 0 && <QuestionList questions={entry.questions} />}
         </div>

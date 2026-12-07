@@ -171,6 +171,7 @@ final class IssueThread
             'oldValue' => $entry->get('oldValue'),
             'newValue' => $entry->get('newValue'),
             'replaces' => $replaces,
+            'reason' => $entry->get('reason'),
             'replacedBy' => $replacedBy,
         ];
     }

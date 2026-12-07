@@ -265,6 +265,9 @@ parameter.
 - Each decision, finding, and deviation is a comment with that label.
   `notes` names its entry ID and does not repeat it. A `decision` is a
   choice about the product or the design.
+- To change a decision, a finding, a deviation, or your question comment,
+  replace it with `replaces` and a one-line `reason` that says why it
+  changes.
 - An agreement between agents, for example the order of merges, is a
   `coordination` comment. The web UI hides it until the user shows it.
 - Slopmower holds the development memory: briefs, decisions, plans,

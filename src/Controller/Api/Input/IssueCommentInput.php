@@ -11,7 +11,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * inputs.schema.json#/$defs/IssueCommentInput. {@see \App\Application\IssueCommands::comment()} checks the body,
- * `questions`, `dismiss` (D124), `waitingFor`, and `planRevision` (D136).
+ * `questions`, `dismiss` (D124), `waitingFor`, `planRevision` (D136), and `reason` (D171).
  */
 final readonly class IssueCommentInput
 {
@@ -32,6 +32,7 @@ final readonly class IssueCommentInput
         public ?string $planRevision = null,
         #[Assert\Length(min: 1, max: 64)]
         public ?string $session = null,
+        public ?string $reason = null,
     ) {
     }
 }

@@ -378,10 +378,10 @@ export class FakeIssues {
         this.#write(detail, {}, { ...entry('comment', { body, label: 'comment' }), actor: detail.issue.createdBy });
     }
 
-    /** As an agent with `comment_on_issue` and `questions`: an open question comment, which replaces the comment `replaces`. */
-    agentAsks(issueKey: string, body: string, questions: Question[], replaces: string | null = null): IssueEntry {
+    /** As an agent with `comment_on_issue` and `questions`: an open question comment, which replaces the comment `replaces` for `reason`. */
+    agentAsks(issueKey: string, body: string, questions: Question[], replaces: string | null = null, reason: string | null = null): IssueEntry {
         const detail = this.#stored(issueKey);
-        const asked = { ...entry('comment', { body, label: 'question', questions, replaces }), actor: detail.issue.createdBy };
+        const asked = { ...entry('comment', { body, label: 'question', questions, replaces, reason }), actor: detail.issue.createdBy };
         this.#write(detail, {}, asked);
 
         return asked;
@@ -488,6 +488,7 @@ function entry(kind: IssueEntry['kind'], fields: Partial<IssueEntry>): IssueEntr
         oldValue: null,
         newValue: null,
         replaces: null,
+        reason: null,
         replacedBy: null,
         ...fields,
     };

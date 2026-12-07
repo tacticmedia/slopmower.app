@@ -233,7 +233,7 @@ final class IssueCommands
 
             if ($after->status !== $before->status && IssueStatus::WontDo === $after->status) {
                 foreach ($this->openQuestionComments($issue) as $asked) {
-                    $this->entityManager->persist(IssueEntry::comment($issue, $actor, $session, "Dismissed: the issue is won't do.", CommentLabel::Dismissal, $now, $asked, $asked->dismissedQuestions()));
+                    $this->entityManager->persist(IssueEntry::comment($issue, $actor, $session, "Dismissed: the issue is won't do.", CommentLabel::Dismissal, $now, $asked, $asked->dismissedQuestions(), reason: "The issue is won't do."));
                 }
             }
         }, setsStatus: true, note: $note, reviewer: $reviewer);
@@ -294,10 +294,10 @@ final class IssueCommands
      *
      * @throws NotFound|InvalidInput
      */
-    public function comment(IssueKey $key, string $body, CommentLabel $label, Actor $actor, ?string $session, ?IssueEntryId $replaces = null, array $questions = [], bool $dismiss = false, ?WaitingFor $waitingFor = null, ?IssueEntryId $planRevision = null): IssueEntry
+    public function comment(IssueKey $key, string $body, CommentLabel $label, Actor $actor, ?string $session, ?IssueEntryId $replaces = null, array $questions = [], bool $dismiss = false, ?WaitingFor $waitingFor = null, ?IssueEntryId $planRevision = null, ?string $reason = null): IssueEntry
     {
         $comment = null;
-        $this->transactional(function (\DateTimeImmutable $now) use ($key, $body, $label, $actor, $session, $replaces, $questions, $dismiss, $waitingFor, $planRevision, &$comment): array {
+        $this->transactional(function (\DateTimeImmutable $now) use ($key, $body, $label, $actor, $session, $replaces, $questions, $dismiss, $waitingFor, $planRevision, $reason, &$comment): array {
             $this->issues->project($key->projectKey, LockMode::PESSIMISTIC_WRITE);
             $issue = $this->issues->issue($key, LockMode::PESSIMISTIC_WRITE);
 
@@ -351,7 +351,7 @@ final class IssueCommands
                 throw InvalidInput::field('planRevision', 'The plan changed after this revision. Read the plan again.');
             }
 
-            $comment = IssueEntry::comment($issue, $actor, $session, $dismiss && '' === trim($body) ? 'Dismissed.' : $body, $label, $now, $replaced, $questions, $planRevision);
+            $comment = IssueEntry::comment($issue, $actor, $session, $dismiss && '' === trim($body) ? 'Dismissed.' : $body, $label, $now, $replaced, $questions, $planRevision, $reason);
             $this->entityManager->persist($comment);
             $issue->touch($now);
             $issue->recordActivity($now);

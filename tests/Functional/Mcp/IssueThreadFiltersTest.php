@@ -56,7 +56,7 @@ final class IssueThreadFiltersTest extends WebTestCase
         $this->call('create_issue', ['project' => 'SM', 'title' => 'Round invoice totals once', 'category' => 'change', 'problem' => self::PROBLEM, 'status' => 'todo']);
         $this->replaced = (string) $this->call('comment_on_issue', ['issue' => 'SM-1', 'body' => 'Round once per invoice.', 'label' => 'decision'])['entryId'];
         $this->finding = (string) $this->call('comment_on_issue', ['issue' => 'SM-1', 'body' => self::FINDING, 'label' => 'finding'])['entryId'];
-        $this->decision = (string) $this->call('comment_on_issue', ['issue' => 'SM-1', 'body' => self::DECISION, 'label' => 'decision', 'replaces' => $this->replaced])['entryId'];
+        $this->decision = (string) $this->call('comment_on_issue', ['issue' => 'SM-1', 'body' => self::DECISION, 'label' => 'decision', 'replaces' => $this->replaced, 'reason' => 'The plan rounds once per invoice.'])['entryId'];
         $this->call('set_issue_status', ['issue' => 'SM-1', 'status' => 'backlog', 'note' => self::NOTE]);
     }
 

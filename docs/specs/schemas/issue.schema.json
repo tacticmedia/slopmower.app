@@ -358,7 +358,7 @@
     },
     "IssueEntry": {
       "type": "object",
-      "required": ["id", "kind", "label", "actor", "session", "createdAt", "body", "chars", "questions", "section", "from", "to", "waitingFor", "note", "reviewer", "reviewNote", "planRevision", "planSession", "field", "oldValue", "newValue", "replaces", "replacedBy"],
+      "required": ["id", "kind", "label", "actor", "session", "createdAt", "body", "chars", "questions", "section", "from", "to", "waitingFor", "note", "reviewer", "reviewNote", "planRevision", "planSession", "field", "oldValue", "newValue", "replaces", "reason", "replacedBy"],
       "description": "One entry of the thread of an issue. The thread only grows: a new version replaces an entry, and the replaced entry stays.",
       "properties": {
         "id": {
@@ -520,6 +520,11 @@
             }
           ],
           "description": "The ID of the entry that this entry replaced. section_changed: the entry of the version before it. comment: the comment that its writer named, for the labels answer and dismissal the question comment. Else null."
+        },
+        "reason": {
+          "type": ["string", "null"],
+          "maxLength": 200,
+          "description": "A comment that replaces another: one line on why the comment changed (D171). Else null."
         },
         "replacedBy": {
           "anyOf": [

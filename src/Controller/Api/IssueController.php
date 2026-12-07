@@ -112,7 +112,7 @@ final class IssueController extends AbstractController
         $replaces = null === $input->replaces ? null : IssueEntryId::fromString($input->replaces, 'replaces');
         $planRevision = null === $input->planRevision ? null : IssueEntryId::fromString($input->planRevision, 'planRevision');
 
-        $comment = $this->commands->comment($issue->getKey(), $input->body, $input->label ?? CommentLabel::Comment, $actor, $input->session, $replaces, $input->questions ?? [], $input->dismiss, $input->waitingFor, $planRevision);
+        $comment = $this->commands->comment($issue->getKey(), $input->body, $input->label ?? CommentLabel::Comment, $actor, $input->session, $replaces, $input->questions ?? [], $input->dismiss, $input->waitingFor, $planRevision, $input->reason);
 
         return $this->json($this->issues->writeResult($comment->getIssue(), $actor, $comment->getId()), Response::HTTP_CREATED);
     }
