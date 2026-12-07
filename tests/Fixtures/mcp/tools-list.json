@@ -35,7 +35,7 @@
                         "string"
                     ],
                     "default": null,
-                    "description": "The agent or subagent that reviewed the plan, never its author. Required in agent_review. None in self",
+                    "description": "The session name of the reviewing agent. A reviewer subagent uses its own: the session of its parent, a hyphen, r, and 4 hex digits. Refused when it is the session of this call or the session that wrote the plan. Required in agent_review. None in self",
                     "minLength": 1,
                     "maxLength": 64,
                     "pattern": "^[^\\x00]*$"
@@ -48,7 +48,7 @@
                 "reviewNote"
             ]
         },
-        "description": "Record the approval of the plan of an issue. Refused in the approval user, for an issue without a plan, and for a planRevision that is not the newest.",
+        "description": "Record the approval of the plan of an issue. The builder sends it, because it holds the claim. Refused in the approval user, for an issue without a plan, for a planRevision that is not the newest, and for a reviewer that is the session of the call or the session that wrote the plan.",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,
@@ -1480,7 +1480,7 @@
                         "string"
                     ],
                     "default": null,
-                    "description": "The agent or subagent that reviewed the result, never you. Required in agent_review for approved, wont_do, and done not from approved",
+                    "description": "The session name of the agent that reviewed the result. A reviewer subagent uses its own: the session of its parent, a hyphen, r, and 4 hex digits. Refused when it is the session of this call or the session that wrote the plan. Required in agent_review for approved, wont_do, and done not from approved, and for wont_do of a bug",
                     "minLength": 1,
                     "maxLength": 64,
                     "pattern": "^[^\\x00]*$"
@@ -1492,7 +1492,7 @@
                 "status"
             ]
         },
-        "description": "Move an issue to another status, or hand it to the other party in the status that it has. The server checks the state after the move: backlog, todo, in_progress, in_review, approved, and done need problem; in_progress, in_review, approved, and done need a plan that is approved as the approval of the issue says; in_review, approved, and done need result. approved, done, and wont_do from an agent are refused in the approval user. done from approved is free in each approval. A refusal is invalid_input on the field of the rule. allowedStatuses lists the other statuses that you can set now.",
+        "description": "Move an issue to another status, or hand it to the other party in the status that it has. The server checks the state after the move: backlog, todo, in_progress, in_review, approved, and done need problem; in_progress, in_review, approved, and done need a plan that is approved as the approval of the issue says; in_review, approved, and done need result. approved, done, and wont_do from an agent are refused in the approval user. In agent_review an agent sets approved and done only from in_review. wont_do of a bug from an agent needs a reviewer in every approval. A reviewer is never the session of the call or the session that wrote the plan. done from approved is free in each approval. A refusal is invalid_input on the field of the rule. allowedStatuses lists the other statuses that you can set now.",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,

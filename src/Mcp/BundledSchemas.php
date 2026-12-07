@@ -3695,7 +3695,7 @@ final class BundledSchemas
                     ],
                     'reviewer' => [
                         'type' => ['string', 'null'],
-                        'description' => 'status_changed and plan_approved: the name of the reviewing agent, when one was given.',
+                        'description' => 'status_changed and plan_approved: the session name of the reviewing agent, when one was given (D166).',
                     ],
                     'reviewNote' => [
                         'type' => ['string', 'null'],
@@ -3707,6 +3707,10 @@ final class BundledSchemas
                             ['type' => 'null'],
                         ],
                         'description' => 'plan_approved: the plan revision that the approval read. comment with the label review: the plan revision that the request asks to change (D136). Else null.',
+                    ],
+                    'planSession' => [
+                        'type' => ['string', 'null'],
+                        'description' => 'plan_approved: the agent session that wrote the plan revision, to compare with the reviewer (D166). Null for a plan of a user or of an entry without a session, and on an entry of another kind.',
                     ],
                     'field' => [
                         'anyOf' => [
@@ -4118,7 +4122,7 @@ final class BundledSchemas
                     ],
                     'reviewer' => [
                         'type' => ['string', 'null'],
-                        'description' => 'status_changed and plan_approved: the name of the reviewing agent, when one was given.',
+                        'description' => 'status_changed and plan_approved: the session name of the reviewing agent, when one was given (D166).',
                     ],
                     'reviewNote' => [
                         'type' => ['string', 'null'],
@@ -4130,6 +4134,10 @@ final class BundledSchemas
                             ['type' => 'null'],
                         ],
                         'description' => 'plan_approved: the plan revision that the approval read. comment with the label review: the plan revision that the request asks to change (D136). Else null.',
+                    ],
+                    'planSession' => [
+                        'type' => ['string', 'null'],
+                        'description' => 'plan_approved: the agent session that wrote the plan revision, to compare with the reviewer (D166). Null for a plan of a user or of an entry without a session, and on an entry of another kind.',
                     ],
                     'field' => [
                         'anyOf' => [

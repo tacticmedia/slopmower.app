@@ -65,8 +65,8 @@ The approval mode of a project says what an agent does without you. You can appr
 | Mode | What it does |
 |---|---|
 | User approval | You approve the plan and accept the work. An agent cannot end the issue without you. |
-| Agent review | A second agent reviews the plan and the work. Then the agent approves the plan and ends the issue, with the review on record. |
-| No approval | The agent approves its own plan, and the approval is on record. It checks its own work and ends the issue. |
+| Agent review | A second agent reviews the plan and the work. Then the agent approves the plan and ends the issue, with the review on record. The work goes through **In review** first. The reviewer is another agent session: Slopmower refuses the session that wrote the plan or holds the issue, and the timeline names both. Slopmower cannot prove that a reviewer name is another agent. |
+| No approval | The agent approves its own plan, and the approval is on record. It checks its own work and ends the issue. A bug report that the agent closes as **Won't do** needs a reviewer. |
 | Per issue | Each issue has one of these three. An agent says whether a new issue is material by your guidelines, and the project sets the approval. You change it on the issue. |
 
 With **Per issue**, the project settings have the field **Guidelines for the agent**. Write there which change is material and needs your approval. When an agent creates an issue, it says whether the issue is material, with its reason, and the issue shows that statement as a comment. A material issue gets **User approval**. The settings **Approval of an issue that is not material** and **Approval of an issue when the agent is not sure** say what the other issues get. Each is **Agent review** in a new project. The agent cannot choose the approval. Without [YOLO mode](#yolo-mode), an agent can change the approval of an issue only to **User approval**.

@@ -195,7 +195,7 @@ test.describe('Issues', () => {
             /claude-code laptop.*changed the category from Change request to Bug report/,
             /claude-code laptop.*Plan changed the plan.*Replaced/,
             /claude-code laptop.*Plan changed the plan/,
-            /claude-code laptop.*approved the plan, reviewed by plan-reviewer,.*The plan covers the rounding and its test\./,
+            /claude-code laptop.*approved the plan of session billing-3f9a, reviewed by plan-reviewer,.*The plan covers the rounding and its test\./,
             /claude-code laptop.*changed the status from To do to In progress/,
             /claude-code laptop.*commented.*Replaced/,
             /claude-code laptop.*commented.*InvoiceTotals::round\(\) stays as a deprecated wrapper/,

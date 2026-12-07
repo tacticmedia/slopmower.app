@@ -481,6 +481,7 @@ function entry(kind: IssueEntry['kind'], fields: Partial<IssueEntry>): IssueEntr
         reviewer: null,
         reviewNote: null,
         planRevision: null,
+        planSession: null,
         field: null,
         oldValue: null,
         newValue: null,

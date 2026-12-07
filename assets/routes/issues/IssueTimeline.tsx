@@ -324,7 +324,7 @@ function EntryAction({ issue, entry }: { issue: Issue; entry: IssueEntry }) {
         return `changed the ${sectionTitle(entry.section, issue.category).toLowerCase()}`;
     }
     if ('plan_approved' === entry.kind) {
-        return `approved the plan${reviewedBy}`;
+        return null === entry.planSession ? `approved the plan${reviewedBy}` : `approved the plan of session ${entry.planSession}${reviewedBy}`;
     }
     if ('field_changed' === entry.kind && null !== entry.field && null !== entry.newValue) {
         const names = FIELD_VALUE_NAMES[entry.field] ?? {};

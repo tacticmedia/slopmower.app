@@ -333,7 +333,7 @@
     },
     "IssueEntry": {
       "type": "object",
-      "required": ["id", "kind", "label", "actor", "session", "createdAt", "body", "chars", "questions", "section", "from", "to", "waitingFor", "note", "reviewer", "reviewNote", "planRevision", "field", "oldValue", "newValue", "replaces", "replacedBy"],
+      "required": ["id", "kind", "label", "actor", "session", "createdAt", "body", "chars", "questions", "section", "from", "to", "waitingFor", "note", "reviewer", "reviewNote", "planRevision", "planSession", "field", "oldValue", "newValue", "replaces", "replacedBy"],
       "description": "One entry of the thread of an issue. The thread only grows: a new version replaces an entry, and the replaced entry stays.",
       "properties": {
         "id": {
@@ -440,7 +440,7 @@
           "type": ["string", "null"],
           "minLength": 1,
           "maxLength": 64,
-          "description": "status_changed and plan_approved: the name of the reviewing agent, when one was given."
+          "description": "status_changed and plan_approved: the session name of the reviewing agent, when one was given (D166)."
         },
         "reviewNote": {
           "type": ["string", "null"],
@@ -457,6 +457,12 @@
             }
           ],
           "description": "plan_approved: the plan revision that the approval read. comment with the label review: the plan revision that the request asks to change (D136). Else null."
+        },
+        "planSession": {
+          "type": ["string", "null"],
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "plan_approved: the agent session that wrote the plan revision, to compare with the reviewer (D166). Null for a plan of a user or of an entry without a session, and on an entry of another kind."
         },
         "field": {
           "anyOf": [

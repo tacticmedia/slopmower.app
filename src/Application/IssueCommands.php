@@ -541,7 +541,7 @@ final class IssueCommands
 
             // The state reads the plan revision from the stored entries.
             $this->entityManager->flush();
-            IssueRules::check($before, $this->issues->state($issue), $issue->getApprovalMode(), $actor->kind, $setsStatus, $note, $reviewer);
+            IssueRules::check($before, $this->issues->state($issue), $issue->getApprovalMode(), $actor->kind, $setsStatus, $note, $reviewer, $session);
 
             return [$issue];
         });

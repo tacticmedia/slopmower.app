@@ -130,6 +130,8 @@ export type IssueEntry = {
     reviewNote: Markdown | null;
     /** `plan_approved`: the approved revision. A `review` comment: the revision that it asks to change (D136). */
     planRevision: Ulid | null;
+    /** `plan_approved`: the agent session that wrote the approved revision, to compare with `reviewer` (D166). */
+    planSession: string | null;
     field: IssueField | null;
     /** `field_changed`: the title, the value of the category or the approval, or the kind of a party. Null for an approval that the issue did not store (D163). */
     oldValue: string | null;

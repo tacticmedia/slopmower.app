@@ -6,6 +6,7 @@ namespace App\Application\Query;
 
 use App\Domain\Identity\IssueEntryId;
 use App\Domain\Issue\IssueEntryKind;
+use App\Domain\Issue\IssueSection;
 use App\Entity\IssueEntry;
 
 /**
@@ -21,6 +22,7 @@ final class IssueThread
     public static function entries(array $thread, IssueThreadFilter $filter): array
     {
         [$replaces, $replacedBy] = self::replacements($thread);
+        $planSessions = self::planSessions($thread);
         $entries = [];
 
         foreach ($thread as $entry) {
@@ -42,7 +44,7 @@ final class IssueThread
                 continue;
             }
 
-            $entries[] = self::entry($entry, $filter->history, $replaces[$id] ?? null, $replacedBy[$id] ?? null, $filter->bodies);
+            $entries[] = self::entry($entry, $filter->history, $replaces[$id] ?? null, $replacedBy[$id] ?? null, $filter->bodies, $planSessions[$id] ?? null);
         }
 
         return null === $filter->limit ? $entries : \array_slice($entries, -$filter->limit);
@@ -85,6 +87,32 @@ final class IssueThread
         return [$replaces, $replacedBy];
     }
 
+    /**
+     * The agent session that wrote the plan revision of each plan approval (D166).
+     *
+     * @param list<IssueEntry> $thread Oldest first
+     *
+     * @return array<string, string> By ID of a plan_approved entry
+     */
+    public static function planSessions(array $thread): array
+    {
+        $sessionOfRevision = $planSessions = [];
+
+        foreach ($thread as $entry) {
+            if (IssueSection::Plan->value === $entry->get('section')) {
+                $sessionOfRevision[$entry->getId()->toString()] = $entry->getSession();
+            }
+
+            $session = IssueEntryKind::PlanApproved === $entry->getKind() ? $sessionOfRevision[$entry->get('planRevision') ?? ''] ?? null : null;
+
+            if (null !== $session) {
+                $planSessions[$entry->getId()->toString()] = $session;
+            }
+        }
+
+        return $planSessions;
+    }
+
     private static function hasText(IssueEntry $entry): bool
     {
         return match ($entry->getKind()) {
@@ -109,11 +137,12 @@ final class IssueThread
     }
 
     /**
-     * @param bool $bodies False: without `body`, `questions`, `note`, and `reviewNote`, and `chars` is the size of these texts
+     * @param bool        $bodies      False: without `body`, `questions`, `note`, and `reviewNote`, and `chars` is the size of these texts
+     * @param string|null $planSession Of a plan approval: the session that wrote its plan revision, from {@see planSessions()}
      *
      * @return array<string, mixed> An IssueEntry of issue.schema.json
      */
-    public static function entry(IssueEntry $entry, bool $history, ?IssueEntryId $replaces, ?IssueEntryId $replacedBy, bool $bodies = true): array
+    public static function entry(IssueEntry $entry, bool $history, ?IssueEntryId $replaces, ?IssueEntryId $replacedBy, bool $bodies = true, ?string $planSession = null): array
     {
         $body = $history || IssueEntryKind::Comment === $entry->getKind() ? $entry->getBody() : null;
         $note = $entry->get('note');
@@ -137,6 +166,7 @@ final class IssueThread
             'reviewer' => $entry->get('reviewer'),
             'reviewNote' => $bodies ? $reviewNote : null,
             'planRevision' => $entry->get('planRevision'),
+            'planSession' => $planSession,
             'field' => $entry->get('field'),
             'oldValue' => $entry->get('oldValue'),
             'newValue' => $entry->get('newValue'),

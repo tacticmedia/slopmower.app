@@ -23,7 +23,7 @@ use Mcp\Schema\ToolAnnotations;
 #[McpTool(
     name: 'approve_plan',
     title: 'Approve plan',
-    description: 'Record the approval of the plan of an issue. Refused in the approval user, for an issue without a plan, and for a planRevision that is not the newest.',
+    description: 'Record the approval of the plan of an issue. The builder sends it, because it holds the claim. Refused in the approval user, for an issue without a plan, for a planRevision that is not the newest, and for a reviewer that is the session of the call or the session that wrote the plan.',
     annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false),
     outputSchema: BundledSchemas::ISSUE_WRITE_RESULT,
 )]
@@ -46,7 +46,7 @@ final readonly class ApprovePlanTool
         string $planRevision,
         #[Schema(description: 'Markdown, at least 20 characters: the findings of the review. In the approval self: what you checked', minLength: 20, maxLength: 65536, pattern: Input::NO_NUL)]
         string $reviewNote,
-        #[Schema(description: 'The agent or subagent that reviewed the plan, never its author. Required in agent_review. None in self', minLength: 1, maxLength: 64, pattern: Input::NO_NUL)]
+        #[Schema(description: 'The session name of the reviewing agent. A reviewer subagent uses its own: the session of its parent, a hyphen, r, and 4 hex digits. Refused when it is the session of this call or the session that wrote the plan. Required in agent_review. None in self', minLength: 1, maxLength: 64, pattern: Input::NO_NUL)]
         ?string $reviewer = null,
     ): CallToolResult {
         return $this->toolCall->run('approve_plan', function () use ($issue, $session, $planRevision, $reviewer, $reviewNote): IssueWriteResult {

@@ -15,6 +15,7 @@ final readonly class IssueState
      * @param string|null $planRevision     The ID of the newest section_changed entry of the plan
      * @param string|null $reviewer         The reviewer of the plan approval
      * @param string|null $approvedRevision The plan revision that the plan approval names
+     * @param string|null $planSession      The agent session that wrote $planRevision
      */
     public function __construct(
         public IssueStatus $status,
@@ -28,6 +29,8 @@ final readonly class IssueState
         public ?WaitingFor $waitingFor = null,
         public IssuePartyKind $requester = IssuePartyKind::User,
         public ?string $acceptanceCriteria = null,
+        public IssueCategory $category = IssueCategory::Change,
+        public ?string $planSession = null,
     ) {
     }
 

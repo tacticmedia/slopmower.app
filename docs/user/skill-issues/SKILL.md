@@ -108,11 +108,16 @@ The statuses are `draft`, `backlog` or `todo`, `in_progress`, `in_review`,
 | `approval` | Plan | Result |
 |---|---|---|
 | `self` | Check that `plan` solves `problem` and meets `acceptanceCriteria`, then call `approve_plan` | Review the work yourself, then set `approved` |
-| `agent_review` | Another agent or subagent checks that `plan` solves `problem`, and that `notes` does nothing that `plan` does not say. Then call `approve_plan` with the `planRevision` that it read and its review | Another agent or subagent reviews the work. Then set `approved` with its review |
+| `agent_review` | Another agent or subagent checks that `plan` solves `problem`, and that `notes` does nothing that `plan` does not say. Then call `approve_plan` with the `planRevision` that it read, its session name as `reviewer`, and its review | Set `in_review`. Another agent or subagent reviews the work. Then set `approved` with its session name as `reviewer` and its review |
 | `user` | Only the user approves, with the button "Approve plan". Hand the issue over and wait, as the section "Ask the user and wait" says | Leave `in_review` and tell the user. Only the user sets `approved` |
 
 - In a project with the `approvalMode` `by_issue`, the project sets
   `approval` from `material` of `create_issue`.
+- A reviewer is another session. A reviewer subagent gets its own session
+  name: your session name, a hyphen, `r`, and 4 hex digits. You send the
+  call, because you hold the claim. The server refuses your own session and
+  the session that wrote the plan as `reviewer`.
+- `wont_do` of a `bug` needs a reviewer in every approval.
 - The requester asks for changes in a comment with the label `review`, and
   hands the issue back. For a plan, change it and get it approved again. In
   `in_progress` or a later status, set `todo` first. For the work, change

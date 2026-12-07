@@ -398,10 +398,10 @@ final class IssueQuery
         $now = $this->clock->now();
 
         foreach ($read as $entry) {
-            [$replaces, $replacedBy] = $versions[$entry->getId()->toString()];
+            [$replaces, $replacedBy, $planSession] = $versions[$entry->getId()->toString()];
 
             if (null === $replacedBy) {
-                $entries[] = ['issue' => IssueSummaryView::of($entry->getIssue(), $now), 'entry' => IssueThread::entry($entry, false, $replaces, null, bodies: false)];
+                $entries[] = ['issue' => IssueSummaryView::of($entry->getIssue(), $now), 'entry' => IssueThread::entry($entry, false, $replaces, null, bodies: false, planSession: $planSession)];
             }
         }
 
@@ -474,19 +474,22 @@ final class IssueQuery
     public function state(Issue $issue): IssueState
     {
         $approval = $issue->getPlanApproval();
+        $planRevision = $this->planRevision($issue);
 
         return new IssueState(
             $issue->getStatus(),
             $issue->getSection(IssueSection::Problem),
             $issue->getSection(IssueSection::Plan),
             $issue->getSection(IssueSection::Result),
-            $this->planRevision($issue)?->toString(),
+            $planRevision?->getId()->toString(),
             $approval?->getActor()->kind,
             $approval?->get('reviewer'),
             $approval?->get('planRevision'),
             $issue->getWaitingFor(),
             $issue->getRequester()->kind,
             $issue->getSection(IssueSection::AcceptanceCriteria),
+            $issue->getCategory(),
+            $planRevision?->getSession(),
         );
     }
 
@@ -564,7 +567,7 @@ final class IssueQuery
     /**
      * The ID of the newest section_changed entry of the plan.
      */
-    private function planRevision(Issue $issue): ?IssueEntryId
+    private function planRevision(Issue $issue): ?IssueEntry
     {
         return $this->entityManager->createQueryBuilder()
             ->select('entry')
@@ -578,8 +581,7 @@ final class IssueQuery
             ->orderBy('entry.id', \SortDirection::Descending)
             ->setMaxResults(1)
             ->getQuery()
-            ->getOneOrNullResult()
-            ?->getId();
+            ->getOneOrNullResult();
     }
 
     /**
@@ -609,11 +611,11 @@ final class IssueQuery
     }
 
     /**
-     * {@see replacements()} of the threads of the issues, read now.
+     * {@see IssueThread::replacements()} and {@see IssueThread::planSessions()} of the threads of the issues, read now.
      *
      * @param list<Issue> $issues
      *
-     * @return array<string, array{?IssueEntryId, ?IssueEntryId}> By entry ID: the entry that it replaced, and the entry that replaced it
+     * @return array<string, array{?IssueEntryId, ?IssueEntryId, ?string}> By entry ID: the entry that it replaced, the entry that replaced it, and the session of the plan that it approved
      */
     private function versions(array $issues): array
     {
@@ -632,18 +634,19 @@ final class IssueQuery
             $threads[$entry->getIssue()->getId()->toString()][] = $entry;
         }
 
-        $pairs = [];
+        $versions = [];
 
         foreach ($threads as $thread) {
             [$replaces, $replacedBy] = IssueThread::replacements($thread);
+            $planSessions = IssueThread::planSessions($thread);
 
             foreach ($thread as $entry) {
                 $id = $entry->getId()->toString();
-                $pairs[$id] = [$replaces[$id] ?? null, $replacedBy[$id] ?? null];
+                $versions[$id] = [$replaces[$id] ?? null, $replacedBy[$id] ?? null, $planSessions[$id] ?? null];
             }
         }
 
-        return $pairs;
+        return $versions;
     }
 
     /**

@@ -54,7 +54,7 @@ final class IssueFieldChangesTest extends WebTestCase
         $changed = $this->call('update_issue', ['issue' => 'SM-1', 'category' => 'bug']);
         $summary = $this->call('list_issues', ['project' => 'SM'])['items'][0];
         $thread = $this->call('get_issue', ['issue' => 'SM-1', 'history' => true] + self::WHOLE_ISSUE)['thread'];
-        $this->call('set_issue_status', ['issue' => 'SM-1', 'status' => 'wont_do', 'note' => 'SM-9 covers it.']);
+        $this->call('set_issue_status', ['issue' => 'SM-1', 'status' => 'wont_do', 'note' => 'SM-9 covers it.', 'reviewer' => 'bug-reviewer']);
         $ended = $this->refusal('update_issue', ['issue' => 'SM-1', 'category' => 'change']);
 
         self::assertSame(['bug', $created['updatedAt'], '2026-11-25T10:00:00Z'], [$summary['category'], $changed['updatedAt'], $summary['lastActivityAt']]);

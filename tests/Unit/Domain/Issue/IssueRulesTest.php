@@ -7,6 +7,7 @@ namespace App\Tests\Unit\Domain\Issue;
 use App\Domain\Actor\ActorKind;
 use App\Domain\Error\InvalidInput;
 use App\Domain\Issue\ApprovalMode;
+use App\Domain\Issue\IssueCategory;
 use App\Domain\Issue\IssuePartyKind;
 use App\Domain\Issue\IssueRules;
 use App\Domain\Issue\IssueState;
@@ -52,8 +53,8 @@ final class IssueRulesTest extends KernelTestCase
         $before = self::complete(IssueStatus::Todo, approvedBy: $approvedBy);
 
         foreach ([IssueStatus::InProgress, IssueStatus::InReview, IssueStatus::Approved, IssueStatus::Done] as $status) {
-            // The user mode refuses approved and done from an agent before it reads the plan.
-            $expected = in_array($status, [IssueStatus::Approved, IssueStatus::Done], true) && ApprovalMode::User === $mode ? 'status' : $expectedField;
+            // user refuses approved and done from an agent, and agent_review refuses them from todo, before the plan is read.
+            $expected = in_array($status, [IssueStatus::Approved, IssueStatus::Done], true) && ApprovalMode::Self !== $mode ? 'status' : $expectedField;
 
             self::assertSame($expected, self::refusal($before, $before->withStatus($status), $mode, setsStatus: true, note: 'Reviewed.', reviewer: 'result-reviewer'), $status->value);
             self::assertSame('plan', self::refusal($before, self::complete($status, plan: null), $mode, ActorKind::User, setsStatus: true), "{$status->value} without a plan.");
@@ -154,6 +155,54 @@ final class IssueRulesTest extends KernelTestCase
             self::assertSame('note', self::refusal($before, $wontDo, ApprovalMode::Self, $actor, setsStatus: true, note: ' '), $actor->value);
             self::assertNull(self::refusal($before, $wontDo, ApprovalMode::Self, $actor, setsStatus: true, note: 'A duplicate of SM-3.'), $actor->value);
         }
+    }
+
+    #[TestDox('In agent_review an agent sets approved and done only from in_review, and done from approved stays free')]
+    public function testAgentReviewEndsFromInReview(): void
+    {
+        $review = ['setsStatus' => true, 'note' => 'Reviewed.', 'reviewer' => 'result-reviewer'];
+        $inProgress = self::complete(IssueStatus::InProgress);
+        $inReview = self::complete(IssueStatus::InReview);
+        $approved = self::complete(IssueStatus::Approved);
+
+        foreach ([IssueStatus::Approved, IssueStatus::Done] as $status) {
+            self::assertSame('status', self::refusal($inProgress, $inProgress->withStatus($status), ApprovalMode::AgentReview, ...$review), $status->value);
+            self::assertNull(self::refusal($inReview, $inReview->withStatus($status), ApprovalMode::AgentReview, ...$review), $status->value);
+            self::assertNull(self::refusal($inProgress, $inProgress->withStatus($status), ApprovalMode::Self, ...$review), "{$status->value} in self");
+        }
+
+        self::assertNull(self::refusal($approved, $approved->withStatus(IssueStatus::Done), ApprovalMode::AgentReview, setsStatus: true));
+        self::assertNull(self::refusal($inProgress, $inProgress->withStatus(IssueStatus::Approved), ApprovalMode::AgentReview, ActorKind::User, setsStatus: true), 'A user is free.');
+    }
+
+    #[TestDox('The reviewer of a plan approval or of an end is neither the session of the call nor the session that wrote the plan')]
+    public function testTheBuilderIsNoReviewer(): void
+    {
+        $planned = self::complete(IssueStatus::Todo, approvedBy: null, planSession: 'billing-3f9a');
+        $approval = static fn (string $reviewer): IssueState => new IssueState(IssueStatus::Todo, 'Problem.', 'Plan.', 'Result.', self::REVISION, ActorKind::Agent, $reviewer, self::REVISION, WaitingFor::defaultFor(IssueStatus::Todo), planSession: 'billing-3f9a');
+        $inReview = self::complete(IssueStatus::InReview, planSession: 'billing-3f9a');
+        $end = static fn (?string $reviewer, IssueStatus $status = IssueStatus::Approved): ?string => self::refusal($inReview, $inReview->withStatus($status), ApprovalMode::AgentReview, setsStatus: true, note: 'Reviewed.', reviewer: $reviewer, session: 'billing-77c0');
+
+        self::assertSame('reviewer', self::refusal($planned, $approval('billing-77c0'), ApprovalMode::AgentReview, session: 'billing-77c0'), 'The session of the call.');
+        self::assertSame('reviewer', self::refusal($planned, $approval(' billing-3f9a '), ApprovalMode::AgentReview, session: 'billing-77c0'), 'The session of the plan.');
+        self::assertNull(self::refusal($planned, $approval('billing-77c0-r1a2b'), ApprovalMode::AgentReview, session: 'billing-77c0'));
+        self::assertSame('reviewer', $end('billing-77c0'));
+        self::assertSame('reviewer', $end('billing-3f9a'));
+        self::assertSame('reviewer', $end('billing-3f9a', IssueStatus::WontDo));
+        self::assertNull($end('billing-77c0-r1a2b'));
+    }
+
+    #[TestDox('wont_do of a bug from an agent needs a reviewer in every approval, wont_do of a change does not')]
+    public function testWontDoOfABugNeedsAReviewer(): void
+    {
+        $bug = new IssueState(IssueStatus::Todo, 'Problem.', waitingFor: WaitingFor::Assignee, category: IssueCategory::Bug);
+        $change = new IssueState(IssueStatus::Todo, 'Problem.', waitingFor: WaitingFor::Assignee);
+        $wontDo = ['setsStatus' => true, 'note' => 'A duplicate of SM-3.'];
+
+        self::assertSame('reviewer', self::refusal($bug, $bug->withStatus(IssueStatus::WontDo), ApprovalMode::Self, ...$wontDo));
+        self::assertNull(self::refusal($bug, $bug->withStatus(IssueStatus::WontDo), ApprovalMode::Self, ...$wontDo, reviewer: 'billing-3f9a-r1a2b', session: 'billing-3f9a'));
+        self::assertNull(self::refusal($change, $change->withStatus(IssueStatus::WontDo), ApprovalMode::Self, ...$wontDo));
+        self::assertNull(self::refusal($bug, $bug->withStatus(IssueStatus::WontDo), ApprovalMode::Self, ActorKind::User, ...$wontDo), 'A user needs none.');
     }
 
     #[TestDox('The content rules bind a user, the approval rules do not')]
@@ -292,18 +341,18 @@ final class IssueRulesTest extends KernelTestCase
     /**
      * An issue with every section, a plan that an agent approved with a reviewer, and the default party of its status.
      */
-    private static function complete(IssueStatus $status, ?string $problem = 'Problem.', ?string $plan = 'Plan.', ?string $result = 'Result.', ?ActorKind $approvedBy = ActorKind::Agent): IssueState
+    private static function complete(IssueStatus $status, ?string $problem = 'Problem.', ?string $plan = 'Plan.', ?string $result = 'Result.', ?ActorKind $approvedBy = ActorKind::Agent, ?string $planSession = null): IssueState
     {
-        return new IssueState($status, $problem, $plan, $result, self::REVISION, $approvedBy, null === $approvedBy ? null : 'plan-reviewer', null === $approvedBy ? null : self::REVISION, WaitingFor::defaultFor($status));
+        return new IssueState($status, $problem, $plan, $result, self::REVISION, $approvedBy, null === $approvedBy ? null : 'plan-reviewer', null === $approvedBy ? null : self::REVISION, WaitingFor::defaultFor($status), planSession: $planSession);
     }
 
     /**
      * @return string|null The field of the refusal
      */
-    private static function refusal(?IssueState $before, IssueState $after, ApprovalMode $mode, ActorKind $actor = ActorKind::Agent, bool $setsStatus = false, ?string $note = null, ?string $reviewer = null): ?string
+    private static function refusal(?IssueState $before, IssueState $after, ApprovalMode $mode, ActorKind $actor = ActorKind::Agent, bool $setsStatus = false, ?string $note = null, ?string $reviewer = null, ?string $session = null): ?string
     {
         try {
-            IssueRules::check($before, $after, $mode, $actor, $setsStatus, $note, $reviewer);
+            IssueRules::check($before, $after, $mode, $actor, $setsStatus, $note, $reviewer, $session);
         } catch (InvalidInput $refusal) {
             return $refusal->details()['violations'][0]['field'];
         }

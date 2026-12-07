@@ -21,18 +21,20 @@ final class IssueRules
     /** A move of an agent to one of these follows the approval mode, except done from approved. */
     private const array NEED_APPROVAL = [IssueStatus::Approved, IssueStatus::Done, IssueStatus::WontDo];
     private const string ASK_THE_USER = 'Hand the issue to the requester: set todo with waitingFor requester, and name in a comment what the user must decide.';
+    private const string NOT_A_REVIEWER = 'The reviewer is another agent session: not the session of this call, which holds the claim, and not the session that wrote the plan. A reviewer subagent sends its own session name.';
 
     /**
      * Checks the state that a write gives.
      *
      * @param IssueState|null $before     Null for a new issue
      * @param bool            $setsStatus The write is a status change or a hand-over, with $note and $reviewer
+     * @param string|null     $session    The agent session of the write, which holds the claim
      *
      * @throws InvalidInput On the field that breaks the first rule
      */
-    public static function check(?IssueState $before, IssueState $after, ApprovalMode $mode, ActorKind $actor, bool $setsStatus = false, ?string $note = null, ?string $reviewer = null): void
+    public static function check(?IssueState $before, IssueState $after, ApprovalMode $mode, ActorKind $actor, bool $setsStatus = false, ?string $note = null, ?string $reviewer = null, ?string $session = null): void
     {
-        $violation = self::violation($before, $after, $mode, $actor, $setsStatus, $note, $reviewer);
+        $violation = self::violation($before, $after, $mode, $actor, $setsStatus, $note, $reviewer, $session);
 
         if (null !== $violation) {
             throw InvalidInput::field(...$violation);
@@ -73,20 +75,20 @@ final class IssueRules
     {
         return array_values(array_filter(
             IssueStatus::cases(),
-            static fn (IssueStatus $to): bool => null === self::violation($issue, $issue->withStatus($to), $mode, $actor, true, 'note', 'reviewer'),
+            static fn (IssueStatus $to): bool => null === self::violation($issue, $issue->withStatus($to), $mode, $actor, true, 'note', 'reviewer', null),
         ));
     }
 
     /**
      * @return array{string, string}|null The field and the reason
      */
-    private static function violation(?IssueState $before, IssueState $after, ApprovalMode $mode, ActorKind $actor, bool $setsStatus, ?string $note, ?string $reviewer): ?array
+    private static function violation(?IssueState $before, IssueState $after, ApprovalMode $mode, ActorKind $actor, bool $setsStatus, ?string $note, ?string $reviewer, ?string $session): ?array
     {
         $isAgent = ActorKind::Agent === $actor;
 
         return self::writeViolation($before, $after, $isAgent, $setsStatus)
-            ?? self::approvalViolation($before, $after, $mode, $isAgent)
-            ?? ($setsStatus ? self::endViolation($before?->status, $after->status, $mode, $isAgent, $note, $reviewer) : null)
+            ?? self::approvalViolation($before, $after, $mode, $isAgent, $session)
+            ?? ($setsStatus ? self::endViolation($before?->status, $after, $mode, $isAgent, $note, $reviewer, $session) : null)
             ?? self::contentViolation($after, $mode, $isAgent);
     }
 
@@ -116,7 +118,7 @@ final class IssueRules
      *
      * @return array{string, string}|null
      */
-    private static function approvalViolation(?IssueState $before, IssueState $after, ApprovalMode $mode, bool $isAgent): ?array
+    private static function approvalViolation(?IssueState $before, IssueState $after, ApprovalMode $mode, bool $isAgent, ?string $session): ?array
     {
         $isNew = null !== $after->approvedBy
             && [$after->approvedBy, $after->reviewer, $after->approvedRevision] !== [$before?->approvedBy, $before?->reviewer, $before?->approvedRevision];
@@ -124,6 +126,7 @@ final class IssueRules
         return match (true) {
             !$isNew => null,
             $isAgent && ApprovalMode::User === $mode => ['issue', 'Only the user approves a plan of this project, because its approval mode is user. '.self::ASK_THE_USER],
+            $isAgent && null !== $after->reviewer && self::isBuilder($after->reviewer, $session, $after->planSession) => ['reviewer', self::NOT_A_REVIEWER],
             self::isEmpty($after->plan) => ['plan', 'The issue has no plan.'],
             $after->approvedRevision !== $after->planRevision => ['planRevision', 'The plan changed after this revision. Read the plan again, and approve its newest revision.'],
             default => null,
@@ -135,16 +138,22 @@ final class IssueRules
      *
      * @return array{string, string}|null
      */
-    private static function endViolation(?IssueStatus $from, IssueStatus $to, ApprovalMode $mode, bool $isAgent, ?string $note, ?string $reviewer): ?array
+    private static function endViolation(?IssueStatus $from, IssueState $after, ApprovalMode $mode, bool $isAgent, ?string $note, ?string $reviewer, ?string $session): ?array
     {
-        $needsApproval = $isAgent && $to !== $from && in_array($to, self::NEED_APPROVAL, true) && !(IssueStatus::Done === $to && IssueStatus::Approved === $from);
+        $to = $after->status;
+        $isEnd = $isAgent && $to !== $from && in_array($to, self::NEED_APPROVAL, true);
+        $needsApproval = $isEnd && !(IssueStatus::Done === $to && IssueStatus::Approved === $from);
         $needsReview = $needsApproval && ApprovalMode::AgentReview === $mode;
+        $dismissesBug = $needsApproval && IssueStatus::WontDo === $to && IssueCategory::Bug === $after->category;
 
         return match (true) {
             $needsApproval && ApprovalMode::User === $mode => ['status', IssueStatus::Done === $to
                 ? 'Only the user accepts the work in this project, because its approval mode is user. Set in_review. After the user sets approved, merge the work and set done.'
                 : "Only the user sets {$to->value} in this project, because its approval mode is user."],
+            $needsReview && IssueStatus::WontDo !== $to && IssueStatus::InReview !== $from => ['status', "An agent sets {$to->value} on an issue with the approval agent_review only from in_review. Set in_review, then let another agent review the work."],
             $needsReview && self::isEmpty($reviewer) => ['reviewer', "{$to->value} needs the name of the agent that reviewed it, because its approval is agent_review."],
+            $dismissesBug && self::isEmpty($reviewer) => ['reviewer', 'wont_do of a bug needs the name of the agent that reviewed it, in every approval.'],
+            $isEnd && null !== $reviewer && self::isBuilder($reviewer, $session, $after->planSession) => ['reviewer', self::NOT_A_REVIEWER],
             $needsReview && self::isEmpty($note) => ['note', "{$to->value} needs a note with the review, because its approval is agent_review."],
             IssueStatus::WontDo === $to && self::isEmpty($note) => ['note', 'wont_do needs a note that says why.'],
             default => null,
@@ -185,6 +194,14 @@ final class IssueRules
             ApprovalMode::AgentReview => $byUser || (ActorKind::Agent === $issue->approvedBy && null !== $issue->reviewer),
             ApprovalMode::ByIssue => throw new \LogicException('The approval of the issue binds it, never by_issue.'),
         };
+    }
+
+    /**
+     * D166: the session of the write holds the claim, so a reviewer is neither it nor the session of the plan author.
+     */
+    private static function isBuilder(string $reviewer, ?string $session, ?string $planSession): bool
+    {
+        return in_array(trim($reviewer), [$session, $planSession], true);
     }
 
     private static function isEmpty(?string $text): bool
