@@ -185,6 +185,20 @@
         }
       }
     },
+    "ToolIssueParty": {
+      "type": "object",
+      "required": ["kind", "name"],
+      "description": "The requester or the assignee in a tool result: IssueParty without its userId (D170).",
+      "properties": {
+        "kind": {
+          "$ref": "common.schema.json#/$defs/IssuePartyKind"
+        },
+        "name": {
+          "type": ["string", "null"],
+          "description": "As name of IssueParty."
+        }
+      }
+    },
     "PlanApproval": {
       "type": "object",
       "required": ["approvedBy", "approvedAt", "reviewer", "reviewNote"],

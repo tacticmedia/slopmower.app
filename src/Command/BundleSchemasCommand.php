@@ -13,7 +13,8 @@ use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\VarExporter\VarExporter;
 
 /**
- * The output schemas of docs/specs/mcp.md section 3, each root with every `$ref` target copied into its `$defs`.
+ * The output schemas of docs/specs/mcp.md section 3, each root with every `$ref` target copied into its `$defs`, an actor
+ * and an issue party in their tool form.
  */
 #[AsCommand(name: 'app:schema:bundle', description: 'Generates src/Mcp/BundledSchemas.php from docs/specs/schemas')]
 final class BundleSchemasCommand
@@ -38,6 +39,12 @@ final class BundleSchemasCommand
         'ISSUE_SELECTION' => 'issue.schema.json#/$defs/IssueSelection',
         'GET_ISSUE_UPDATES_RESULT' => 'issue.schema.json#/$defs/GetIssueUpdatesResult',
         'ISSUE_WRITE_RESULT' => 'issue.schema.json#/$defs/IssueWriteResult',
+    ];
+
+    /** The definitions that a tool result gives in place of the REST ones (D170). */
+    private const array TOOL_DEFINITIONS = [
+        'actor.schema.json#' => 'actor.schema.json#/$defs/ToolActor',
+        'issue.schema.json#/$defs/IssueParty' => 'issue.schema.json#/$defs/ToolIssueParty',
     ];
 
     /** Keys that identify a file. A bundled copy lives inside another document. */
@@ -174,6 +181,12 @@ final class BundleSchemasCommand
             }
 
             [$targetFile, $targetPointer] = self::splitReference($value, $file);
+            $toolDefinition = self::TOOL_DEFINITIONS["{$targetFile}#{$targetPointer}"] ?? null;
+
+            if (null !== $toolDefinition) {
+                [$targetFile, $targetPointer] = self::splitReference($toolDefinition, $file);
+            }
+
             $name = $this->definitionName($targetFile, $targetPointer);
             $source = "{$targetFile}#{$targetPointer}";
 

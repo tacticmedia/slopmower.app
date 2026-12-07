@@ -63,7 +63,7 @@ final class ClaimReleaseToolTest extends WebTestCase
         $result = self::assertToolResult($this->mcp, $this->mcp->callTool('claim_request', ['id' => $this->requestId]), 'claim_request');
         [$request, $written] = self::requestAfterWrite($this->mcp, $result);
 
-        self::assertSame(['in_progress', 'agent', self::AGENT_NAME], [$result['status'], $result['awaiting'], $request['claimedBy']['agentName']]);
+        self::assertSame(['in_progress', 'agent', self::AGENT_NAME], [$result['status'], $result['awaiting'], $request['claimedBy']['name']]);
         self::assertSame(['reply', 'release', 'link_commits', 'link_pull_request', 'mark_ready_for_review', 'mark_wont_do', 'propose_solution', 'set_title'], $result['allowedActions']);
         self::assertSame([['request.claimed', 'in_progress']], array_map(static fn (array $event): array => [$event['type'], $event['statusAfter']], $written));
     }

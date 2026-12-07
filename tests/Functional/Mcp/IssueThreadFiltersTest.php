@@ -139,7 +139,7 @@ final class IssueThreadFiltersTest extends WebTestCase
 
         $keyed = array_map(static fn (array $item): array => [...$item, 'issue' => $item['issue']['key']], $rest['items']);
 
-        self::assertSame(self::withoutNulls(['items' => $keyed, 'issues' => [$rest['items'][0]['issue']], 'nextCursor' => $rest['nextCursor']]), $mcp, 'Two comments of one issue give its summary once.');
+        self::assertSame(self::toolForm(['items' => $keyed, 'issues' => [$rest['items'][0]['issue']], 'nextCursor' => $rest['nextCursor']]), $mcp, 'Two comments of one issue give its summary once.');
         self::assertSame([['label'], ['label'], ['kind'], ['fields']], [$unknown('/api/v1/projects/SM/comments?label=decision,idea'), $unknown('/api/v1/issues/SM-1?label=idea'), $unknown('/api/v1/issues/SM-1?kind=moved'), $unknown('/api/v1/issues/SM-1?fields=title')]);
         self::assertJsonRpcError($this->mcp->callToolResponse('list_comments', ['project' => 'SM', 'label' => ['idea']]), -32602);
         self::assertJsonRpcError($this->mcp->callToolResponse('get_issue', ['issue' => 'SM-1', 'kind' => ['moved']]), -32602);

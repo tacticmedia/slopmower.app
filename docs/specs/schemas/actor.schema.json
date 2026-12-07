@@ -2,6 +2,23 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://slopmower.invalid/schemas/v1/actor.schema.json",
   "title": "Actor",
+  "$defs": {
+    "ToolActor": {
+      "type": "object",
+      "required": ["kind", "name"],
+      "description": "An actor in a tool result: its kind and its name, without the user ID, the agent name, and the avatar URL of Actor (D170).",
+      "properties": {
+        "kind": {
+          "$ref": "common.schema.json#/$defs/ActorKind"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "As name of Actor."
+        }
+      }
+    }
+  },
   "type": "object",
   "required": ["kind", "userId", "agentName", "name", "avatarUrl"],
   "properties": {

@@ -80,7 +80,7 @@ final class GetRequestAtTest extends WebTestCase
         $mcp = new McpTestClient($this->client, $secret);
         $tool = self::assertToolResult($mcp, $mcp->callTool('get_request', ['id' => $this->requestId, 'at' => substr($later, 0, 12)]), 'get_request');
 
-        self::assertSame(self::withoutNulls($rest), $tool);
+        self::assertSame(self::toolForm($rest), $tool);
         self::assertSame(
             ['target' => 'requested', 'targetSha' => $later, 'status' => 'shifted', 'path' => self::INVOICE_TOTALS, 'range' => ['startLine' => 22, 'endLine' => 24], 'confidence' => 1, 'reason' => null],
             $rest['location'],

@@ -7,6 +7,7 @@ namespace App\Mcp;
 use App\Application\RateLimits;
 use App\Domain\Error\DomainError;
 use App\Domain\Error\ErrorCode;
+use App\Serializer\Normalizer\ActorNormalizer;
 use Mcp\Exception\ToolCallException;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Result\CallToolResult;
@@ -15,9 +16,10 @@ use Sentry\State\HubInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 
 /**
- * The adapter of docs/specs/mcp.md section 3 that each tool of `App\Mcp\Tool` runs in: the normalizers of REST, the result
- * without its null members as structuredContent and as compact JSON text (D159), and every failure as an isError
- * result, because the SDK turns any other exception into a bare -32603.
+ * The adapter of docs/specs/mcp.md section 3 that each tool of `App\Mcp\Tool` runs in: the normalizers of REST, each
+ * actor and issue party as its kind and name (D170), the result without its null members as structuredContent and as
+ * compact JSON text (D159), and every failure as an isError result, because the SDK turns any other exception into a
+ * bare -32603.
  */
 final readonly class ToolCall
 {
@@ -41,7 +43,7 @@ final readonly class ToolCall
     {
         try {
             $this->rateLimits->consumeCall();
-            $normalized = $this->normalizer->normalize($call(), 'json');
+            $normalized = $this->normalizer->normalize($call(), 'json', [ActorNormalizer::NAME_ONLY => true]);
         } catch (DomainError $error) {
             throw new ToolCallException($this->errorJson($error->code(), $error->getMessage(), $error->details()), previous: $error);
         } catch (\Throwable $throwable) {

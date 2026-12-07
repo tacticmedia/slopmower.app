@@ -69,7 +69,7 @@ final class PullRequestStateTest extends WebTestCase
         $tool = self::assertToolResult($mcp, $mcp->callTool('get_request', ['id' => $requestId]), 'get_request');
         self::assertSame([42], array_map(static fn (ReadPullRequestJob $job): int => $job->number, $queued));
         self::assertSame([['url' => self::URL, 'state' => 'open', 'title' => 'Use Money for invoice totals']], $rest['pullRequests']);
-        self::assertSame(self::withoutNulls($rest), $tool);
+        self::assertSame(self::toolForm($rest), $tool);
         self::assertContains(['type' => 'pull_request', 'reviewId' => $reviewId->toString(), 'requestIds' => [$requestId]], $updates);
     }
 

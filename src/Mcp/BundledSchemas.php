@@ -184,73 +184,6 @@ final class BundledSchemas
             'nextCursor' => ['$ref' => '#/$defs/NextCursor'],
         ],
         '$defs' => [
-            'Actor' => [
-                'title' => 'Actor',
-                'type' => 'object',
-                'properties' => [
-                    'kind' => ['$ref' => '#/$defs/ActorKind'],
-                    'userId' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Ulid'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'The user; for an agent, the user it acts for.',
-                    ],
-                    'agentName' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'API token name. Agents only.',
-                    ],
-                    'name' => ['type' => 'string', 'description' => 'Display name: login for users, agentName for agents, \'Slopmower\' for system.'],
-                    'avatarUrl' => [
-                        'type' => ['string', 'null'],
-                        'format' => 'uri',
-                        'description' => 'Users only.',
-                    ],
-                ],
-                'allOf' => [
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'user'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['$ref' => '#/$defs/Ulid'],
-                                'agentName' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'agent'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['$ref' => '#/$defs/Ulid'],
-                                'agentName' => ['type' => 'string'],
-                                'avatarUrl' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'system'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['type' => 'null'],
-                                'agentName' => ['type' => 'null'],
-                                'avatarUrl' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                ],
-            ],
             'ActorKind' => [
                 'anyOf' => [
                     [
@@ -474,7 +407,7 @@ final class BundledSchemas
                     'ref' => ['type' => 'string', 'description' => 'As given at start: branch, tag, or SHA.'],
                     'commitSha' => ['$ref' => '#/$defs/CommitSha'],
                     'state' => ['$ref' => '#/$defs/ReviewState'],
-                    'startedBy' => ['$ref' => '#/$defs/Actor'],
+                    'startedBy' => ['$ref' => '#/$defs/ToolActor'],
                     'createdAt' => ['$ref' => '#/$defs/DateTime'],
                     'closedAt' => [
                         'anyOf' => [
@@ -484,7 +417,7 @@ final class BundledSchemas
                     ],
                     'closedBy' => [
                         'anyOf' => [
-                            ['$ref' => '#/$defs/Actor'],
+                            ['$ref' => '#/$defs/ToolActor'],
                             ['type' => 'null'],
                         ],
                     ],
@@ -514,7 +447,7 @@ final class BundledSchemas
                         'else' => [
                             'properties' => [
                                 'closedAt' => ['$ref' => '#/$defs/DateTime'],
-                                'closedBy' => ['$ref' => '#/$defs/Actor'],
+                                'closedBy' => ['$ref' => '#/$defs/ToolActor'],
                             ],
                         ],
                     ],
@@ -558,6 +491,14 @@ final class BundledSchemas
                     ],
                 ],
             ],
+            'ToolActor' => [
+                'type' => 'object',
+                'description' => 'An actor in a tool result: its kind and its name, without the user ID, the agent name, and the avatar URL of Actor (D170).',
+                'properties' => [
+                    'kind' => ['$ref' => '#/$defs/ActorKind'],
+                    'name' => ['type' => 'string', 'description' => 'As name of Actor.'],
+                ],
+            ],
             'Ulid' => ['type' => 'string', 'description' => 'ULID, Crockford base32. Upper case in output, case-insensitive in input.'],
             'Workspace' => [
                 'anyOf' => [
@@ -585,73 +526,6 @@ final class BundledSchemas
             'nextCursor' => ['$ref' => '#/$defs/NextCursor'],
         ],
         '$defs' => [
-            'Actor' => [
-                'title' => 'Actor',
-                'type' => 'object',
-                'properties' => [
-                    'kind' => ['$ref' => '#/$defs/ActorKind'],
-                    'userId' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Ulid'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'The user; for an agent, the user it acts for.',
-                    ],
-                    'agentName' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'API token name. Agents only.',
-                    ],
-                    'name' => ['type' => 'string', 'description' => 'Display name: login for users, agentName for agents, \'Slopmower\' for system.'],
-                    'avatarUrl' => [
-                        'type' => ['string', 'null'],
-                        'format' => 'uri',
-                        'description' => 'Users only.',
-                    ],
-                ],
-                'allOf' => [
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'user'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['$ref' => '#/$defs/Ulid'],
-                                'agentName' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'agent'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['$ref' => '#/$defs/Ulid'],
-                                'agentName' => ['type' => 'string'],
-                                'avatarUrl' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'system'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['type' => 'null'],
-                                'agentName' => ['type' => 'null'],
-                                'avatarUrl' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                ],
-            ],
             'ActorKind' => [
                 'anyOf' => [
                     [
@@ -858,10 +732,10 @@ final class BundledSchemas
                         'description' => 'Null while the request has no title.',
                     ],
                     'summary' => ['type' => 'string', 'description' => 'The title when set. Else the plain text of the first non-blank line of body: the line rendered as GitHub Flavored Markdown without raw HTML, without tags, with decoded entities, and trimmed. A line whose plain text is empty is skipped, and a body with no plain text gives its first non-blank line, trimmed. A text over 200 characters is cut and ends with U+2026 HORIZONTAL ELLIPSIS.'],
-                    'author' => ['$ref' => '#/$defs/Actor'],
+                    'author' => ['$ref' => '#/$defs/ToolActor'],
                     'claimedBy' => [
                         'anyOf' => [
-                            ['$ref' => '#/$defs/Actor'],
+                            ['$ref' => '#/$defs/ToolActor'],
                             ['type' => 'null'],
                         ],
                     ],
@@ -921,7 +795,7 @@ final class BundledSchemas
                         ],
                         'then' => [
                             'properties' => [
-                                'claimedBy' => ['$ref' => '#/$defs/Actor'],
+                                'claimedBy' => ['$ref' => '#/$defs/ToolActor'],
                                 'claimedAt' => ['$ref' => '#/$defs/DateTime'],
                             ],
                         ],
@@ -1002,6 +876,14 @@ final class BundledSchemas
                 'not' => ['pattern' => '[\\r\\n]'],
                 'description' => 'The title of a request: one line without CR or LF, with at least one non-whitespace character. The server trims it, then checks the length.',
             ],
+            'ToolActor' => [
+                'type' => 'object',
+                'description' => 'An actor in a tool result: its kind and its name, without the user ID, the agent name, and the avatar URL of Actor (D170).',
+                'properties' => [
+                    'kind' => ['$ref' => '#/$defs/ActorKind'],
+                    'name' => ['type' => 'string', 'description' => 'As name of Actor.'],
+                ],
+            ],
             'Ulid' => ['type' => 'string', 'description' => 'ULID, Crockford base32. Upper case in output, case-insensitive in input.'],
         ],
     ];
@@ -1027,73 +909,6 @@ final class BundledSchemas
             ],
         ],
         '$defs' => [
-            'Actor' => [
-                'title' => 'Actor',
-                'type' => 'object',
-                'properties' => [
-                    'kind' => ['$ref' => '#/$defs/ActorKind'],
-                    'userId' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Ulid'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'The user; for an agent, the user it acts for.',
-                    ],
-                    'agentName' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'API token name. Agents only.',
-                    ],
-                    'name' => ['type' => 'string', 'description' => 'Display name: login for users, agentName for agents, \'Slopmower\' for system.'],
-                    'avatarUrl' => [
-                        'type' => ['string', 'null'],
-                        'format' => 'uri',
-                        'description' => 'Users only.',
-                    ],
-                ],
-                'allOf' => [
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'user'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['$ref' => '#/$defs/Ulid'],
-                                'agentName' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'agent'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['$ref' => '#/$defs/Ulid'],
-                                'agentName' => ['type' => 'string'],
-                                'avatarUrl' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'system'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['type' => 'null'],
-                                'agentName' => ['type' => 'null'],
-                                'avatarUrl' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                ],
-            ],
             'ActorKind' => [
                 'anyOf' => [
                     [
@@ -1193,7 +1008,7 @@ final class BundledSchemas
                         'items' => ['$ref' => '#/$defs/Ulid'],
                         'description' => 'Every request the event concerns: [requestId] for request events, commit.unlinked, and pull_request.unlinked; covered requests for commit.linked, commit.found, and pull_request.linked; opened and commented requests for batch.submitted; [] for review events.',
                     ],
-                    'actor' => ['$ref' => '#/$defs/Actor'],
+                    'actor' => ['$ref' => '#/$defs/ToolActor'],
                     'occurredAt' => ['$ref' => '#/$defs/DateTime'],
                     'body' => [
                         'type' => ['string', 'null'],
@@ -1403,10 +1218,10 @@ final class BundledSchemas
                         'description' => 'Null while the request has no title.',
                     ],
                     'summary' => ['type' => 'string', 'description' => 'The title when set. Else the plain text of the first non-blank line of body: the line rendered as GitHub Flavored Markdown without raw HTML, without tags, with decoded entities, and trimmed. A line whose plain text is empty is skipped, and a body with no plain text gives its first non-blank line, trimmed. A text over 200 characters is cut and ends with U+2026 HORIZONTAL ELLIPSIS.'],
-                    'author' => ['$ref' => '#/$defs/Actor'],
+                    'author' => ['$ref' => '#/$defs/ToolActor'],
                     'claimedBy' => [
                         'anyOf' => [
-                            ['$ref' => '#/$defs/Actor'],
+                            ['$ref' => '#/$defs/ToolActor'],
                             ['type' => 'null'],
                         ],
                     ],
@@ -1466,7 +1281,7 @@ final class BundledSchemas
                         ],
                         'then' => [
                             'properties' => [
-                                'claimedBy' => ['$ref' => '#/$defs/Actor'],
+                                'claimedBy' => ['$ref' => '#/$defs/ToolActor'],
                                 'claimedAt' => ['$ref' => '#/$defs/DateTime'],
                             ],
                         ],
@@ -1547,6 +1362,14 @@ final class BundledSchemas
                 'not' => ['pattern' => '[\\r\\n]'],
                 'description' => 'The title of a request: one line without CR or LF, with at least one non-whitespace character. The server trims it, then checks the length.',
             ],
+            'ToolActor' => [
+                'type' => 'object',
+                'description' => 'An actor in a tool result: its kind and its name, without the user ID, the agent name, and the avatar URL of Actor (D170).',
+                'properties' => [
+                    'kind' => ['$ref' => '#/$defs/ActorKind'],
+                    'name' => ['type' => 'string', 'description' => 'As name of Actor.'],
+                ],
+            ],
             'Ulid' => ['type' => 'string', 'description' => 'ULID, Crockford base32. Upper case in output, case-insensitive in input.'],
             'UnifiedDiff' => ['type' => 'string', 'description' => 'Unified diff in git format, as `git diff` writes it, with 1 to 9 lines that start with `diff --git `.'],
             'UpdatedRequest' => [
@@ -1596,10 +1419,10 @@ final class BundledSchemas
                 'description' => 'Null while the request has no title.',
             ],
             'summary' => ['type' => 'string', 'description' => 'The title when set. Else the plain text of the first non-blank line of body: the line rendered as GitHub Flavored Markdown without raw HTML, without tags, with decoded entities, and trimmed. A line whose plain text is empty is skipped, and a body with no plain text gives its first non-blank line, trimmed. A text over 200 characters is cut and ends with U+2026 HORIZONTAL ELLIPSIS.'],
-            'author' => ['$ref' => '#/$defs/Actor'],
+            'author' => ['$ref' => '#/$defs/ToolActor'],
             'claimedBy' => [
                 'anyOf' => [
-                    ['$ref' => '#/$defs/Actor'],
+                    ['$ref' => '#/$defs/ToolActor'],
                     ['type' => 'null'],
                 ],
             ],
@@ -1699,7 +1522,7 @@ final class BundledSchemas
                 ],
                 'then' => [
                     'properties' => [
-                        'claimedBy' => ['$ref' => '#/$defs/Actor'],
+                        'claimedBy' => ['$ref' => '#/$defs/ToolActor'],
                         'claimedAt' => ['$ref' => '#/$defs/DateTime'],
                     ],
                 ],
@@ -1735,73 +1558,6 @@ final class BundledSchemas
                     ['type' => 'string'],
                 ],
                 'description' => 'Open set.',
-            ],
-            'Actor' => [
-                'title' => 'Actor',
-                'type' => 'object',
-                'properties' => [
-                    'kind' => ['$ref' => '#/$defs/ActorKind'],
-                    'userId' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Ulid'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'The user; for an agent, the user it acts for.',
-                    ],
-                    'agentName' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'API token name. Agents only.',
-                    ],
-                    'name' => ['type' => 'string', 'description' => 'Display name: login for users, agentName for agents, \'Slopmower\' for system.'],
-                    'avatarUrl' => [
-                        'type' => ['string', 'null'],
-                        'format' => 'uri',
-                        'description' => 'Users only.',
-                    ],
-                ],
-                'allOf' => [
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'user'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['$ref' => '#/$defs/Ulid'],
-                                'agentName' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'agent'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['$ref' => '#/$defs/Ulid'],
-                                'agentName' => ['type' => 'string'],
-                                'avatarUrl' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'system'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['type' => 'null'],
-                                'agentName' => ['type' => 'null'],
-                                'avatarUrl' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                ],
             ],
             'ActorKind' => [
                 'anyOf' => [
@@ -1894,7 +1650,7 @@ final class BundledSchemas
                 'properties' => [
                     'commitSha' => ['$ref' => '#/$defs/CommitSha'],
                     'state' => ['$ref' => '#/$defs/CommitLinkState', 'description' => 'pending until the commit is in the server clone after a fetch from the source.'],
-                    'linkedBy' => ['$ref' => '#/$defs/Actor'],
+                    'linkedBy' => ['$ref' => '#/$defs/ToolActor'],
                     'linkedAt' => ['$ref' => '#/$defs/DateTime'],
                     'note' => [
                         'type' => ['string', 'null'],
@@ -2308,7 +2064,7 @@ final class BundledSchemas
                     'seq' => ['$ref' => '#/$defs/EventSeq'],
                     'eventId' => ['$ref' => '#/$defs/Ulid'],
                     'type' => ['$ref' => '#/$defs/ThreadEntryType'],
-                    'actor' => ['$ref' => '#/$defs/Actor'],
+                    'actor' => ['$ref' => '#/$defs/ToolActor'],
                     'occurredAt' => ['$ref' => '#/$defs/DateTime'],
                     'body' => [
                         'type' => ['string', 'null'],
@@ -2373,6 +2129,14 @@ final class BundledSchemas
                 'type' => 'string',
                 'not' => ['pattern' => '[\\r\\n]'],
                 'description' => 'The title of a request: one line without CR or LF, with at least one non-whitespace character. The server trims it, then checks the length.',
+            ],
+            'ToolActor' => [
+                'type' => 'object',
+                'description' => 'An actor in a tool result: its kind and its name, without the user ID, the agent name, and the avatar URL of Actor (D170).',
+                'properties' => [
+                    'kind' => ['$ref' => '#/$defs/ActorKind'],
+                    'name' => ['type' => 'string', 'description' => 'As name of Actor.'],
+                ],
             ],
             'Ulid' => ['type' => 'string', 'description' => 'ULID, Crockford base32. Upper case in output, case-insensitive in input.'],
             'UnifiedDiff' => ['type' => 'string', 'description' => 'Unified diff in git format, as `git diff` writes it, with 1 to 9 lines that start with `diff --git `.'],
@@ -2601,7 +2365,7 @@ final class BundledSchemas
             'ref' => ['type' => 'string', 'description' => 'As given at start: branch, tag, or SHA.'],
             'commitSha' => ['$ref' => '#/$defs/CommitSha'],
             'state' => ['$ref' => '#/$defs/ReviewState'],
-            'startedBy' => ['$ref' => '#/$defs/Actor'],
+            'startedBy' => ['$ref' => '#/$defs/ToolActor'],
             'createdAt' => ['$ref' => '#/$defs/DateTime'],
             'closedAt' => [
                 'anyOf' => [
@@ -2611,7 +2375,7 @@ final class BundledSchemas
             ],
             'closedBy' => [
                 'anyOf' => [
-                    ['$ref' => '#/$defs/Actor'],
+                    ['$ref' => '#/$defs/ToolActor'],
                     ['type' => 'null'],
                 ],
             ],
@@ -2641,79 +2405,12 @@ final class BundledSchemas
                 'else' => [
                     'properties' => [
                         'closedAt' => ['$ref' => '#/$defs/DateTime'],
-                        'closedBy' => ['$ref' => '#/$defs/Actor'],
+                        'closedBy' => ['$ref' => '#/$defs/ToolActor'],
                     ],
                 ],
             ],
         ],
         '$defs' => [
-            'Actor' => [
-                'title' => 'Actor',
-                'type' => 'object',
-                'properties' => [
-                    'kind' => ['$ref' => '#/$defs/ActorKind'],
-                    'userId' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Ulid'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'The user; for an agent, the user it acts for.',
-                    ],
-                    'agentName' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'API token name. Agents only.',
-                    ],
-                    'name' => ['type' => 'string', 'description' => 'Display name: login for users, agentName for agents, \'Slopmower\' for system.'],
-                    'avatarUrl' => [
-                        'type' => ['string', 'null'],
-                        'format' => 'uri',
-                        'description' => 'Users only.',
-                    ],
-                ],
-                'allOf' => [
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'user'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['$ref' => '#/$defs/Ulid'],
-                                'agentName' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'agent'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['$ref' => '#/$defs/Ulid'],
-                                'agentName' => ['type' => 'string'],
-                                'avatarUrl' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'system'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['type' => 'null'],
-                                'agentName' => ['type' => 'null'],
-                                'avatarUrl' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                ],
-            ],
             'ActorKind' => [
                 'anyOf' => [
                     [
@@ -2818,6 +2515,14 @@ final class BundledSchemas
                     ['type' => 'string'],
                 ],
             ],
+            'ToolActor' => [
+                'type' => 'object',
+                'description' => 'An actor in a tool result: its kind and its name, without the user ID, the agent name, and the avatar URL of Actor (D170).',
+                'properties' => [
+                    'kind' => ['$ref' => '#/$defs/ActorKind'],
+                    'name' => ['type' => 'string', 'description' => 'As name of Actor.'],
+                ],
+            ],
             'Ulid' => ['type' => 'string', 'description' => 'ULID, Crockford base32. Upper case in output, case-insensitive in input.'],
             'Workspace' => [
                 'anyOf' => [
@@ -2906,73 +2611,6 @@ final class BundledSchemas
             'nextCursor' => ['$ref' => '#/$defs/NextCursor'],
         ],
         '$defs' => [
-            'Actor' => [
-                'title' => 'Actor',
-                'type' => 'object',
-                'properties' => [
-                    'kind' => ['$ref' => '#/$defs/ActorKind'],
-                    'userId' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Ulid'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'The user; for an agent, the user it acts for.',
-                    ],
-                    'agentName' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'API token name. Agents only.',
-                    ],
-                    'name' => ['type' => 'string', 'description' => 'Display name: login for users, agentName for agents, \'Slopmower\' for system.'],
-                    'avatarUrl' => [
-                        'type' => ['string', 'null'],
-                        'format' => 'uri',
-                        'description' => 'Users only.',
-                    ],
-                ],
-                'allOf' => [
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'user'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['$ref' => '#/$defs/Ulid'],
-                                'agentName' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'agent'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['$ref' => '#/$defs/Ulid'],
-                                'agentName' => ['type' => 'string'],
-                                'avatarUrl' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'system'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['type' => 'null'],
-                                'agentName' => ['type' => 'null'],
-                                'avatarUrl' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                ],
-            ],
             'ActorKind' => [
                 'anyOf' => [
                     [
@@ -3005,31 +2643,13 @@ final class BundledSchemas
                 'type' => 'object',
                 'description' => 'A lease of one agent session on the issue (D130). A write of the holder renews it, and a write of another session is refused. It ends at until, with a status change that passes the issue on, or with the release by a user.',
                 'properties' => [
-                    'holder' => ['$ref' => '#/$defs/Actor', 'description' => 'The agent of the token that wrote.'],
+                    'holder' => ['$ref' => '#/$defs/ToolActor', 'description' => 'The agent of the token that wrote.'],
                     'session' => ['$ref' => '#/$defs/SessionName'],
                     'since' => ['$ref' => '#/$defs/DateTime', 'description' => 'The first write of the claim.'],
                     'until' => ['$ref' => '#/$defs/DateTime', 'description' => '2 hours after the newest write of the holder.'],
                 ],
             ],
             'IssueKey' => ['type' => 'string', 'description' => 'The name of an issue: the key of its project, a hyphen, and its number in the project, for example SM-12.'],
-            'IssueParty' => [
-                'type' => 'object',
-                'description' => 'The requester or the assignee of an issue (D134).',
-                'properties' => [
-                    'kind' => ['$ref' => '#/$defs/IssuePartyKind'],
-                    'userId' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Ulid'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'user: the ID of the user. agent: null.',
-                    ],
-                    'name' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'user: the login of the user. agent: null.',
-                    ],
-                ],
-            ],
             'IssuePartyKind' => [
                 'description' => 'user: a user of the tenant. agent: any agent of the tenant (D134).',
                 'anyOf' => [
@@ -3069,8 +2689,8 @@ final class BundledSchemas
                         ],
                         'description' => 'As claim of Issue: skip an issue that another session holds.',
                     ],
-                    'requester' => ['$ref' => '#/$defs/IssueParty', 'description' => 'As requester of Issue.'],
-                    'assignee' => ['$ref' => '#/$defs/IssueParty', 'description' => 'As assignee of Issue.'],
+                    'requester' => ['$ref' => '#/$defs/ToolIssueParty', 'description' => 'As requester of Issue.'],
+                    'assignee' => ['$ref' => '#/$defs/ToolIssueParty', 'description' => 'As assignee of Issue.'],
                     'waitingFor' => [
                         'anyOf' => [
                             ['$ref' => '#/$defs/WaitingFor'],
@@ -3102,7 +2722,25 @@ final class BundledSchemas
                 ],
             ],
             'SessionName' => ['type' => 'string', 'description' => 'The name of an agent session, which holds the claim of an issue (D130). The server compares it as sent.'],
-            'Ulid' => ['type' => 'string', 'description' => 'ULID, Crockford base32. Upper case in output, case-insensitive in input.'],
+            'ToolActor' => [
+                'type' => 'object',
+                'description' => 'An actor in a tool result: its kind and its name, without the user ID, the agent name, and the avatar URL of Actor (D170).',
+                'properties' => [
+                    'kind' => ['$ref' => '#/$defs/ActorKind'],
+                    'name' => ['type' => 'string', 'description' => 'As name of Actor.'],
+                ],
+            ],
+            'ToolIssueParty' => [
+                'type' => 'object',
+                'description' => 'The requester or the assignee in a tool result: IssueParty without its userId (D170).',
+                'properties' => [
+                    'kind' => ['$ref' => '#/$defs/IssuePartyKind'],
+                    'name' => [
+                        'type' => ['string', 'null'],
+                        'description' => 'As name of IssueParty.',
+                    ],
+                ],
+            ],
             'WaitingFor' => [
                 'description' => 'The role of the party that has the next step on an issue (D134).',
                 'anyOf' => [
@@ -3133,73 +2771,6 @@ final class BundledSchemas
             'nextCursor' => ['$ref' => '#/$defs/NextCursor'],
         ],
         '$defs' => [
-            'Actor' => [
-                'title' => 'Actor',
-                'type' => 'object',
-                'properties' => [
-                    'kind' => ['$ref' => '#/$defs/ActorKind'],
-                    'userId' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Ulid'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'The user; for an agent, the user it acts for.',
-                    ],
-                    'agentName' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'API token name. Agents only.',
-                    ],
-                    'name' => ['type' => 'string', 'description' => 'Display name: login for users, agentName for agents, \'Slopmower\' for system.'],
-                    'avatarUrl' => [
-                        'type' => ['string', 'null'],
-                        'format' => 'uri',
-                        'description' => 'Users only.',
-                    ],
-                ],
-                'allOf' => [
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'user'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['$ref' => '#/$defs/Ulid'],
-                                'agentName' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'agent'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['$ref' => '#/$defs/Ulid'],
-                                'agentName' => ['type' => 'string'],
-                                'avatarUrl' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'system'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['type' => 'null'],
-                                'agentName' => ['type' => 'null'],
-                                'avatarUrl' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                ],
-            ],
             'ActorKind' => [
                 'anyOf' => [
                     [
@@ -3241,7 +2812,7 @@ final class BundledSchemas
                 'type' => 'object',
                 'description' => 'A lease of one agent session on the issue (D130). A write of the holder renews it, and a write of another session is refused. It ends at until, with a status change that passes the issue on, or with the release by a user.',
                 'properties' => [
-                    'holder' => ['$ref' => '#/$defs/Actor', 'description' => 'The agent of the token that wrote.'],
+                    'holder' => ['$ref' => '#/$defs/ToolActor', 'description' => 'The agent of the token that wrote.'],
                     'session' => ['$ref' => '#/$defs/SessionName'],
                     'since' => ['$ref' => '#/$defs/DateTime', 'description' => 'The first write of the claim.'],
                     'until' => ['$ref' => '#/$defs/DateTime', 'description' => '2 hours after the newest write of the holder.'],
@@ -3253,7 +2824,7 @@ final class BundledSchemas
                 'properties' => [
                     'id' => ['$ref' => '#/$defs/Ulid', 'description' => 'The ID of the entry in the thread of its issue.'],
                     'label' => ['$ref' => '#/$defs/CommentLabel'],
-                    'actor' => ['$ref' => '#/$defs/Actor'],
+                    'actor' => ['$ref' => '#/$defs/ToolActor'],
                     'session' => [
                         'anyOf' => [
                             ['$ref' => '#/$defs/SessionName'],
@@ -3278,24 +2849,6 @@ final class BundledSchemas
                 ],
             ],
             'IssueKey' => ['type' => 'string', 'description' => 'The name of an issue: the key of its project, a hyphen, and its number in the project, for example SM-12.'],
-            'IssueParty' => [
-                'type' => 'object',
-                'description' => 'The requester or the assignee of an issue (D134).',
-                'properties' => [
-                    'kind' => ['$ref' => '#/$defs/IssuePartyKind'],
-                    'userId' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Ulid'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'user: the ID of the user. agent: null.',
-                    ],
-                    'name' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'user: the login of the user. agent: null.',
-                    ],
-                ],
-            ],
             'IssuePartyKind' => [
                 'description' => 'user: a user of the tenant. agent: any agent of the tenant (D134).',
                 'anyOf' => [
@@ -3335,8 +2888,8 @@ final class BundledSchemas
                         ],
                         'description' => 'As claim of Issue: skip an issue that another session holds.',
                     ],
-                    'requester' => ['$ref' => '#/$defs/IssueParty', 'description' => 'As requester of Issue.'],
-                    'assignee' => ['$ref' => '#/$defs/IssueParty', 'description' => 'As assignee of Issue.'],
+                    'requester' => ['$ref' => '#/$defs/ToolIssueParty', 'description' => 'As requester of Issue.'],
+                    'assignee' => ['$ref' => '#/$defs/ToolIssueParty', 'description' => 'As assignee of Issue.'],
                     'waitingFor' => [
                         'anyOf' => [
                             ['$ref' => '#/$defs/WaitingFor'],
@@ -3400,6 +2953,25 @@ final class BundledSchemas
                 'description' => 'A question of an agent: one line without CR or LF, with at least one non-whitespace character. The server trims it, then checks the length.',
             ],
             'SessionName' => ['type' => 'string', 'description' => 'The name of an agent session, which holds the claim of an issue (D130). The server compares it as sent.'],
+            'ToolActor' => [
+                'type' => 'object',
+                'description' => 'An actor in a tool result: its kind and its name, without the user ID, the agent name, and the avatar URL of Actor (D170).',
+                'properties' => [
+                    'kind' => ['$ref' => '#/$defs/ActorKind'],
+                    'name' => ['type' => 'string', 'description' => 'As name of Actor.'],
+                ],
+            ],
+            'ToolIssueParty' => [
+                'type' => 'object',
+                'description' => 'The requester or the assignee in a tool result: IssueParty without its userId (D170).',
+                'properties' => [
+                    'kind' => ['$ref' => '#/$defs/IssuePartyKind'],
+                    'name' => [
+                        'type' => ['string', 'null'],
+                        'description' => 'As name of IssueParty.',
+                    ],
+                ],
+            ],
             'Ulid' => ['type' => 'string', 'description' => 'ULID, Crockford base32. Upper case in output, case-insensitive in input.'],
             'WaitingFor' => [
                 'description' => 'The role of the party that has the next step on an issue (D134).',
@@ -3446,8 +3018,8 @@ final class BundledSchemas
                         ],
                         'description' => 'As claim of Issue.',
                     ],
-                    'requester' => ['$ref' => '#/$defs/IssueParty'],
-                    'assignee' => ['$ref' => '#/$defs/IssueParty'],
+                    'requester' => ['$ref' => '#/$defs/ToolIssueParty'],
+                    'assignee' => ['$ref' => '#/$defs/ToolIssueParty'],
                     'planRevision' => [
                         'anyOf' => [
                             ['$ref' => '#/$defs/Ulid'],
@@ -3527,73 +3099,6 @@ final class BundledSchemas
             ],
         ],
         '$defs' => [
-            'Actor' => [
-                'title' => 'Actor',
-                'type' => 'object',
-                'properties' => [
-                    'kind' => ['$ref' => '#/$defs/ActorKind'],
-                    'userId' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Ulid'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'The user; for an agent, the user it acts for.',
-                    ],
-                    'agentName' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'API token name. Agents only.',
-                    ],
-                    'name' => ['type' => 'string', 'description' => 'Display name: login for users, agentName for agents, \'Slopmower\' for system.'],
-                    'avatarUrl' => [
-                        'type' => ['string', 'null'],
-                        'format' => 'uri',
-                        'description' => 'Users only.',
-                    ],
-                ],
-                'allOf' => [
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'user'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['$ref' => '#/$defs/Ulid'],
-                                'agentName' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'agent'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['$ref' => '#/$defs/Ulid'],
-                                'agentName' => ['type' => 'string'],
-                                'avatarUrl' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'system'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['type' => 'null'],
-                                'agentName' => ['type' => 'null'],
-                                'avatarUrl' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                ],
-            ],
             'ActorKind' => [
                 'anyOf' => [
                     [
@@ -3634,7 +3139,7 @@ final class BundledSchemas
                 'type' => 'object',
                 'description' => 'A lease of one agent session on the issue (D130). A write of the holder renews it, and a write of another session is refused. It ends at until, with a status change that passes the issue on, or with the release by a user.',
                 'properties' => [
-                    'holder' => ['$ref' => '#/$defs/Actor', 'description' => 'The agent of the token that wrote.'],
+                    'holder' => ['$ref' => '#/$defs/ToolActor', 'description' => 'The agent of the token that wrote.'],
                     'session' => ['$ref' => '#/$defs/SessionName'],
                     'since' => ['$ref' => '#/$defs/DateTime', 'description' => 'The first write of the claim.'],
                     'until' => ['$ref' => '#/$defs/DateTime', 'description' => '2 hours after the newest write of the holder.'],
@@ -3653,7 +3158,7 @@ final class BundledSchemas
                         ],
                         'description' => 'comment: its label; else null.',
                     ],
-                    'actor' => ['$ref' => '#/$defs/Actor'],
+                    'actor' => ['$ref' => '#/$defs/ToolActor'],
                     'session' => [
                         'anyOf' => [
                             ['$ref' => '#/$defs/SessionName'],
@@ -3783,7 +3288,7 @@ final class BundledSchemas
                     'issue' => ['$ref' => '#/$defs/IssueSummary', 'description' => 'The other issue of the link.'],
                     'kind' => ['$ref' => '#/$defs/IssueLinkKind'],
                     'note' => ['type' => 'string', 'description' => 'Markdown: the reason for the link.'],
-                    'createdBy' => ['$ref' => '#/$defs/Actor'],
+                    'createdBy' => ['$ref' => '#/$defs/ToolActor'],
                     'createdAt' => ['$ref' => '#/$defs/DateTime'],
                 ],
             ],
@@ -3794,24 +3299,6 @@ final class BundledSchemas
                         'enum' => ['relates', 'blocked_by', 'blocks'],
                     ],
                     ['type' => 'string'],
-                ],
-            ],
-            'IssueParty' => [
-                'type' => 'object',
-                'description' => 'The requester or the assignee of an issue (D134).',
-                'properties' => [
-                    'kind' => ['$ref' => '#/$defs/IssuePartyKind'],
-                    'userId' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Ulid'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'user: the ID of the user. agent: null.',
-                    ],
-                    'name' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'user: the login of the user. agent: null.',
-                    ],
                 ],
             ],
             'IssuePartyKind' => [
@@ -3861,8 +3348,8 @@ final class BundledSchemas
                         ],
                         'description' => 'As claim of Issue: skip an issue that another session holds.',
                     ],
-                    'requester' => ['$ref' => '#/$defs/IssueParty', 'description' => 'As requester of Issue.'],
-                    'assignee' => ['$ref' => '#/$defs/IssueParty', 'description' => 'As assignee of Issue.'],
+                    'requester' => ['$ref' => '#/$defs/ToolIssueParty', 'description' => 'As requester of Issue.'],
+                    'assignee' => ['$ref' => '#/$defs/ToolIssueParty', 'description' => 'As assignee of Issue.'],
                     'waitingFor' => [
                         'anyOf' => [
                             ['$ref' => '#/$defs/WaitingFor'],
@@ -3890,7 +3377,7 @@ final class BundledSchemas
             'PlanApproval' => [
                 'type' => 'object',
                 'properties' => [
-                    'approvedBy' => ['$ref' => '#/$defs/Actor'],
+                    'approvedBy' => ['$ref' => '#/$defs/ToolActor'],
                     'approvedAt' => ['$ref' => '#/$defs/DateTime'],
                     'reviewer' => [
                         'type' => ['string', 'null'],
@@ -3923,6 +3410,25 @@ final class BundledSchemas
                 'description' => 'A question of an agent: one line without CR or LF, with at least one non-whitespace character. The server trims it, then checks the length.',
             ],
             'SessionName' => ['type' => 'string', 'description' => 'The name of an agent session, which holds the claim of an issue (D130). The server compares it as sent.'],
+            'ToolActor' => [
+                'type' => 'object',
+                'description' => 'An actor in a tool result: its kind and its name, without the user ID, the agent name, and the avatar URL of Actor (D170).',
+                'properties' => [
+                    'kind' => ['$ref' => '#/$defs/ActorKind'],
+                    'name' => ['type' => 'string', 'description' => 'As name of Actor.'],
+                ],
+            ],
+            'ToolIssueParty' => [
+                'type' => 'object',
+                'description' => 'The requester or the assignee in a tool result: IssueParty without its userId (D170).',
+                'properties' => [
+                    'kind' => ['$ref' => '#/$defs/IssuePartyKind'],
+                    'name' => [
+                        'type' => ['string', 'null'],
+                        'description' => 'As name of IssueParty.',
+                    ],
+                ],
+            ],
             'Ulid' => ['type' => 'string', 'description' => 'ULID, Crockford base32. Upper case in output, case-insensitive in input.'],
             'WaitingFor' => [
                 'description' => 'The role of the party that has the next step on an issue (D134).',
@@ -3961,73 +3467,6 @@ final class BundledSchemas
             ],
         ],
         '$defs' => [
-            'Actor' => [
-                'title' => 'Actor',
-                'type' => 'object',
-                'properties' => [
-                    'kind' => ['$ref' => '#/$defs/ActorKind'],
-                    'userId' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Ulid'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'The user; for an agent, the user it acts for.',
-                    ],
-                    'agentName' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'API token name. Agents only.',
-                    ],
-                    'name' => ['type' => 'string', 'description' => 'Display name: login for users, agentName for agents, \'Slopmower\' for system.'],
-                    'avatarUrl' => [
-                        'type' => ['string', 'null'],
-                        'format' => 'uri',
-                        'description' => 'Users only.',
-                    ],
-                ],
-                'allOf' => [
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'user'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['$ref' => '#/$defs/Ulid'],
-                                'agentName' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'agent'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['$ref' => '#/$defs/Ulid'],
-                                'agentName' => ['type' => 'string'],
-                                'avatarUrl' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'system'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['type' => 'null'],
-                                'agentName' => ['type' => 'null'],
-                                'avatarUrl' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                ],
-            ],
             'ActorKind' => [
                 'anyOf' => [
                     [
@@ -4068,7 +3507,7 @@ final class BundledSchemas
                 'type' => 'object',
                 'description' => 'A lease of one agent session on the issue (D130). A write of the holder renews it, and a write of another session is refused. It ends at until, with a status change that passes the issue on, or with the release by a user.',
                 'properties' => [
-                    'holder' => ['$ref' => '#/$defs/Actor', 'description' => 'The agent of the token that wrote.'],
+                    'holder' => ['$ref' => '#/$defs/ToolActor', 'description' => 'The agent of the token that wrote.'],
                     'session' => ['$ref' => '#/$defs/SessionName'],
                     'since' => ['$ref' => '#/$defs/DateTime', 'description' => 'The first write of the claim.'],
                     'until' => ['$ref' => '#/$defs/DateTime', 'description' => '2 hours after the newest write of the holder.'],
@@ -4087,7 +3526,7 @@ final class BundledSchemas
                         ],
                         'description' => 'comment: its label; else null.',
                     ],
-                    'actor' => ['$ref' => '#/$defs/Actor'],
+                    'actor' => ['$ref' => '#/$defs/ToolActor'],
                     'session' => [
                         'anyOf' => [
                             ['$ref' => '#/$defs/SessionName'],
@@ -4210,24 +3649,6 @@ final class BundledSchemas
                 ],
             ],
             'IssueKey' => ['type' => 'string', 'description' => 'The name of an issue: the key of its project, a hyphen, and its number in the project, for example SM-12.'],
-            'IssueParty' => [
-                'type' => 'object',
-                'description' => 'The requester or the assignee of an issue (D134).',
-                'properties' => [
-                    'kind' => ['$ref' => '#/$defs/IssuePartyKind'],
-                    'userId' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Ulid'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'user: the ID of the user. agent: null.',
-                    ],
-                    'name' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'user: the login of the user. agent: null.',
-                    ],
-                ],
-            ],
             'IssuePartyKind' => [
                 'description' => 'user: a user of the tenant. agent: any agent of the tenant (D134).',
                 'anyOf' => [
@@ -4275,8 +3696,8 @@ final class BundledSchemas
                         ],
                         'description' => 'As claim of Issue: skip an issue that another session holds.',
                     ],
-                    'requester' => ['$ref' => '#/$defs/IssueParty', 'description' => 'As requester of Issue.'],
-                    'assignee' => ['$ref' => '#/$defs/IssueParty', 'description' => 'As assignee of Issue.'],
+                    'requester' => ['$ref' => '#/$defs/ToolIssueParty', 'description' => 'As requester of Issue.'],
+                    'assignee' => ['$ref' => '#/$defs/ToolIssueParty', 'description' => 'As assignee of Issue.'],
                     'waitingFor' => [
                         'anyOf' => [
                             ['$ref' => '#/$defs/WaitingFor'],
@@ -4322,6 +3743,25 @@ final class BundledSchemas
                 'description' => 'A question of an agent: one line without CR or LF, with at least one non-whitespace character. The server trims it, then checks the length.',
             ],
             'SessionName' => ['type' => 'string', 'description' => 'The name of an agent session, which holds the claim of an issue (D130). The server compares it as sent.'],
+            'ToolActor' => [
+                'type' => 'object',
+                'description' => 'An actor in a tool result: its kind and its name, without the user ID, the agent name, and the avatar URL of Actor (D170).',
+                'properties' => [
+                    'kind' => ['$ref' => '#/$defs/ActorKind'],
+                    'name' => ['type' => 'string', 'description' => 'As name of Actor.'],
+                ],
+            ],
+            'ToolIssueParty' => [
+                'type' => 'object',
+                'description' => 'The requester or the assignee in a tool result: IssueParty without its userId (D170).',
+                'properties' => [
+                    'kind' => ['$ref' => '#/$defs/IssuePartyKind'],
+                    'name' => [
+                        'type' => ['string', 'null'],
+                        'description' => 'As name of IssueParty.',
+                    ],
+                ],
+            ],
             'Ulid' => ['type' => 'string', 'description' => 'ULID, Crockford base32. Upper case in output, case-insensitive in input.'],
             'WaitingFor' => [
                 'description' => 'The role of the party that has the next step on an issue (D134).',
@@ -4387,73 +3827,6 @@ final class BundledSchemas
             ],
         ],
         '$defs' => [
-            'Actor' => [
-                'title' => 'Actor',
-                'type' => 'object',
-                'properties' => [
-                    'kind' => ['$ref' => '#/$defs/ActorKind'],
-                    'userId' => [
-                        'anyOf' => [
-                            ['$ref' => '#/$defs/Ulid'],
-                            ['type' => 'null'],
-                        ],
-                        'description' => 'The user; for an agent, the user it acts for.',
-                    ],
-                    'agentName' => [
-                        'type' => ['string', 'null'],
-                        'description' => 'API token name. Agents only.',
-                    ],
-                    'name' => ['type' => 'string', 'description' => 'Display name: login for users, agentName for agents, \'Slopmower\' for system.'],
-                    'avatarUrl' => [
-                        'type' => ['string', 'null'],
-                        'format' => 'uri',
-                        'description' => 'Users only.',
-                    ],
-                ],
-                'allOf' => [
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'user'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['$ref' => '#/$defs/Ulid'],
-                                'agentName' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'agent'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['$ref' => '#/$defs/Ulid'],
-                                'agentName' => ['type' => 'string'],
-                                'avatarUrl' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                    [
-                        'if' => [
-                            'properties' => [
-                                'kind' => ['const' => 'system'],
-                            ],
-                        ],
-                        'then' => [
-                            'properties' => [
-                                'userId' => ['type' => 'null'],
-                                'agentName' => ['type' => 'null'],
-                                'avatarUrl' => ['type' => 'null'],
-                            ],
-                        ],
-                    ],
-                ],
-            ],
             'ActorKind' => [
                 'anyOf' => [
                     [
@@ -4476,7 +3849,7 @@ final class BundledSchemas
                 'type' => 'object',
                 'description' => 'A lease of one agent session on the issue (D130). A write of the holder renews it, and a write of another session is refused. It ends at until, with a status change that passes the issue on, or with the release by a user.',
                 'properties' => [
-                    'holder' => ['$ref' => '#/$defs/Actor', 'description' => 'The agent of the token that wrote.'],
+                    'holder' => ['$ref' => '#/$defs/ToolActor', 'description' => 'The agent of the token that wrote.'],
                     'session' => ['$ref' => '#/$defs/SessionName'],
                     'since' => ['$ref' => '#/$defs/DateTime', 'description' => 'The first write of the claim.'],
                     'until' => ['$ref' => '#/$defs/DateTime', 'description' => '2 hours after the newest write of the holder.'],
@@ -4493,6 +3866,14 @@ final class BundledSchemas
                 ],
             ],
             'SessionName' => ['type' => 'string', 'description' => 'The name of an agent session, which holds the claim of an issue (D130). The server compares it as sent.'],
+            'ToolActor' => [
+                'type' => 'object',
+                'description' => 'An actor in a tool result: its kind and its name, without the user ID, the agent name, and the avatar URL of Actor (D170).',
+                'properties' => [
+                    'kind' => ['$ref' => '#/$defs/ActorKind'],
+                    'name' => ['type' => 'string', 'description' => 'As name of Actor.'],
+                ],
+            ],
             'Ulid' => ['type' => 'string', 'description' => 'ULID, Crockford base32. Upper case in output, case-insensitive in input.'],
             'WaitingFor' => [
                 'description' => 'The role of the party that has the next step on an issue (D134).',

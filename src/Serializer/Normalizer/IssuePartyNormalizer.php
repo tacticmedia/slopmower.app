@@ -20,12 +20,16 @@ final class IssuePartyNormalizer implements NormalizerInterface
     /**
      * @param array<string, mixed> $context
      *
-     * @return array{kind: string, userId: string|null, name: string|null}
+     * @return array{kind: string, name: string|null}|array{kind: string, userId: string|null, name: string|null}
      */
     public function normalize(mixed $data, ?string $format = null, array $context = []): array
     {
         \assert($data instanceof IssueParty);
         $user = null === $data->userId ? null : $this->users->find($data->userId) ?? throw new \UnexpectedValueException("The user {$data->userId} of an issue party does not exist.");
+
+        if (true === ($context[ActorNormalizer::NAME_ONLY] ?? false)) {
+            return ['kind' => $data->kind->value, 'name' => $user?->getLogin()];
+        }
 
         return ['kind' => $data->kind->value, 'userId' => $data->userId?->toString(), 'name' => $user?->getLogin()];
     }

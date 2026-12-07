@@ -73,7 +73,7 @@ final class IssueUpdatesTest extends WebTestCase
 
         $requester = ['kind' => 'user', 'userId' => $this->user->getId()->toString(), 'name' => $this->user->getLogin()];
         $assignee = ['kind' => 'agent', 'userId' => null, 'name' => null];
-        self::assertSame(self::withoutNulls(['cursor' => 4, 'hasMore' => false, 'issues' => [['key' => 'SM-1', 'title' => 'Round invoice totals once', 'category' => 'change', 'status' => 'todo', 'approval' => 'user', 'claim' => null, 'requester' => $requester, 'assignee' => $assignee, 'waitingFor' => 'requester', 'updatedAt' => $start['issues'][0]['updatedAt'], 'lastActivityAt' => $start['issues'][0]['updatedAt']]], 'entries' => []]), $start);
+        self::assertSame(self::toolForm(['cursor' => 4, 'hasMore' => false, 'issues' => [['key' => 'SM-1', 'title' => 'Round invoice totals once', 'category' => 'change', 'status' => 'todo', 'approval' => 'user', 'claim' => null, 'requester' => $requester, 'assignee' => $assignee, 'waitingFor' => 'requester', 'updatedAt' => $start['issues'][0]['updatedAt'], 'lastActivityAt' => $start['issues'][0]['updatedAt']]], 'entries' => []]), $start);
         self::assertSame([
             ['comment', 'comment', 'user', null, \strlen('Use Money for the amounts.'), null],
             ['comment', 'answer', 'user', null, mb_strlen('Remove `round()` in 3.0?Yes'), null],

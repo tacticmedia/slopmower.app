@@ -79,7 +79,7 @@ final class IssueApiTest extends WebTestCase
         self::assertApiResponse(self::apiRequest($this->client, 'POST', '/api/v1/issues/SM-1/comments', ['body' => 'Keep `round()` as deprecated.']), 201, self::ISSUE);
 
         $thread = $this->agent('get_issue', ['issue' => 'SM-1'] + self::WHOLE_ISSUE)['thread'];
-        self::assertSame([['comment', 'user', $this->user->getId()->toString(), 'Keep `round()` as deprecated.']], array_map(static fn (array $entry): array => [$entry['kind'], $entry['actor']['kind'], $entry['actor']['userId'], $entry['body']], $thread));
+        self::assertSame([['comment', 'user', $this->user->getLogin(), 'Keep `round()` as deprecated.']], array_map(static fn (array $entry): array => [$entry['kind'], $entry['actor']['kind'], $entry['actor']['name'], $entry['body']], $thread));
     }
 
     #[TestDox('I3 with replaces replaces a comment of an agent and of a user, and I2 with history=true answers each replaced entry with its text')]
@@ -117,7 +117,7 @@ final class IssueApiTest extends WebTestCase
         $thread = $this->agent('get_issue', ['issue' => 'SM-1'] + self::WHOLE_ISSUE)['thread'];
         $comments = self::assertApiResponse(self::apiRequest($this->client, 'GET', '/api/v1/projects/SM/comments'), 200, 'lists.schema.json#/$defs/IssueCommentPage')['items'];
         $pairs = [['question' => 'Remove `round()` in 3.0?', 'detail' => 'BILL-9 still calls it.', 'answer' => 'Yes'], ['question' => 'Which type holds the amounts?', 'detail' => null, 'answer' => 'Money']];
-        self::assertSame([['answer', 'user', '', $asked, self::withoutNulls($pairs)]], array_map(static fn (array $entry): array => [$entry['label'], $entry['actor']['kind'], $entry['body'], $entry['replaces'], $entry['questions']], $thread));
+        self::assertSame([['answer', 'user', '', $asked, self::toolForm($pairs)]], array_map(static fn (array $entry): array => [$entry['label'], $entry['actor']['kind'], $entry['body'], $entry['replaces'], $entry['questions']], $thread));
         self::assertSame([[$thread[0]['id'], 'answer', $pairs]], array_map(static fn (array $comment): array => [$comment['id'], $comment['label'], $comment['questions']], $comments));
         $again = self::assertApiError(self::apiRequest($this->client, 'POST', '/api/v1/issues/SM-1/comments', ['body' => '', 'replaces' => $thread[0]['id'], 'questions' => $answers]), 422, 'invalid_input');
         self::assertSame(['replaces'], array_column($again['details']['violations'] ?? [], 'field'));

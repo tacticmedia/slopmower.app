@@ -47,7 +47,7 @@ final class IssueToolsTest extends WebTestCase
     private const string AGENT_NAME = 'claude-code laptop';
     private const string GUIDELINES = "- A change of an API: `user`.\n- A fix of a typo: `self`.";
     private const string SESSION = 'billing-3f9a';
-    private const array AGENT_PARTY = ['kind' => 'agent', 'userId' => null, 'name' => null];
+    private const array AGENT_PARTY = ['kind' => 'agent'];
 
     private KernelBrowser $client;
 
@@ -79,8 +79,8 @@ final class IssueToolsTest extends WebTestCase
         $read = self::wholeIssue($this->mcp, 'SM-1');
         self::assertSame(['Round invoice totals once', 'draft', 'self', null, null, false, null], [$read['title'], $first['status'], $first['approval'], $read['problem'], $first['planRevision'], $first['planApproved'], $first['entryId']]);
         self::assertSame(['SM-1', 'SM-2'], array_column($page['items'], 'key'), 'In rank order.');
-        self::assertSame(self::withoutNulls(['key' => 'SM-2', 'title' => 'Show the rounding mode', 'category' => 'change', 'status' => 'todo', 'approval' => 'self', 'claim' => null, 'requester' => $this->userParty(), 'assignee' => self::AGENT_PARTY, 'waitingFor' => 'assignee', 'updatedAt' => $second['updatedAt'], 'lastActivityAt' => null]), $todo['items'][0]);
-        self::assertSame(self::withoutNulls([$this->userParty(), self::AGENT_PARTY, 'requester']), [$read['requester'], $read['assignee'], $first['waitingFor']], 'The user of the token requests, an agent works, and a draft waits for the requester.');
+        self::assertSame(self::toolForm(['key' => 'SM-2', 'title' => 'Show the rounding mode', 'category' => 'change', 'status' => 'todo', 'approval' => 'self', 'claim' => null, 'requester' => $this->userParty(), 'assignee' => self::AGENT_PARTY, 'waitingFor' => 'assignee', 'updatedAt' => $second['updatedAt'], 'lastActivityAt' => null]), $todo['items'][0]);
+        self::assertSame(self::toolForm([$this->userParty(), self::AGENT_PARTY, 'requester']), [$read['requester'], $read['assignee'], $first['waitingFor']], 'The user of the token requests, an agent works, and a draft waits for the requester.');
         self::assertCount(1, $todo['items']);
         self::assertSame(['todo', self::PROBLEM, $second['updatedAt']], [$detail['issue']['status'], $detail['issue']['problem'], $detail['issue']['updatedAt']]);
         self::assertSame([], $detail['links']);
@@ -171,7 +171,7 @@ final class IssueToolsTest extends WebTestCase
         $created = $this->call('create_issue', $request + ['material' => 'no']);
 
         self::assertSame('requester', $refused['field']);
-        self::assertSame([self::withoutNulls(self::AGENT_PARTY), 'requester'], [self::wholeIssue($this->mcp, $created['key'])['requester'], $created['waitingFor']]);
+        self::assertSame([self::toolForm(self::AGENT_PARTY), 'requester'], [self::wholeIssue($this->mcp, $created['key'])['requester'], $created['waitingFor']]);
     }
 
     #[TestDox('An issue stored without a category, as a data dump from before the column restores it, reads as change')]
@@ -309,7 +309,7 @@ final class IssueToolsTest extends WebTestCase
         $newText = $this->call('update_issue', $issue + ['plan' => self::PLAN.' 3. Update the README.']);
 
         self::assertSame([false, true], [$planned['planApproved'], $approved['planApproved']]);
-        self::assertSame(['agent', self::AGENT_NAME, self::REVIEWER, self::REVIEW_NOTE], [$approval['approvedBy']['kind'], $approval['approvedBy']['agentName'], $approval['reviewer'], $approval['reviewNote']]);
+        self::assertSame(['agent', self::AGENT_NAME, self::REVIEWER, self::REVIEW_NOTE], [$approval['approvedBy']['kind'], $approval['approvedBy']['name'], $approval['reviewer'], $approval['reviewNote']]);
         self::assertContains('in_progress', $approved['allowedStatuses']);
         self::assertSame($approved, $sameText, 'The same text changes nothing.');
         self::assertSame(3, $entriesAfterSameText, 'The problem, the plan, and the approval: the same text writes no entry.');
@@ -437,9 +437,9 @@ final class IssueToolsTest extends WebTestCase
         self::assertSame('body', $blank['field']);
         self::assertSame(
             [['comment', self::AGENT_NAME, 'A duplicate of the rounding request.', null, null, null], ['status_changed', self::AGENT_NAME, null, 'draft', 'wont_do', 'SM-9 covers it.']],
-            array_map(static fn (array $entry): array => [$entry['kind'], $entry['actor']['agentName'], $entry['body'], $entry['from'], $entry['to'], $entry['note']], $thread),
+            array_map(static fn (array $entry): array => [$entry['kind'], $entry['actor']['name'], $entry['body'], $entry['from'], $entry['to'], $entry['note']], $thread),
         );
-        self::assertSame($this->user->getId()->toString(), $thread[0]['actor']['userId']);
+        self::assertSame(['kind' => 'agent', 'name' => self::AGENT_NAME], $thread[0]['actor'], 'An actor of a tool result has only its kind and its name.');
     }
 
     #[TestDox('comment_on_issue stores the label, by default comment, and get_issue shows it')]
@@ -479,8 +479,8 @@ final class IssueToolsTest extends WebTestCase
 
         self::assertSame([['SM-2', 'decision', 'Keep `round()` as deprecated.'], ['SM-1', 'decision', 'Round once per invoice.']], array_map($row, $decisions['items']));
         self::assertNull($decisions['nextCursor']);
-        self::assertSame(self::withoutNulls(['key' => 'SM-2', 'title' => 'Show the rounding mode', 'category' => 'change', 'status' => 'draft', 'approval' => 'self', 'claim' => null, 'requester' => $this->userParty(), 'assignee' => self::AGENT_PARTY, 'waitingFor' => 'requester', 'updatedAt' => $commented['updatedAt'], 'lastActivityAt' => $commented['updatedAt']]), $decisions['issues'][0]);
-        self::assertSame(self::AGENT_NAME, $decisions['items'][0]['actor']['agentName']);
+        self::assertSame(self::toolForm(['key' => 'SM-2', 'title' => 'Show the rounding mode', 'category' => 'change', 'status' => 'draft', 'approval' => 'self', 'claim' => null, 'requester' => $this->userParty(), 'assignee' => self::AGENT_PARTY, 'waitingFor' => 'requester', 'updatedAt' => $commented['updatedAt'], 'lastActivityAt' => $commented['updatedAt']]), $decisions['issues'][0]);
+        self::assertSame(self::AGENT_NAME, $decisions['items'][0]['actor']['name']);
         self::assertSame([['SM-2', 'decision'], ['SM-1', 'comment'], ['SM-1', 'decision']], array_map(static fn (array $comment): array => [$comment['issue'], $comment['label']], $all['items']), 'No section_changed entry, and no comment of DOC.');
         self::assertSame(['SM-2', 'SM-1'], array_column($all['issues'], 'key'), 'Each issue of the page once.');
         self::assertSame(['Keep `round()` as deprecated.', 'The test is next.'], [$firstPage['items'][0]['body'], $secondPage['items'][0]['body']]);
@@ -669,7 +669,7 @@ final class IssueToolsTest extends WebTestCase
 
         self::assertSame(['note', 'target'], [$blankNote['field'], $selfLink['field']]);
         self::assertSame('SM-2', $linked['key']);
-        self::assertSame([['SM-2', 'relates', $note, self::AGENT_NAME]], array_map(static fn (array $link): array => [$link['issue']['key'], $link['kind'], $link['note'], $link['createdBy']['agentName']], $origin['links']));
+        self::assertSame([['SM-2', 'relates', $note, self::AGENT_NAME]], array_map(static fn (array $link): array => [$link['issue']['key'], $link['kind'], $link['note'], $link['createdBy']['name']], $origin['links']));
         self::assertSame(['SM-1'], array_map(static fn (array $link): string => $link['issue']['key'], $followUp['links']));
         self::assertSame([], $origin['thread'], 'A link writes no entry.');
     }
@@ -769,11 +769,11 @@ final class IssueToolsTest extends WebTestCase
     }
 
     /**
-     * @return array{kind: string, userId: string, name: string} The user of the token as an IssueParty
+     * @return array{kind: string, name: string} The user of the token as an issue party of a tool result
      */
     private function userParty(): array
     {
-        return ['kind' => 'user', 'userId' => $this->user->getId()->toString(), 'name' => $this->user->getLogin()];
+        return ['kind' => 'user', 'name' => $this->user->getLogin()];
     }
 
     /**

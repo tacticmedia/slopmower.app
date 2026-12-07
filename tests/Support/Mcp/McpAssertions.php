@@ -35,7 +35,7 @@ trait McpAssertions
         self::assertIsString($text);
 
         self::assertSame([], SchemaValidator::errorsAgainst($structuredContent, $outputSchema), "structuredContent does not match the outputSchema of {$tool}: {$structuredContent}");
-        self::assertSame($result['structuredContent'], self::withoutNulls($result['structuredContent']), "structuredContent of {$tool} has a null member.");
+        self::assertSame($result['structuredContent'], self::toolForm($result['structuredContent']), "structuredContent of {$tool} has a null member.");
         self::assertSame([['type' => 'text', 'text' => $text]], $result['content']);
         self::assertStringNotContainsString("\n", $text, 'The text copy is compact JSON.');
         self::assertSame($structuredContent, json_encode(json_decode($text, flags: \JSON_THROW_ON_ERROR), \JSON_THROW_ON_ERROR), 'The text copy is the JSON of structuredContent.');
@@ -46,12 +46,29 @@ trait McpAssertions
     /**
      * @param array<mixed> $body A REST body, or a part of one
      *
-     * @return array<mixed> The body as a tool returns it (D159)
+     * @return array<mixed> The body as a tool returns it: each actor and issue party as its kind and name (D170), and
+     *                      without its null members (D159)
      */
-    private static function withoutNulls(array $body): array
+    private static function toolForm(array $body): array
     {
         /* @var array<mixed> */
-        return json_decode(json_encode(ToolCall::withoutNulls($body), \JSON_THROW_ON_ERROR), true, flags: \JSON_THROW_ON_ERROR);
+        return json_decode(json_encode(ToolCall::withoutNulls(self::namesOnly($body)), \JSON_THROW_ON_ERROR), true, flags: \JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * An actor and an issue party are the objects with the kind user, agent, or system and the member userId.
+     *
+     * @param array<mixed> $value
+     *
+     * @return array<mixed>
+     */
+    private static function namesOnly(array $value): array
+    {
+        if (\array_key_exists('userId', $value) && \in_array($value['kind'] ?? null, ['user', 'agent', 'system'], true)) {
+            return ['kind' => $value['kind'], 'name' => $value['name'] ?? null];
+        }
+
+        return array_map(static fn (mixed $member): mixed => \is_array($member) ? self::namesOnly($member) : $member, $value);
     }
 
     /**

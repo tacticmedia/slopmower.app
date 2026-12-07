@@ -161,7 +161,7 @@ final class IssueFieldsToolTest extends WebTestCase
         foreach ($selections as [$arguments, $query]) {
             $rest = self::assertApiResponse(self::bearerRequest($this->client, $this->secret, 'GET', "/api/v1/issues/SM-1?fields={$query}"), 200, 'issue.schema.json#/$defs/IssueSelection');
 
-            self::assertSame(self::withoutNulls($rest), $this->call('get_issue', ['issue' => 'SM-1'] + $arguments), $query);
+            self::assertSame(self::toolForm($rest), $this->call('get_issue', ['issue' => 'SM-1'] + $arguments), $query);
         }
     }
 
