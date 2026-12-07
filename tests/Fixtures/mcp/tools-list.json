@@ -12,7 +12,7 @@
                 },
                 "session": {
                     "type": "string",
-                    "description": "Your session name, the same in each write: the directory name of your working tree, a hyphen, and 4 hex digits, in Claude Code the first 4 characters of CLAUDE_CODE_SESSION_ID, else random digits kept in the file slopmower-session of your git directory. A subagent sends the name of the agent that started it.",
+                    "description": "Your session name, the same in each write: the directory name of your working tree, a hyphen, and 4 hex digits, in Claude Code the first 4 characters of CLAUDE_CODE_SESSION_ID, else random ones kept in slopmower-session of your git directory. A subagent sends the name of its parent agent. A write holds the issue for this session for 2 hours, or until the issue waits for a user or for nobody. A write of another session is then refused on session",
                     "minLength": 1,
                     "maxLength": 64,
                     "pattern": "^[^\\x00]*$"
@@ -24,7 +24,7 @@
                 },
                 "reviewNote": {
                     "type": "string",
-                    "description": "Markdown: the findings of the reviewer, at least 20 characters. In the approval self: what you checked",
+                    "description": "Markdown, at least 20 characters: the findings of the review. In the approval self: what you checked",
                     "minLength": 20,
                     "maxLength": 65536,
                     "pattern": "^[^\\x00]*$"
@@ -35,7 +35,7 @@
                         "string"
                     ],
                     "default": null,
-                    "description": "Name of the agent or subagent that reviewed the plan. Required in the approval agent_review. Never your own name: in the approval self, send none",
+                    "description": "The agent or subagent that reviewed the plan, never its author. Required in agent_review. None in self",
                     "minLength": 1,
                     "maxLength": 64,
                     "pattern": "^[^\\x00]*$"
@@ -48,7 +48,7 @@
                 "reviewNote"
             ]
         },
-        "description": "Record the approval of the plan of an issue, before you set in_progress. In the approval agent_review, another agent or subagent reviews the plan: it reads plan of planRevision and notes, and checks that plan solves problem and that notes does nothing that plan does not say; reviewer is its name and reviewNote its findings. The author of a plan does not review it. In the approval self, you approve your own plan: check the same, send no reviewer, and say in reviewNote what you checked. Fails with invalid_input in the approval user, for an issue without a plan, and for a planRevision that is not the newest: then call get_issue with fields plan and review the newest plan. A plan with new text clears the approval. The call holds the issue for your session for 2 hours, and is refused on session while another session holds it. A call after which the issue waits for a user or for nobody ends the claim.",
+        "description": "Record the approval of the plan of an issue. Refused in the approval user, for an issue without a plan, and for a planRevision that is not the newest.",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,
@@ -73,7 +73,7 @@
                 "id"
             ]
         },
-        "description": "Claim an open or reopened request before you edit code for it. Status becomes in_progress. Claiming a request that you already hold succeeds and changes nothing. Fails with invalid_transition when the status does not allow it or another agent holds it: then take the next request.",
+        "description": "Claim an open or reopened request. Its status becomes in_progress. A claim of a request that you hold changes nothing. Refused with invalid_transition when the status does not allow it or another agent holds it.",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,
@@ -95,14 +95,14 @@
                 },
                 "session": {
                     "type": "string",
-                    "description": "Your session name, the same in each write: the directory name of your working tree, a hyphen, and 4 hex digits, in Claude Code the first 4 characters of CLAUDE_CODE_SESSION_ID, else random digits kept in the file slopmower-session of your git directory. A subagent sends the name of the agent that started it.",
+                    "description": "Your session name, the same in each write: the directory name of your working tree, a hyphen, and 4 hex digits, in Claude Code the first 4 characters of CLAUDE_CODE_SESSION_ID, else random ones kept in slopmower-session of your git directory. A subagent sends the name of its parent agent. A write holds the issue for this session for 2 hours, or until the issue waits for a user or for nobody. A write of another session is then refused on session",
                     "minLength": 1,
                     "maxLength": 64,
                     "pattern": "^[^\\x00]*$"
                 },
                 "body": {
                     "type": "string",
-                    "description": "Markdown comment",
+                    "description": "Markdown comment, one thing per comment, not started with its label as a word",
                     "minLength": 1,
                     "maxLength": 65536,
                     "pattern": "^[^\\x00]*$"
@@ -129,13 +129,13 @@
                         "string"
                     ],
                     "default": null,
-                    "description": "id of the comment of this issue that the new comment replaces",
+                    "description": "id of a comment of an agent on this issue that no longer holds, in place of a second comment. Replace a question comment to withdraw it",
                     "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$"
                 },
                 "questions": {
                     "type": "array",
                     "default": [],
-                    "description": "Questions for the user, each answered with Yes, No, or text: one decision per question, your recommendation in detail. The comment gets the label question.",
+                    "description": "Questions for the user, each answered with Yes, No, or text: one decision per question, your recommendation in detail. Send waitingFor requester with them",
                     "items": {
                         "type": "object",
                         "properties": {
@@ -175,7 +175,7 @@
                         "assignee",
                         null
                     ],
-                    "description": "requester or assignee: hand the issue to this party with the comment, in the status that it has. Null: no hand-over"
+                    "description": "requester or assignee: hand the issue to this party in the status that it has"
                 }
             },
             "required": [
@@ -184,7 +184,7 @@
                 "body"
             ]
         },
-        "description": "Add a Markdown comment to the thread of an issue, in any status. Work on a tracked issue goes into its thread and its notes, not into a new issue. label says what the comment is, and list_comments finds the comments of a project by it. When the user must decide something, put each decision in questions, and send waitingFor requester in the same call: the user answers each question with Yes, No, or text, and the answers replace your comment, so thread of get_issue has each question with its answer. When the user does not answer, a comment with the label dismissal replaces your comment: do not ask again; decide, or leave the issue as the user left it. Do not ask for the approval of a plan: the user approves it with a button. When a comment of an agent no longer holds, write the new one with replaces, the id of the old one, and do not write a second comment about it: the old one stays in the history, and get_issue and list_comments leave it out. Replace a question comment in this way to withdraw its questions. You cannot replace a comment of a user. A claim of another session never refuses a comment without waitingFor, and a comment renews the claim of your session. waitingFor hands the issue to that party in the status that it has, and holds the issue for your session as set_issue_status does: the comment is refused on session while another session holds the issue, and the claim ends when the issue then waits for a user. Write technical English, as short as possible, and only what a later reader needs.",
+        "description": "Add a Markdown comment to the thread of an issue, in any status. The answers of the user to questions replace the comment, with the label answer. When the user does not answer, a comment with the label dismissal replaces it. A replaced comment stays in the history, and get_issue and list_comments leave it out. A comment without waitingFor is never refused on session.",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,
@@ -217,7 +217,7 @@
                         "bug",
                         "change"
                     ],
-                    "description": "bug: something that exists is wrong. change: all else"
+                    "description": "bug: something that exists is wrong against its specification, documentation, or evident intent. change: all else"
                 },
                 "problem": {
                     "type": [
@@ -225,7 +225,7 @@
                         "string"
                     ],
                     "default": null,
-                    "description": "Markdown, for the user. bug: what is wrong, and how to see it. change: what is wanted. Name no solution, and no Done when: that goes into acceptanceCriteria. The current understanding: write a new version when an answer, a review, or a finding changes it. At most 1,500 characters",
+                    "description": "Markdown, for the user, at most 1,500 characters. bug: what is wrong, and how to see it. change: what is wanted. No solution, no Done when. A new version when the understanding changes",
                     "minLength": 1,
                     "maxLength": 65536,
                     "pattern": "^[^\\x00]*$"
@@ -236,7 +236,7 @@
                         "string"
                     ],
                     "default": null,
-                    "description": "Markdown, for the user: how to tell that the issue is done, as outcomes that the user can see, not a mechanism. bug: what is expected. At most 1,500 characters. An agent cannot change it in in_progress, in_review, or approved. A change keeps the plan approval",
+                    "description": "Markdown, for the user, at most 1,500 characters: outcomes that the user can see when the issue is done. bug: what is expected. A change keeps the plan approval. An agent cannot change it in in_progress, in_review, or approved",
                     "minLength": 1,
                     "maxLength": 65536,
                     "pattern": "^[^\\x00]*$"
@@ -249,7 +249,7 @@
                         "backlog",
                         "todo"
                     ],
-                    "description": "The first status"
+                    "description": "The first status. backlog and todo need problem"
                 },
                 "approval": {
                     "type": [
@@ -277,7 +277,7 @@
                         "unsure",
                         null
                     ],
-                    "description": "Required in approvalMode by_issue without approval user: is the issue material by approvalGuidelines of the project? yes: it needs the user. no and unsure: the project sets the approval. Ignored in another approvalMode"
+                    "description": "Required in approvalMode by_issue without approval user: is the issue material by approvalGuidelines? yes: it needs the user. unsure: no guideline covers it"
                 },
                 "materialReason": {
                     "type": [
@@ -285,7 +285,7 @@
                         "string"
                     ],
                     "default": null,
-                    "description": "Required with material: why, with the guideline that says it. The thread of the issue shows it",
+                    "description": "Required with material: the guideline that says it",
                     "minLength": 1,
                     "maxLength": 1000,
                     "pattern": "^[^\\x00]*$"
@@ -301,7 +301,7 @@
                         "agent",
                         null
                     ],
-                    "description": "user or agent. Null: user"
+                    "description": "user, the user of your token, or agent. Null: user. agent only for work that no user asked for, and not with approval user"
                 },
                 "assignee": {
                     "type": [
@@ -314,7 +314,7 @@
                         "agent",
                         null
                     ],
-                    "description": "user or agent. Null: agent"
+                    "description": "user, the user of your token, or agent. Null: agent"
                 },
                 "priority": {
                     "type": [
@@ -331,7 +331,7 @@
                         "none",
                         null
                     ],
-                    "description": "The place among the open issues of the category. top: first. urgent, high, normal, low: after the first 10, 25, 50, or 75 percent. none or null: last"
+                    "description": "The place among the open issues of the category: top, then urgent, high, normal, low after the first 10, 25, 50, 75 percent. none or null: last, for a follow-up or an idea. Higher only when the user or approvalGuidelines say how urgent it is"
                 },
                 "session": {
                     "type": [
@@ -339,7 +339,7 @@
                         "string"
                     ],
                     "default": null,
-                    "description": "Your session name, the same in each write: the directory name of your working tree, a hyphen, and 4 hex digits, in Claude Code the first 4 characters of CLAUDE_CODE_SESSION_ID, else random digits kept in the file slopmower-session of your git directory. A subagent sends the name of the agent that started it.",
+                    "description": "Your session name, as in each write: the first entries of the issue name it",
                     "minLength": 1,
                     "maxLength": 64,
                     "pattern": "^[^\\x00]*$"
@@ -351,7 +351,7 @@
                 "category"
             ]
         },
-        "description": "Create an issue of a project. Its key is the project key, a hyphen, and the next number of the project, for example SM-12. Look through the open issues of the project first, and continue one that covers the request. category is bug when something that exists is wrong against its specification, its documentation, or its evident intent, and change for all else: a feature, an alteration, a refactoring, or an upgrade. status is draft while the problem is incomplete, and backlog or todo when it is ready; backlog and todo need problem. Write problem and acceptanceCriteria together: problem says what is wrong or wanted, and acceptanceCriteria how to tell that the issue is done. In approvalMode by_issue, you do not choose the approval: say in material whether the issue is material by approvalGuidelines, yes, no, or unsure, with materialReason, and the project sets the approval. Send approval user only to raise it. requester asks for the work and accepts it, and assignee does it: user is the user of your token, agent is any agent. By default the user requests and an agent works. Set requester agent only for work that no user asked for, on an issue whose approval is not user. priority places the issue among the open issues of its category: none, the default, for a follow-up or an idea; a higher value only when the user said how urgent the work is, or the approvalGuidelines say so. Write technical English, as short as possible, and only what a later reader needs.",
+        "description": "Create an issue of a project. Its key is the project key, a hyphen, and the next number of the project, for example SM-12.",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,
@@ -395,7 +395,7 @@
                 "notesSections": {
                     "type": "array",
                     "default": [],
-                    "description": "Headings of notes, as notesOutline has them: notes is then only the parts under these headings, each to the next heading of the same or a higher level. The empty heading is the text before the first heading. Needs no notes in fields.",
+                    "description": "Headings of notes, as notesOutline lists them: notes is then only their parts. The empty heading is the text before the first heading. Needs no notes in fields",
                     "items": {
                         "type": "string",
                         "maxLength": 1000,
@@ -407,7 +407,7 @@
                 "history": {
                     "type": "boolean",
                     "default": false,
-                    "description": "thread: true: also the replaced entries, the entries without text, and the text of each section version"
+                    "description": "thread: true: every entry, also the replaced ones, and each section version with its text"
                 },
                 "label": {
                     "type": "array",
@@ -474,7 +474,7 @@
                 "issue"
             ]
         },
-        "description": "Read one issue. Without fields: its state, and sectionChars with the size of each section, no text. fields adds the parts that you name, so ask only for what you need. Read long notes in two steps: notesOutline lists the headings, notesSections returns the parts under the headings that you name. thread is the current content, oldest first: no replaced entry, and only comments, status changes with a note, and plan approvals with a review note. history: true returns every entry, also each section version with its text in body. label, kind, since, limit, and bodies select entries of thread.",
+        "description": "Read one issue. Without fields: its state, and sectionChars with the size of each section, and no text. fields adds the parts that you name. thread is oldest first, has no replaced entry, and has only the comments, the status changes with a note, and the plan approvals with a review note.",
         "annotations": {
             "readOnlyHint": true,
             "destructiveHint": false,
@@ -500,7 +500,7 @@
                         "integer"
                     ],
                     "default": null,
-                    "description": "The cursor from the previous call. Null returns the issues in work and the newest cursor.",
+                    "description": "The cursor of the previous call. Null: the issues in work and the newest cursor",
                     "minimum": 0
                 },
                 "limit": {
@@ -516,7 +516,7 @@
                         "string"
                     ],
                     "default": null,
-                    "description": "Your session name, the same in each write: the directory name of your working tree, a hyphen, and 4 hex digits, in Claude Code the first 4 characters of CLAUDE_CODE_SESSION_ID, else random digits kept in the file slopmower-session of your git directory. A subagent sends the name of the agent that started it.",
+                    "description": "Your session name: the result then has the entries of your other sessions",
                     "minLength": 1,
                     "maxLength": 64,
                     "pattern": "^[^\\x00]*$"
@@ -526,7 +526,7 @@
                 "project"
             ]
         },
-        "description": "Return what changed in one project since cursor: the new entries of the threads of its issues, oldest first, each with the key of its issue. issues has the summary of each issue once. An entry has no text, and chars is the size of its text: read it with get_issue, fields thread, with label, kind, since, or limit. Your own entries and replaced entries are left out. Send your session to get the entries of your other sessions; without it, the entries of every session of your token are left out. Without a cursor, return the issues in todo, in_progress, in_review, and approved, and the newest cursor. Always keep the returned cursor for the next call; if hasMore is true, call again at once. Poll it while an issue waits for the user: answers are a comment with the label answer, a dismissal is a comment with the label dismissal, an approval is a plan_approved entry, a change of the approval is a field_changed entry with field approval. A link and a new issue without a problem write no entry.",
+        "description": "Return what changed in one project since cursor: the new entries of the threads of its issues, oldest first, each with the key of its issue, and the summary of each issue once in issues. An entry has no text, and chars is the size of its text. Your own entries and the replaced entries are left out. A link and a new issue without a problem write no entry. Without a cursor: the issues in todo, in_progress, in_review, and approved, and the newest cursor. hasMore true: call again at once with the returned cursor.",
         "annotations": {
             "readOnlyHint": true,
             "destructiveHint": false,
@@ -552,7 +552,7 @@
                         "string"
                     ],
                     "default": null,
-                    "description": "Commit SHA (7-64 hex digits) to locate the anchor at",
+                    "description": "Commit SHA (7-64 hex digits) in the clone of the server to locate the anchor at",
                     "pattern": "^[0-9a-f]{7,64}$"
                 },
                 "context": {
@@ -561,7 +561,7 @@
                         "integer"
                     ],
                     "default": null,
-                    "description": "Lines of context around the located code to include as excerpt",
+                    "description": "Lines of context around the located code, as excerpt",
                     "minimum": 0,
                     "maximum": 50
                 }
@@ -570,7 +570,7 @@
                 "id"
             ]
         },
-        "description": "Return one request in full: title, body, thread, anchor with a code snapshot at the review commit, linked commits, location, how to deliver the work (delivery), and the actions you may take now (allowedActions). `at` locates the anchor at another commit that the server's clone has (pushed, or committed in a local repository); by default the location is at the default-branch head. Your working tree can differ: find the code with anchor.snapshot, its before and after lines, and anchor.symbol.fqn. A general request has anchor, location, and excerpt null. It belongs to the whole review, and its body and thread say what to change. body is the text of the request: the user can edit a suggestion when accepting it, so body can differ from the first thread entry. A request with title null has no title: give it one with set_request_title before you claim it. type says what the user asks for: change, a code change; question, claim it, answer with reply_to_request, change no code, then mark_ready_for_review with a note that points to the answer; rule, claim it, add the rule as one bullet in the user's words under `## Rules from Slopmower` in AGENTS.md at the repository root (create the file when it is missing), add `@AGENTS.md` to CLAUDE.md when it exists and does not import AGENTS.md, fix the anchored code when it breaks the rule, all in one commit, then link, mark ready, and follow the rule from then on. group, when not null, makes the request one unit of feedback with the other requests of that group: read them with list_requests and group, and handle them together in one commit. The user can change type and group until the claim: read them again in the claim_request result.",
+        "description": "Return one request in full: title, type, group, body, thread, anchor with a code snapshot at the review commit, linked commits, location, excerpt, proposal, delivery, and allowedActions. location is at the default-branch head, or at the commit of at. A general request has anchor, location, and excerpt null. body is the text of the request, and differs from the first thread entry when the user edited a suggestion before accepting it.",
         "annotations": {
             "readOnlyHint": true,
             "destructiveHint": false,
@@ -596,7 +596,7 @@
                         "integer"
                     ],
                     "default": null,
-                    "description": "The cursor from the previous call. Null returns everything that waits for you.",
+                    "description": "The cursor of the previous call. Null: everything that waits for you",
                     "minimum": 0
                 },
                 "limit": {
@@ -611,7 +611,7 @@
                 "review"
             ]
         },
-        "description": "Return what changed in one review since `cursor`, grouped by request, leaving out your own actions. Without a cursor, return every request that waits for you with its unseen events. Always keep the returned cursor for the next call; if hasMore is true, call again at once. reviewState 'closed' means stop.",
+        "description": "Return what changed in one review since cursor, grouped by request, without your own actions. Without a cursor: every request that waits for you, with its unseen events. hasMore true: call again at once with the returned cursor. reviewState closed: the user closed the review.",
         "annotations": {
             "readOnlyHint": true,
             "destructiveHint": false,
@@ -628,12 +628,12 @@
             "properties": {
                 "commitSha": {
                     "type": "string",
-                    "description": "Full commit SHA",
+                    "description": "Full commit SHA, from git rev-parse HEAD, pushed or not",
                     "pattern": "^([0-9a-f]{40}|[0-9a-f]{64})$"
                 },
                 "requestIds": {
                     "type": "array",
-                    "description": "Every request that this commit covers, all from one review",
+                    "description": "Every request that this commit covers, all from one review and held by you",
                     "items": {
                         "type": "string",
                         "pattern": "^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$"
@@ -658,7 +658,7 @@
                 "requestIds"
             ]
         },
-        "description": "Record that a commit implements one or more requests that you hold (status in_progress). Use the full SHA from `git rev-parse HEAD`. The commit may be unpushed: the link stays pending until the server's clone has it. Linking does not finish a request.",
+        "description": "Record that a commit implements requests that you hold. The link stays pending until the clone of the server has the commit, and does not finish a request. Refused with invalid_transition while a proposal is pending or rejected, or while requireApproval is true and no proposal is approved.",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,
@@ -697,7 +697,7 @@
                         "relates",
                         "blocked_by"
                     ],
-                    "description": "relates: no dependency. blocked_by: issue waits for target."
+                    "description": "relates, the default: no dependency. blocked_by: issue waits for target"
                 }
             },
             "required": [
@@ -706,7 +706,7 @@
                 "note"
             ]
         },
-        "description": "Link two issues, with the reason in note. Both issues show the link. When issue needs target first, set kind to blocked_by: get_issue with fields links then shows blocked_by on issue and blocks on target, and the dependency graph of the project shows the order to the user. Without kind the link is relates: link a follow-up issue to its origin in this way. A second call for the same two issues, in either order, replaces their link, so it changes the kind or the note. A link of an issue to itself fails with invalid_input.",
+        "description": "Link two issues, with the reason in note. Both issues show the link. A second call for the same two issues, in either order, replaces their link. A link of an issue to itself is refused.",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,
@@ -723,7 +723,7 @@
             "properties": {
                 "url": {
                     "type": "string",
-                    "description": "Pull request URL",
+                    "description": "https://github.com/{owner}/{name}/pull/{number} of the reviewed repository",
                     "maxLength": 2048,
                     "pattern": "^https://[^\\s\\x00]+$"
                 },
@@ -754,7 +754,7 @@
                 "requestIds"
             ]
         },
-        "description": "Record that a pull request implements one or more requests: each one in_progress and held by you, or ready_for_review. For a GitHub repository the URL is https://github.com/{owner}/{name}/pull/{number} of the reviewed repository. A local repository has no pull requests. Linking does not change the status. Open a pull request when delivery.pullRequest of get_request is true; when it is null, only when the user or the repository's instructions ask for it.",
+        "description": "Record that a pull request implements requests: each in_progress and held by you, or ready_for_review. Linking does not change the status. Refused for a pull request of another repository, and on a local repository, which has no pull requests. The proposal rule of link_commits applies.",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,
@@ -780,13 +780,13 @@
                         "string"
                     ],
                     "default": null,
-                    "description": "Only the comments of this issue of the project, for example SM-12",
+                    "description": "Only the comments of this issue of the project, for example SM-12. issues is then empty",
                     "pattern": "^[A-Z]{2,10}-[1-9][0-9]{0,8}$"
                 },
                 "label": {
                     "type": "array",
                     "default": [],
-                    "description": "Only the comments with one of these labels",
+                    "description": "Only the comments with one of these labels. question: the questions that wait for the user",
                     "items": {
                         "type": "string",
                         "enum": [
@@ -839,7 +839,7 @@
                 "project"
             ]
         },
-        "description": "List the comments of every issue of one project, newest first, each with the key of its issue, its label, its body, and its questions. issues has the summary of each issue once. A replaced comment is left out. issue returns only the comments of that issue, and no summary. label returns only the comments with one of these labels: every decision of the project or of one issue is one call. question returns the questions that wait for the user, because the answers and a dismissal replace their question comment.",
+        "description": "List the comments of the issues of one project, newest first, each with the key of its issue, and the summary of each issue once in issues. A replaced comment is left out.",
         "annotations": {
             "readOnlyHint": true,
             "destructiveHint": false,
@@ -960,7 +960,7 @@
                 "project"
             ]
         },
-        "description": "List the issues of one project as summaries. By default in the order of the user: the bugs first, then by rank, and without status only the open issues. Work from the top: the next issue is status todo, waitingForKind agent, limit 1. claim names the agent session that holds an issue: skip an issue of another session. waitingFor names the party with the next step: work on an issue that waits for an agent, and leave an issue that waits for a user. Call get_issue with fields for the sections, the links, and the thread.",
+        "description": "List the issues of one project as summaries. By default in the order of the user: the bugs first, then by rank, and without status only the open issues. claim names the session that holds an issue, and waitingFor the party with the next step.",
         "annotations": {
             "readOnlyHint": true,
             "destructiveHint": false,
@@ -994,7 +994,7 @@
                 }
             }
         },
-        "description": "List the projects of the issue tracker that this token sees, with key, name, approvalMode, approvalGuidelines, notMaterialApproval and unsureApproval, which are the approval of a new issue by its material, yoloMode, and the names of their repositories. Track the work on a repository as issues of the project that lists it. A token of one repository sees only the project of that repository.",
+        "description": "List the projects of the issue tracker that this token sees, with key, name, approvalMode, approvalGuidelines, notMaterialApproval and unsureApproval, which are the approval of a new issue by its material, yoloMode, and the names of their repositories. A token of one repository sees only the project of that repository.",
         "annotations": {
             "readOnlyHint": true,
             "destructiveHint": false,
@@ -1028,7 +1028,7 @@
                 }
             }
         },
-        "description": "List the repositories that this token can see: id, source (github or local), name, default branch, and number of open reviews. Use the name or id as `repository` in list_reviews.",
+        "description": "List the repositories that this token can see: id, source (github or local), name, default branch, and number of open reviews.",
         "annotations": {
             "readOnlyHint": true,
             "destructiveHint": false,
@@ -1145,7 +1145,7 @@
                 "review"
             ]
         },
-        "description": "List the change requests of one review, oldest first, with optional filters. Returns summaries: title is null while a request has none, and summary is the title or else the first line of the body as plain text. Call get_request for the body, thread, anchor, and location. Requests with the same group are one unit of feedback: pass group to read them all, claim each, make one change in one commit, link it to every request of the group, and mark each ready with the same note; with requireApproval, propose the same plan on each.",
+        "description": "List the change requests of one review as summaries, oldest first. title is null while a request has none, and summary is the title or else the first line of the body as plain text.",
         "annotations": {
             "readOnlyHint": true,
             "destructiveHint": false,
@@ -1194,7 +1194,7 @@
                 "repository"
             ]
         },
-        "description": "List the reviews of one repository, newest first. Only open reviews unless includeClosed is true. Each review is pinned to one commit and holds its own requests; pass its id as `review` to get_updates and list_requests.",
+        "description": "List the reviews of one repository, newest first. Only open reviews unless includeClosed is true. Each review is pinned to one commit and holds its own requests.",
         "annotations": {
             "readOnlyHint": true,
             "destructiveHint": false,
@@ -1216,7 +1216,7 @@
                 },
                 "note": {
                     "type": "string",
-                    "description": "What you changed and how you tested it",
+                    "description": "What you changed and how you tested it, at most 5 lines. Without commits: why",
                     "minLength": 1,
                     "maxLength": 65536,
                     "pattern": "^[^\\x00]*$"
@@ -1227,7 +1227,7 @@
                 "note"
             ]
         },
-        "description": "Tell the user that a request you hold is done. The note says what you changed and how you tested it. Every linked commit must be in the server's clone: for GitHub repositories push first (the server fetches once), otherwise this fails with commits_not_available. A request that needs no code change may have no commits; say why in the note.",
+        "description": "Tell the user that a request that you hold is done. Refused with invalid_transition while a proposal is pending or rejected, or while requireApproval is true and no proposal is approved. Refused with commits_not_available while a linked commit is not in the clone of the server after one fetch.",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,
@@ -1249,7 +1249,7 @@
                 },
                 "reason": {
                     "type": "string",
-                    "description": "Checkable justification, at least 20 characters",
+                    "description": "Evidence that the user can check: a file and line, a test result, a conflicting requirement, or why the request is wrong. At least 20 characters",
                     "minLength": 20,
                     "maxLength": 65536,
                     "pattern": "^[^\\x00]*$"
@@ -1260,7 +1260,7 @@
                 "reason"
             ]
         },
-        "description": "Decline an open or reopened request, or one that you hold. Give evidence that the user can check: a file and line, a test result, a conflicting requirement, or why the request is wrong. At least 20 characters. The user then verifies or reopens it.",
+        "description": "Decline an open or reopened request, or one that you hold. The user then verifies or reopens it.",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,
@@ -1282,7 +1282,7 @@
                 },
                 "plan": {
                     "type": "string",
-                    "description": "Markdown, for the user: what changes, one line each; out of scope; risk. No file lists, tests, or sources: the detail goes into diff. At most 1,500 characters",
+                    "description": "Markdown, for the user, at most 1,500 characters: what changes, one line each; out of scope; risk. No file lists, tests, sources, or quotes: the detail goes into diff",
                     "minLength": 1,
                     "maxLength": 65536,
                     "pattern": "^[^\\x00]*$"
@@ -1293,7 +1293,7 @@
                         "string"
                     ],
                     "default": null,
-                    "description": "Optional unified diff of the change from `git diff`, at most 9 files",
+                    "description": "Optional unified diff of the change, at most 9 files",
                     "minLength": 1,
                     "maxLength": 65536,
                     "pattern": "^[^\\x00]*$"
@@ -1304,7 +1304,7 @@
                 "plan"
             ]
         },
-        "description": "Propose how you will solve a request that you hold, before you link commits. Required when the request has requireApproval true; also useful when the request is unclear or large. plan is for the user, at most 1,500 characters: what changes, one line each; out of scope; risk. The detail of the change goes into diff. A new proposal replaces the current one. The user approves it or requests changes: the decision comes back through get_updates, and get_request shows it in proposal.state. Until the user approves, link_commits and mark_ready_for_review fail with invalid_transition.",
+        "description": "Propose how you will solve a request that you hold. A new proposal replaces the current one. The user approves or rejects it: the decision comes through get_updates, and proposal.state of get_request has it.",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,
@@ -1339,7 +1339,7 @@
                 "id"
             ]
         },
-        "description": "Give back a request that you claimed but will not finish. Its status returns to what it was before the claim (open or reopened).",
+        "description": "Give back a request that you claimed. Its status returns to what it was before the claim, open or reopened.",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,
@@ -1369,12 +1369,12 @@
                 "question": {
                     "type": "boolean",
                     "default": false,
-                    "description": "True when you need an answer from the user"
+                    "description": "True when you need an answer, also without questions"
                 },
                 "questions": {
                     "type": "array",
                     "default": [],
-                    "description": "Questions for the user, each answered with Yes, No, or text. A comment with questions is a question.",
+                    "description": "Questions for the user, each answered with Yes, No, or a short text. A comment with questions is a question",
                     "items": {
                         "type": "object",
                         "properties": {
@@ -1409,7 +1409,7 @@
                 "body"
             ]
         },
-        "description": "Add a comment to a request's thread, in any status. Set question to true when you need the user's answer; the request then waits for the user and comes back through get_updates when they reply. Put each question you need answered in questions: the user answers each with Yes, No, or text, and the answers come back as a user comment whose questions hold each question with its answer.",
+        "description": "Add a comment to the thread of a request, in any status. A question makes the request wait for the user. The answer comes back through get_updates: a user comment whose questions hold each question with its answer.",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,
@@ -1431,7 +1431,7 @@
                 },
                 "session": {
                     "type": "string",
-                    "description": "Your session name, the same in each write: the directory name of your working tree, a hyphen, and 4 hex digits, in Claude Code the first 4 characters of CLAUDE_CODE_SESSION_ID, else random digits kept in the file slopmower-session of your git directory. A subagent sends the name of the agent that started it.",
+                    "description": "Your session name, the same in each write: the directory name of your working tree, a hyphen, and 4 hex digits, in Claude Code the first 4 characters of CLAUDE_CODE_SESSION_ID, else random ones kept in slopmower-session of your git directory. A subagent sends the name of its parent agent. A write holds the issue for this session for 2 hours, or until the issue waits for a user or for nobody. A write of another session is then refused on session",
                     "minLength": 1,
                     "maxLength": 64,
                     "pattern": "^[^\\x00]*$"
@@ -1461,7 +1461,7 @@
                         "assignee",
                         null
                     ],
-                    "description": "requester or assignee: who has the next step after the move. Null: the default of the status, or in the status that the issue has, the party that it waits for"
+                    "description": "requester or assignee after the move. Null: the default of the status: the requester in draft and in_review, the assignee in todo, in_progress, and approved, nobody in backlog, done, and wont_do. To hand the issue over for a decision, send the status that it has: allowedStatuses does not list it, and the hand-over is allowed"
                 },
                 "note": {
                     "type": [
@@ -1469,7 +1469,7 @@
                         "string"
                     ],
                     "default": null,
-                    "description": "Markdown: why, for the thread. Required for wont_do, and in approvalMode agent_review for approved, wont_do, and done from another status than approved",
+                    "description": "Markdown: why, for the thread; for approved in agent_review, the findings of the reviewer. Required for wont_do, and in agent_review for approved, wont_do, and done not from approved",
                     "minLength": 1,
                     "maxLength": 65536,
                     "pattern": "^[^\\x00]*$"
@@ -1480,7 +1480,7 @@
                         "string"
                     ],
                     "default": null,
-                    "description": "Name of the agent or subagent that reviewed the result. Required in approvalMode agent_review for approved, wont_do, and done from another status than approved",
+                    "description": "The agent or subagent that reviewed the result, never you. Required in agent_review for approved, wont_do, and done not from approved",
                     "minLength": 1,
                     "maxLength": 64,
                     "pattern": "^[^\\x00]*$"
@@ -1492,7 +1492,7 @@
                 "status"
             ]
         },
-        "description": "Move an issue to another status, or hand it to the other party in the status that it has. The server checks the state that the move gives: backlog, todo, in_progress, in_review, approved, and done need problem; in_progress, in_review, approved, and done need a plan that is approved as approvalMode says; in_review, approved, and done need result; wont_do needs note. approved, done, and wont_do from an agent: refused in approvalMode user, with reviewer and note in agent_review, free in self. done from approved is free in every mode. in_review: the work is ready and not merged, and waits for the review of the requester. approved: the requester accepted it; merge it, write the commit on the default branch into result, and set done. waitingFor is the party with the next step: by default the requester in draft and in_review, the assignee in todo, in_progress, and approved, nobody in backlog, done, and wont_do. When the user must decide, hand the issue to the requester: send the status that it has with waitingFor requester. allowedStatuses does not list that status, and the hand-over is allowed. Take an issue back from a user only after the user answered in the session, and record the answer as a decision first. The move holds the issue for your session for 2 hours. A move to backlog, in_review, done, or wont_do, out of in_progress, or to a user ends the claim. To give up an issue in work, set todo with a note. A refusal is invalid_input on the field that breaks the rule: on session while another session holds the issue, so take another issue. allowedStatuses of the issue lists the other statuses that you can set now.",
+        "description": "Move an issue to another status, or hand it to the other party in the status that it has. The server checks the state after the move: backlog, todo, in_progress, in_review, approved, and done need problem; in_progress, in_review, approved, and done need a plan that is approved as the approval of the issue says; in_review, approved, and done need result. approved, done, and wont_do from an agent are refused in the approval user. done from approved is free in each approval. A refusal is invalid_input on the field of the rule. allowedStatuses lists the other statuses that you can set now.",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,
@@ -1525,7 +1525,7 @@
                 "title"
             ]
         },
-        "description": "Set the title of a request whose title is null: one line of at most 80 characters that summarizes its body. Call it before you claim such a request. Fails with invalid_transition when the request has a title; only the user changes a title.",
+        "description": "Set the title of a request whose title is null. Refused with invalid_transition when the request has a title: only the user changes a title.",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,
@@ -1574,7 +1574,7 @@
                 "repository"
             ]
         },
-        "description": "Start a review of one repository, pinned to one commit, when the user asks you to review code and no review was named. Without ref, the review pins the head of the default branch. Read the code at the returned commitSha, then call suggest_request once per finding.",
+        "description": "Start a review of one repository, pinned to one commit: the head of the default branch, or ref. The result has the commitSha of the review.",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,
@@ -1621,7 +1621,7 @@
                         "file",
                         null
                     ],
-                    "description": "line, range, symbol, or file; null for a general request"
+                    "description": "The narrowest: line or range with path, startLine, endLine; symbol with path and symbol, else a range; file with path; null for the whole review"
                 },
                 "path": {
                     "type": [
@@ -1658,7 +1658,7 @@
                         "string"
                     ],
                     "default": null,
-                    "description": "Fully qualified name of the symbol, for symbol",
+                    "description": "Fully qualified name, for example App\\Billing\\InvoiceTotals::total()",
                     "minLength": 1,
                     "maxLength": 1024,
                     "pattern": "^[^\\x00]*$"
@@ -1669,7 +1669,7 @@
                         "string"
                     ],
                     "default": null,
-                    "description": "Optional unified diff of the change from `git diff` against the review commit, at most 9 files",
+                    "description": "Optional unified diff from git diff against the review commit, at most 9 files, without a change of your working tree",
                     "minLength": 1,
                     "maxLength": 65536,
                     "pattern": "^[^\\x00]*$"
@@ -1681,7 +1681,7 @@
                 "body"
             ]
         },
-        "description": "Suggest one change while you review code. The suggestion is a request that waits for the user, who accepts or dismisses it; do not edit code for it. Give it a title: one line of at most 80 characters that summarizes the body. Use the narrowest anchor: anchorKind line or range with path, startLine, and endLine; symbol with path and the fully qualified name in symbol, for example App\\Billing\\InvoiceTotals::total(); file with path. Without anchorKind the suggestion concerns the whole review. If the server does not find the symbol, use a range. When the change is clear, attach it in diff: a unified diff from `git diff` against the commitSha of the review, at most 9 files; do not change your working tree for it. An accepted suggestion comes back through get_updates as a request that waits for you.",
+        "description": "Suggest one change while you review code. The suggestion is a request that waits for the user, who accepts or dismisses it. An accepted suggestion comes back through get_updates as a request that waits for you. While it is pending, only reply_to_request works on it. Refused for an anchor that the file at the review commit does not have, and for more than 500 pending suggestions in a review.",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,
@@ -1766,7 +1766,7 @@
                 },
                 "session": {
                     "type": "string",
-                    "description": "Your session name, the same in each write: the directory name of your working tree, a hyphen, and 4 hex digits, in Claude Code the first 4 characters of CLAUDE_CODE_SESSION_ID, else random digits kept in the file slopmower-session of your git directory. A subagent sends the name of the agent that started it.",
+                    "description": "Your session name, the same in each write: the directory name of your working tree, a hyphen, and 4 hex digits, in Claude Code the first 4 characters of CLAUDE_CODE_SESSION_ID, else random ones kept in slopmower-session of your git directory. A subagent sends the name of its parent agent. A write holds the issue for this session for 2 hours, or until the issue waits for a user or for nobody. A write of another session is then refused on session",
                     "minLength": 1,
                     "maxLength": 64,
                     "pattern": "^[^\\x00]*$"
@@ -1793,7 +1793,7 @@
                         "change",
                         null
                     ],
-                    "description": "bug: something that exists is wrong. change: all else"
+                    "description": "bug: something that exists is wrong against its specification, documentation, or evident intent. change: all else"
                 },
                 "problem": {
                     "type": [
@@ -1801,7 +1801,7 @@
                         "string"
                     ],
                     "default": null,
-                    "description": "Markdown, for the user. bug: what is wrong, and how to see it. change: what is wanted. Name no solution, and no Done when: that goes into acceptanceCriteria. The current understanding: write a new version when an answer, a review, or a finding changes it. At most 1,500 characters",
+                    "description": "Markdown, for the user, at most 1,500 characters. bug: what is wrong, and how to see it. change: what is wanted. No solution, no Done when. A new version when the understanding changes",
                     "minLength": 1,
                     "maxLength": 65536,
                     "pattern": "^[^\\x00]*$"
@@ -1812,7 +1812,7 @@
                         "string"
                     ],
                     "default": null,
-                    "description": "Markdown, for the user: how to tell that the issue is done, as outcomes that the user can see, not a mechanism. bug: what is expected. At most 1,500 characters. An agent cannot change it in in_progress, in_review, or approved. A change keeps the plan approval",
+                    "description": "Markdown, for the user, at most 1,500 characters: outcomes that the user can see when the issue is done. bug: what is expected. A change keeps the plan approval. An agent cannot change it in in_progress, in_review, or approved",
                     "minLength": 1,
                     "maxLength": 65536,
                     "pattern": "^[^\\x00]*$"
@@ -1823,7 +1823,7 @@
                         "string"
                     ],
                     "default": null,
-                    "description": "Markdown, for the user: what changes, one line each; out of scope; risk. No files, tests, or sources. At most 1,500 characters",
+                    "description": "Markdown, for the user, at most 1,500 characters: what changes, one line each; out of scope; risk. No files, tests, sources, quotes, if branches, or priority, effort, or triage lines. New text clears the approval. An agent cannot change it in in_progress, in_review, or approved",
                     "minLength": 1,
                     "maxLength": 65536,
                     "pattern": "^[^\\x00]*$"
@@ -1834,7 +1834,7 @@
                         "string"
                     ],
                     "default": null,
-                    "description": "Markdown, for the user: what changed, where the work is (the branch, after the merge the commits), and each deviation from the plan. At most 1,500 characters",
+                    "description": "Markdown, for the user, at most 1,500 characters: what changed, the branch or after the merge the commits, and each deviation from the plan. No file lists or test counts",
                     "minLength": 1,
                     "maxLength": 65536,
                     "pattern": "^[^\\x00]*$"
@@ -1856,7 +1856,7 @@
                         "string"
                     ],
                     "default": null,
-                    "description": "Markdown, the working memory of the agents: research with sources, steps with files, tests, progress. A change keeps the plan approval. Write it at milestones and before a hand-over",
+                    "description": "Markdown, for the agents: research with sources, steps with files, tests, what is not checked, and progress. One ## heading per topic. A change keeps the plan approval. Write it at milestones and before a hand-over",
                     "minLength": 1,
                     "maxLength": 65536,
                     "pattern": "^[^\\x00]*$"
@@ -1867,7 +1867,7 @@
                         "string"
                     ],
                     "default": null,
-                    "description": "A heading of notes, as notesOutline has it: notes is then the new text of that one part. It starts with this heading and replaces the part to the next heading of the same or a higher level. A new heading adds the part at the end. The empty heading is the text before the first heading",
+                    "description": "A heading of notes, as notesOutline lists it: notes is then only the new text of that part, from its heading to the next heading of the same or a higher level, with its nested headings. A new heading goes at the end. The empty heading is the text before the first heading",
                     "maxLength": 1000,
                     "pattern": "^[^\\x00]*$"
                 },
@@ -1883,7 +1883,7 @@
                         "self",
                         null
                     ],
-                    "description": "Only in approvalMode by_issue: who approves the plan and ends this issue. An agent changes it only to user"
+                    "description": "Only in approvalMode by_issue. An agent changes it only to user, and with the agent as the requester also sends requester user"
                 },
                 "requester": {
                     "type": [
@@ -1896,7 +1896,7 @@
                         "agent",
                         null
                     ],
-                    "description": "user or agent. Null keeps it"
+                    "description": "user or agent. Null keeps it. A change hands the issue to the new party of its waitingFor"
                 },
                 "assignee": {
                     "type": [
@@ -1909,7 +1909,7 @@
                         "agent",
                         null
                     ],
-                    "description": "user or agent. Null keeps it"
+                    "description": "user or agent. Null keeps it. A change hands the issue to the new party of its waitingFor"
                 }
             },
             "required": [
@@ -1917,7 +1917,7 @@
                 "session"
             ]
         },
-        "description": "Change the title, the category, or the sections of an issue. Null leaves a field as it is; give at least one field. A section is Markdown. problem, acceptanceCriteria, plan, and result are for the user, at most 1,500 characters each: research and steps go into notes. problem: for a bug, what is wrong and how to see it; for a change, what is wanted; no solution and no Done when; the current understanding: write a new version when an answer, a review, or a finding changes it. acceptanceCriteria: how to tell that the issue is done, as outcomes that the user can see, not a mechanism; for a bug, what is expected; a change keeps the plan approval. plan: what changes, one line each; out of scope; risk; no files, tests, or sources. result: what changed, where the work is, and each deviation from the plan. followUps: what came up and was left out. notes: the working memory of the agents: research with sources, steps with files, tests, progress; a change keeps the plan approval; write it at milestones and before a hand-over. A plan with new text clears its approval. An agent cannot change plan or acceptanceCriteria in in_progress, in_review, or approved, and no field of an issue in done or wont_do. approval exists only in approvalMode by_issue, and an agent changes it only to user, and with the agent as the requester also sends requester user. requester and assignee change, and the issue then waits for the new party of its waitingFor. The write holds the issue for your session for 2 hours. A write after which the issue waits for a user or for nobody ends the claim. While another session holds it, the write is refused on session: take another issue. Write technical English, as short as possible, and only what a later reader needs.",
+        "description": "Change the title, the category, the sections, the approval, or a party of an issue. Null keeps a field. Give at least one field. Refused on an issue in done or wont_do.",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,
@@ -1942,7 +1942,7 @@
                 "issue"
             ]
         },
-        "description": "Only in YOLO mode: remove the claim of any session on an issue, as the Release button of the user does. Read the resource slopmower://yolo_mode first. With YOLO mode off, the call fails with forbidden: ask the user to turn it on, and do not retry. The call takes no claim and writes no entry. The next write of a session takes the issue.",
+        "description": "Only in YOLO mode: remove the claim of any session on an issue, as the Release button of the user does. Refused with forbidden while YOLO mode is off. The call takes no claim and writes no entry.",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,
@@ -1964,7 +1964,7 @@
                 },
                 "session": {
                     "type": "string",
-                    "description": "Your session name, the same in each write: the directory name of your working tree, a hyphen, and 4 hex digits, in Claude Code the first 4 characters of CLAUDE_CODE_SESSION_ID, else random digits kept in the file slopmower-session of your git directory. A subagent sends the name of the agent that started it.",
+                    "description": "Your session name, the same in each write: the directory name of your working tree, a hyphen, and 4 hex digits, in Claude Code the first 4 characters of CLAUDE_CODE_SESSION_ID, else random ones kept in slopmower-session of your git directory. A subagent sends the name of its parent agent. A write holds the issue for this session for 2 hours, or until the issue waits for a user or for nobody. A write of another session is then refused on session",
                     "minLength": 1,
                     "maxLength": 64,
                     "pattern": "^[^\\x00]*$"
@@ -1976,7 +1976,7 @@
                         "agent_review",
                         "self"
                     ],
-                    "description": "Who approves the plan and ends this issue: user, agent_review, or self"
+                    "description": "With the agent as the requester, user is refused: use update_issue with requester user"
                 }
             },
             "required": [
@@ -1985,7 +1985,7 @@
                 "approval"
             ]
         },
-        "description": "Only in YOLO mode: set the approval of an issue to user, agent_review, or self, also lower than before. Read the resource slopmower://yolo_mode first. With YOLO mode off, the call fails with forbidden: ask the user to turn it on, and do not retry. Only in approvalMode by_issue. The rules of the issue tools check the issue with the new approval: with the agent as the requester, change to user with update_issue and requester user. The change writes a field_changed entry. The call holds the issue for your session for 2 hours, and is refused on session while another session holds it. A call after which the issue waits for a user or for nobody ends the claim.",
+        "description": "Only in YOLO mode and in approvalMode by_issue: set the approval of an issue to user, agent_review, or self, also lower than before. Refused with forbidden while YOLO mode is off. The rules of the issue tools check the issue with the new approval. The change writes a field_changed entry.",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,

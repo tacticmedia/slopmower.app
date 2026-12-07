@@ -23,7 +23,7 @@ use Mcp\Schema\ToolAnnotations;
 #[McpTool(
     name: 'link_issues',
     title: 'Link issues',
-    description: 'Link two issues, with the reason in note. Both issues show the link. When issue needs target first, set kind to blocked_by: get_issue with fields links then shows blocked_by on issue and blocks on target, and the dependency graph of the project shows the order to the user. Without kind the link is relates: link a follow-up issue to its origin in this way. A second call for the same two issues, in either order, replaces their link, so it changes the kind or the note. A link of an issue to itself fails with invalid_input.',
+    description: 'Link two issues, with the reason in note. Both issues show the link. A second call for the same two issues, in either order, replaces their link. A link of an issue to itself is refused.',
     annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false),
     outputSchema: BundledSchemas::ISSUE_WRITE_RESULT,
 )]
@@ -44,7 +44,7 @@ final readonly class LinkIssuesTool
         string $target,
         #[Schema(description: 'Markdown: the reason for the link', minLength: 1, maxLength: 65536, pattern: Input::NO_NUL)]
         string $note,
-        #[Schema(description: 'relates: no dependency. blocked_by: issue waits for target.')]
+        #[Schema(description: 'relates, the default: no dependency. blocked_by: issue waits for target')]
         IssueLinkKind $kind = IssueLinkKind::Relates,
     ): CallToolResult {
         return $this->toolCall->run('link_issues', function () use ($issue, $target, $note, $kind): IssueWriteResult {

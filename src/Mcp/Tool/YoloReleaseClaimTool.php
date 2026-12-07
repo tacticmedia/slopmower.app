@@ -22,7 +22,7 @@ use Mcp\Schema\ToolAnnotations;
 #[McpTool(
     name: 'yolo_release_claim',
     title: 'Release claim in YOLO mode',
-    description: 'Only in YOLO mode: remove the claim of any session on an issue, as the Release button of the user does. Read the resource slopmower://yolo_mode first. With YOLO mode off, the call fails with forbidden: ask the user to turn it on, and do not retry. The call takes no claim and writes no entry. The next write of a session takes the issue.',
+    description: 'Only in YOLO mode: remove the claim of any session on an issue, as the Release button of the user does. Refused with forbidden while YOLO mode is off. The call takes no claim and writes no entry.',
     annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false),
     outputSchema: BundledSchemas::ISSUE_WRITE_RESULT,
 )]

@@ -21,7 +21,7 @@ use Mcp\Schema\ToolAnnotations;
 #[McpTool(
     name: 'link_pull_request',
     title: 'Link pull request',
-    description: 'Record that a pull request implements one or more requests: each one in_progress and held by you, or ready_for_review. For a GitHub repository the URL is https://github.com/{owner}/{name}/pull/{number} of the reviewed repository. A local repository has no pull requests. Linking does not change the status. Open a pull request when delivery.pullRequest of get_request is true; when it is null, only when the user or the repository\'s instructions ask for it.',
+    description: 'Record that a pull request implements requests: each in_progress and held by you, or ready_for_review. Linking does not change the status. Refused for a pull request of another repository, and on a local repository, which has no pull requests. The proposal rule of link_commits applies.',
     annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false),
     outputSchema: BundledSchemas::LINK_PULL_REQUEST_WRITE_RESULT,
 )]
@@ -38,7 +38,7 @@ final readonly class LinkPullRequestTool
      * @param list<string> $requestIds
      */
     public function __invoke(
-        #[Schema(description: 'Pull request URL', maxLength: 2048, pattern: Input::PULL_REQUEST_URL)]
+        #[Schema(description: 'https://github.com/{owner}/{name}/pull/{number} of the reviewed repository', maxLength: 2048, pattern: Input::PULL_REQUEST_URL)]
         string $url,
         #[Schema(description: 'Every request that this pull request covers, all from one review', items: ['type' => 'string', 'pattern' => Input::ULID], minItems: 1, maxItems: 50, uniqueItems: true)]
         array $requestIds,

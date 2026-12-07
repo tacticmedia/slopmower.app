@@ -24,7 +24,7 @@ use Mcp\Schema\ToolAnnotations;
 #[McpTool(
     name: 'reply_to_request',
     title: 'Reply to request',
-    description: 'Add a comment to a request\'s thread, in any status. Set question to true when you need the user\'s answer; the request then waits for the user and comes back through get_updates when they reply. Put each question you need answered in questions: the user answers each with Yes, No, or text, and the answers come back as a user comment whose questions hold each question with its answer.',
+    description: 'Add a comment to the thread of a request, in any status. A question makes the request wait for the user. The answer comes back through get_updates: a user comment whose questions hold each question with its answer.',
     annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false),
     outputSchema: BundledSchemas::REQUEST_WRITE_RESULT,
 )]
@@ -46,9 +46,9 @@ final readonly class ReplyToRequestTool
         string $id,
         #[Schema(description: 'Markdown comment', minLength: 1, maxLength: 65536, pattern: Input::NO_NUL)]
         string $body,
-        #[Schema(description: 'True when you need an answer from the user')]
+        #[Schema(description: 'True when you need an answer, also without questions')]
         bool $question = false,
-        #[Schema(description: 'Questions for the user, each answered with Yes, No, or text. A comment with questions is a question.', items: Input::QUESTION, maxItems: 10)]
+        #[Schema(description: 'Questions for the user, each answered with Yes, No, or a short text. A comment with questions is a question', items: Input::QUESTION, maxItems: 10)]
         array $questions = [],
     ): CallToolResult {
         $asked = array_map(static fn (array $item): CommentQuestion => new CommentQuestion($item['question'], $item['detail'] ?? null), $questions);

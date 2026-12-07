@@ -23,7 +23,7 @@ use Mcp\Schema\ToolAnnotations;
 #[McpTool(
     name: 'claim_request',
     title: 'Claim request',
-    description: 'Claim an open or reopened request before you edit code for it. Status becomes in_progress. Claiming a request that you already hold succeeds and changes nothing. Fails with invalid_transition when the status does not allow it or another agent holds it: then take the next request.',
+    description: 'Claim an open or reopened request. Its status becomes in_progress. A claim of a request that you hold changes nothing. Refused with invalid_transition when the status does not allow it or another agent holds it.',
     annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false),
     outputSchema: BundledSchemas::REQUEST_WRITE_RESULT,
 )]

@@ -30,7 +30,7 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 #[McpTool(
     name: 'list_requests',
     title: 'List requests',
-    description: 'List the change requests of one review, oldest first, with optional filters. Returns summaries: title is null while a request has none, and summary is the title or else the first line of the body as plain text. Call get_request for the body, thread, anchor, and location. Requests with the same group are one unit of feedback: pass group to read them all, claim each, make one change in one commit, link it to every request of the group, and mark each ready with the same note; with requireApproval, propose the same plan on each.',
+    description: 'List the change requests of one review as summaries, oldest first. title is null while a request has none, and summary is the title or else the first line of the body as plain text.',
     annotations: new ToolAnnotations(readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false),
     outputSchema: BundledSchemas::REQUEST_PAGE,
 )]

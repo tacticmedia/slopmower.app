@@ -23,7 +23,7 @@ use Mcp\Schema\ToolAnnotations;
 #[McpTool(
     name: 'link_commits',
     title: 'Link commits',
-    description: 'Record that a commit implements one or more requests that you hold (status in_progress). Use the full SHA from `git rev-parse HEAD`. The commit may be unpushed: the link stays pending until the server\'s clone has it. Linking does not finish a request.',
+    description: 'Record that a commit implements requests that you hold. The link stays pending until the clone of the server has the commit, and does not finish a request. Refused with invalid_transition while a proposal is pending or rejected, or while requireApproval is true and no proposal is approved.',
     annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false),
     outputSchema: BundledSchemas::LINK_COMMITS_WRITE_RESULT,
 )]
@@ -40,9 +40,9 @@ final readonly class LinkCommitsTool
      * @param list<string> $requestIds
      */
     public function __invoke(
-        #[Schema(description: 'Full commit SHA', pattern: Input::COMMIT_SHA)]
+        #[Schema(description: 'Full commit SHA, from git rev-parse HEAD, pushed or not', pattern: Input::COMMIT_SHA)]
         string $commitSha,
-        #[Schema(description: 'Every request that this commit covers, all from one review', items: ['type' => 'string', 'pattern' => Input::ULID], minItems: 1, maxItems: 50, uniqueItems: true)]
+        #[Schema(description: 'Every request that this commit covers, all from one review and held by you', items: ['type' => 'string', 'pattern' => Input::ULID], minItems: 1, maxItems: 50, uniqueItems: true)]
         array $requestIds,
         #[Schema(description: 'Optional note shown with the link', maxLength: 65536, pattern: Input::NO_NUL)]
         ?string $note = null,

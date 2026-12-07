@@ -25,7 +25,7 @@ use Mcp\Schema\ToolAnnotations;
 #[McpTool(
     name: 'get_issue',
     title: 'Get issue',
-    description: 'Read one issue. Without fields: its state, and sectionChars with the size of each section, no text. fields adds the parts that you name, so ask only for what you need. Read long notes in two steps: notesOutline lists the headings, notesSections returns the parts under the headings that you name. thread is the current content, oldest first: no replaced entry, and only comments, status changes with a note, and plan approvals with a review note. history: true returns every entry, also each section version with its text in body. label, kind, since, limit, and bodies select entries of thread.',
+    description: 'Read one issue. Without fields: its state, and sectionChars with the size of each section, and no text. fields adds the parts that you name. thread is oldest first, has no replaced entry, and has only the comments, the status changes with a note, and the plan approvals with a review note.',
     annotations: new ToolAnnotations(readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false),
     outputSchema: BundledSchemas::ISSUE_SELECTION,
 )]
@@ -49,9 +49,9 @@ final readonly class GetIssueTool
         string $issue,
         #[Schema(description: 'The parts to add to the state. planApproval has the review note of the approval.', items: ['type' => 'string', 'enum' => Input::ISSUE_PARTS], uniqueItems: true)]
         array $fields = [],
-        #[Schema(description: 'Headings of notes, as notesOutline has them: notes is then only the parts under these headings, each to the next heading of the same or a higher level. The empty heading is the text before the first heading. Needs no notes in fields.', items: ['type' => 'string', 'maxLength' => 1000, 'pattern' => Input::NO_NUL], maxItems: 50, uniqueItems: true)]
+        #[Schema(description: 'Headings of notes, as notesOutline lists them: notes is then only their parts. The empty heading is the text before the first heading. Needs no notes in fields', items: ['type' => 'string', 'maxLength' => 1000, 'pattern' => Input::NO_NUL], maxItems: 50, uniqueItems: true)]
         array $notesSections = [],
-        #[Schema(description: 'thread: true: also the replaced entries, the entries without text, and the text of each section version')]
+        #[Schema(description: 'thread: true: every entry, also the replaced ones, and each section version with its text')]
         bool $history = false,
         #[Schema(description: 'thread: only the comments with one of these labels', items: ['type' => 'string', 'enum' => Input::COMMENT_LABELS], uniqueItems: true)]
         array $label = [],

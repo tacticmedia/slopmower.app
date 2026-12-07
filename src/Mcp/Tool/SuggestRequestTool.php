@@ -30,7 +30,7 @@ use Mcp\Schema\ToolAnnotations;
 #[McpTool(
     name: 'suggest_request',
     title: 'Suggest request',
-    description: 'Suggest one change while you review code. The suggestion is a request that waits for the user, who accepts or dismisses it; do not edit code for it. Give it a title: one line of at most 80 characters that summarizes the body. Use the narrowest anchor: anchorKind line or range with path, startLine, and endLine; symbol with path and the fully qualified name in symbol, for example App\\Billing\\InvoiceTotals::total(); file with path. Without anchorKind the suggestion concerns the whole review. If the server does not find the symbol, use a range. When the change is clear, attach it in diff: a unified diff from `git diff` against the commitSha of the review, at most 9 files; do not change your working tree for it. An accepted suggestion comes back through get_updates as a request that waits for you.',
+    description: 'Suggest one change while you review code. The suggestion is a request that waits for the user, who accepts or dismisses it. An accepted suggestion comes back through get_updates as a request that waits for you. While it is pending, only reply_to_request works on it. Refused for an anchor that the file at the review commit does not have, and for more than 500 pending suggestions in a review.',
     annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false),
     outputSchema: BundledSchemas::REQUEST_WRITE_RESULT,
 )]
@@ -53,7 +53,7 @@ final readonly class SuggestRequestTool
         string $title,
         #[Schema(description: 'Markdown: what to change, and why', minLength: 1, maxLength: 65536, pattern: Input::NO_NUL)]
         string $body,
-        #[Schema(description: 'line, range, symbol, or file; null for a general request')]
+        #[Schema(description: 'The narrowest: line or range with path, startLine, endLine; symbol with path and symbol, else a range; file with path; null for the whole review')]
         ?AnchorKind $anchorKind = null,
         #[Schema(description: 'File path at the review commit; required with anchorKind', minLength: 1, maxLength: 4096, pattern: Input::NO_NUL)]
         ?string $path = null,
@@ -61,9 +61,9 @@ final readonly class SuggestRequestTool
         ?int $startLine = null,
         #[Schema(description: 'Last line, for line and range; equal to startLine for line', minimum: 1)]
         ?int $endLine = null,
-        #[Schema(description: 'Fully qualified name of the symbol, for symbol', minLength: 1, maxLength: 1024, pattern: Input::NO_NUL)]
+        #[Schema(description: 'Fully qualified name, for example App\\Billing\\InvoiceTotals::total()', minLength: 1, maxLength: 1024, pattern: Input::NO_NUL)]
         ?string $symbol = null,
-        #[Schema(description: 'Optional unified diff of the change from `git diff` against the review commit, at most 9 files', minLength: 1, maxLength: 65536, pattern: Input::NO_NUL)]
+        #[Schema(description: 'Optional unified diff from git diff against the review commit, at most 9 files, without a change of your working tree', minLength: 1, maxLength: 65536, pattern: Input::NO_NUL)]
         ?string $diff = null,
     ): CallToolResult {
         return $this->toolCall->run('suggest_request', function () use ($review, $title, $body, $anchorKind, $path, $startLine, $endLine, $symbol, $diff): RequestWriteResult {

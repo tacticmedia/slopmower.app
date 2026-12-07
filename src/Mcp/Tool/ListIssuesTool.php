@@ -23,7 +23,7 @@ use Mcp\Schema\ToolAnnotations;
 #[McpTool(
     name: 'list_issues',
     title: 'List issues',
-    description: 'List the issues of one project as summaries. By default in the order of the user: the bugs first, then by rank, and without status only the open issues. Work from the top: the next issue is status todo, waitingForKind agent, limit 1. claim names the agent session that holds an issue: skip an issue of another session. waitingFor names the party with the next step: work on an issue that waits for an agent, and leave an issue that waits for a user. Call get_issue with fields for the sections, the links, and the thread.',
+    description: 'List the issues of one project as summaries. By default in the order of the user: the bugs first, then by rank, and without status only the open issues. claim names the session that holds an issue, and waitingFor the party with the next step.',
     annotations: new ToolAnnotations(readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false),
     outputSchema: BundledSchemas::ISSUE_PAGE,
 )]

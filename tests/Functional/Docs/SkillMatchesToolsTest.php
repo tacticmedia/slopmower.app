@@ -31,25 +31,9 @@ final class SkillMatchesToolsTest extends WebTestCase
     {
         $listedNames = array_column($this->listedTools(), 'name');
         sort($listedNames);
-        $skillNames = array_merge(...array_values(array_map(static fn (string $path): array => array_keys(self::tableRows($path, '## Tools')), self::SKILLS)));
+        $skillNames = array_merge(...array_values(array_map(static fn (string $path): array => self::tableNames($path, '## Tools'), self::SKILLS)));
         sort($skillNames);
         self::assertSame($listedNames, $skillNames);
-    }
-
-    #[TestDox('The parameters of each tool in the skill equal its input schema, with ? on the optional ones')]
-    public function testParametersEqualInputSchemas(): void
-    {
-        $skillParameters = array_map(
-            static fn (string $cell): array => preg_match_all('/`([A-Za-z]+\??)`/', $cell, $spans) > 0 ? $spans[1] : [],
-            array_merge(...array_values(array_map(static fn (string $path): array => self::tableRows($path, '## Tools'), self::SKILLS))),
-        );
-
-        foreach ($this->listedTools() as $tool) {
-            $required = $tool['inputSchema']['required'] ?? [];
-            $expected = array_map(static fn (string $name): string => \in_array($name, $required, true) ? $name : "{$name}?", array_keys($tool['inputSchema']['properties']));
-
-            self::assertSame($expected, $skillParameters[$tool['name']] ?? null, $tool['name']);
-        }
     }
 
     #[TestDox('Every error code in each skill exists in docs/specs')]
@@ -59,7 +43,7 @@ final class SkillMatchesToolsTest extends WebTestCase
         self::assertIsArray($documented);
 
         foreach (self::SKILLS as $path) {
-            $skillCodes = array_keys(self::tableRows($path, '## Errors'));
+            $skillCodes = self::tableNames($path, '## Errors');
 
             self::assertNotSame([], $skillCodes, $path);
             self::assertSame([], array_values(array_diff($skillCodes, $documented)), $path);
@@ -77,7 +61,7 @@ final class SkillMatchesToolsTest extends WebTestCase
     }
 
     /**
-     * @return list<array{name: string, inputSchema: array{properties: array<string, array<string, mixed>>, required?: list<string>}, ...}>
+     * @return list<array{name: string, ...}>
      */
     private function listedTools(): array
     {
@@ -88,16 +72,14 @@ final class SkillMatchesToolsTest extends WebTestCase
     }
 
     /**
-     * The rows of the table under a heading whose first cell is a code span.
-     *
-     * @return array<string, string> The second cell by the code span of the first cell
+     * @return list<string> The code span of the first cell of each row of the table under the heading
      */
-    private static function tableRows(string $path, string $heading): array
+    private static function tableNames(string $path, string $heading): array
     {
         self::assertSame(1, preg_match('/^'.preg_quote($heading, '/').'\n(?<section>.*?)(?=^## |\z)/ms', self::skill($path), $match));
-        preg_match_all('/^\| `(?<name>[a-z_]+)` \| (?<cell>[^|]*) \|/m', $match['section'], $rows);
+        preg_match_all('/^\| `(?<name>[a-z_]+)` \|/m', $match['section'], $rows);
 
-        return array_combine($rows['name'], $rows['cell']);
+        return $rows['name'];
     }
 
     private static function skill(string $path): string

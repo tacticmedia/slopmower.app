@@ -23,7 +23,7 @@ use Mcp\Schema\ToolAnnotations;
 #[McpTool(
     name: 'get_updates',
     title: 'Get updates',
-    description: 'Return what changed in one review since `cursor`, grouped by request, leaving out your own actions. Without a cursor, return every request that waits for you with its unseen events. Always keep the returned cursor for the next call; if hasMore is true, call again at once. reviewState \'closed\' means stop.',
+    description: 'Return what changed in one review since cursor, grouped by request, without your own actions. Without a cursor: every request that waits for you, with its unseen events. hasMore true: call again at once with the returned cursor. reviewState closed: the user closed the review.',
     annotations: new ToolAnnotations(readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false),
     outputSchema: BundledSchemas::UPDATES_PAGE,
 )]
@@ -40,7 +40,7 @@ final readonly class GetUpdatesTool
     public function __invoke(
         #[Schema(description: 'Review ID from list_reviews', pattern: Input::ULID)]
         string $review,
-        #[Schema(description: 'The cursor from the previous call. Null returns everything that waits for you.', minimum: 0)]
+        #[Schema(description: 'The cursor of the previous call. Null: everything that waits for you', minimum: 0)]
         ?int $cursor = null,
         #[Schema(description: 'Maximum events (with a cursor) or requests (without one)', minimum: 1, maximum: 500)]
         int $limit = 100,

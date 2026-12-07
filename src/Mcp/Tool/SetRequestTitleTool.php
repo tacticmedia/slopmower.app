@@ -23,7 +23,7 @@ use Mcp\Schema\ToolAnnotations;
 #[McpTool(
     name: 'set_request_title',
     title: 'Set request title',
-    description: 'Set the title of a request whose title is null: one line of at most 80 characters that summarizes its body. Call it before you claim such a request. Fails with invalid_transition when the request has a title; only the user changes a title.',
+    description: 'Set the title of a request whose title is null. Refused with invalid_transition when the request has a title: only the user changes a title.',
     annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false),
     outputSchema: BundledSchemas::REQUEST_WRITE_RESULT,
 )]

@@ -23,7 +23,7 @@ use Mcp\Schema\ToolAnnotations;
 #[McpTool(
     name: 'mark_wont_do',
     title: 'Mark won\'t do',
-    description: 'Decline an open or reopened request, or one that you hold. Give evidence that the user can check: a file and line, a test result, a conflicting requirement, or why the request is wrong. At least 20 characters. The user then verifies or reopens it.',
+    description: 'Decline an open or reopened request, or one that you hold. The user then verifies or reopens it.',
     annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false),
     outputSchema: BundledSchemas::REQUEST_WRITE_RESULT,
 )]
@@ -40,7 +40,7 @@ final readonly class MarkWontDoTool
     public function __invoke(
         #[Schema(description: 'Request ID', pattern: Input::ULID)]
         string $id,
-        #[Schema(description: 'Checkable justification, at least 20 characters', minLength: 20, maxLength: 65536, pattern: Input::NO_NUL)]
+        #[Schema(description: 'Evidence that the user can check: a file and line, a test result, a conflicting requirement, or why the request is wrong. At least 20 characters', minLength: 20, maxLength: 65536, pattern: Input::NO_NUL)]
         string $reason,
     ): CallToolResult {
         return $this->toolCall->run('mark_wont_do', function () use ($id, $reason): RequestWriteResult {

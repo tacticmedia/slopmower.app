@@ -22,7 +22,7 @@ use Mcp\Schema\ToolAnnotations;
 #[McpTool(
     name: 'list_reviews',
     title: 'List reviews',
-    description: 'List the reviews of one repository, newest first. Only open reviews unless includeClosed is true. Each review is pinned to one commit and holds its own requests; pass its id as `review` to get_updates and list_requests.',
+    description: 'List the reviews of one repository, newest first. Only open reviews unless includeClosed is true. Each review is pinned to one commit and holds its own requests.',
     annotations: new ToolAnnotations(readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false),
     outputSchema: BundledSchemas::REVIEW_PAGE,
 )]

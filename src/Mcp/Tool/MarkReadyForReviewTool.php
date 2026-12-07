@@ -23,7 +23,7 @@ use Mcp\Schema\ToolAnnotations;
 #[McpTool(
     name: 'mark_ready_for_review',
     title: 'Mark ready for review',
-    description: 'Tell the user that a request you hold is done. The note says what you changed and how you tested it. Every linked commit must be in the server\'s clone: for GitHub repositories push first (the server fetches once), otherwise this fails with commits_not_available. A request that needs no code change may have no commits; say why in the note.',
+    description: 'Tell the user that a request that you hold is done. Refused with invalid_transition while a proposal is pending or rejected, or while requireApproval is true and no proposal is approved. Refused with commits_not_available while a linked commit is not in the clone of the server after one fetch.',
     annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false),
     outputSchema: BundledSchemas::REQUEST_WRITE_RESULT,
 )]
@@ -40,7 +40,7 @@ final readonly class MarkReadyForReviewTool
     public function __invoke(
         #[Schema(description: 'Request ID', pattern: Input::ULID)]
         string $id,
-        #[Schema(description: 'What you changed and how you tested it', minLength: 1, maxLength: 65536, pattern: Input::NO_NUL)]
+        #[Schema(description: 'What you changed and how you tested it, at most 5 lines. Without commits: why', minLength: 1, maxLength: 65536, pattern: Input::NO_NUL)]
         string $note,
     ): CallToolResult {
         return $this->toolCall->run('mark_ready_for_review', function () use ($id, $note): RequestWriteResult {

@@ -19,7 +19,7 @@ use Mcp\Schema\ToolAnnotations;
 #[McpTool(
     name: 'list_repositories',
     title: 'List repositories',
-    description: 'List the repositories that this token can see: id, source (github or local), name, default branch, and number of open reviews. Use the name or id as `repository` in list_reviews.',
+    description: 'List the repositories that this token can see: id, source (github or local), name, default branch, and number of open reviews.',
     annotations: new ToolAnnotations(readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false),
     outputSchema: BundledSchemas::REPOSITORY_PAGE,
 )]

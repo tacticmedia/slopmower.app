@@ -42,22 +42,11 @@ mcp:
 ## 2. Server instructions
 
 ```text
-Issues: call list_projects. If a project lists this repository, track each user request that changes code, documentation, or configuration as its issue, and follow the skill slopmower-issues. Otherwise use no issue tool. Write short technical English.
+Issues: call list_projects. If a project lists this repository, track each user request that changes code, documentation, or configuration as its issue, and follow the skill slopmower-issues. Otherwise use no issue tool.
 
-Change requests: the user wrote them while reviewing this repository at a pinned commit. Each asks for one change and belongs to one review; several reviews can be open.
+Change requests of a Slopmower review of this repository, and a code review that suggests changes: follow the skill slopmower.
 
-1. Identify the repository: owner/name from `git remote get-url origin` for GitHub, or the root directory name for a local one. list_repositories shows what this token sees.
-2. list_reviews(repository) returns the open reviews. Use the one the user named; if several are open and none was named, ask.
-3. To review code, start_review or use the named review, read the code at its commitSha, and call suggest_request once per finding with the narrowest anchor and a title of at most 80 characters. Edit no code for a suggestion. A pending suggestion allows only reply_to_request.
-4. get_updates(review) without a cursor returns what waits for you. Pass the returned cursor in the next call; if hasMore is true, call again now.
-5. For each request with awaiting "agent", reopened ones first: get_request, then reply_to_request (questions, one short question each, if you need answers; the user answers each with Yes, No, or text in a comment whose questions hold the answers; then move on), or claim_request before you edit code. If `title` is null, call set_request_title before the claim: one line of at most 80 characters that summarizes the body.
-6. Read type and group in the claim_request result. change: work as below. question: claim_request, answer with reply_to_request, change no code, then mark_ready_for_review with a note that points to the answer; name a needed change in the answer, do not make it. rule: claim_request, add the rule as one bullet in the user's words under `## Rules from Slopmower` in AGENTS.md at the repository root; create it if it is missing. In the same commit, add `@AGENTS.md` to CLAUDE.md if it exists and does not import AGENTS.md, and fix the anchored code if it breaks the rule. Then link_commits and mark_ready_for_review. Follow the rule from then on.
-7. Requests with the same group are one unit of feedback: list_requests(review, group) returns them. Claim each, make one change in one commit, link_commits with every request of the group, and mark_ready_for_review on each with the same note. With requireApproval, propose_solution with the same plan on each.
-8. With requireApproval, or for an unclear or large request, propose_solution after the claim and take the next request. The decision comes through get_updates. Link no commit before proposal.state is approved. A user comment on a pending proposal asks for a change or a clarification: answer with reply_to_request or propose again. On "rejected", read the note and propose again.
-9. Work where delivery.workspace of get_request says: current_branch, the checked-out branch; new_branch, one branch per review, named by you; worktree, a git worktree with its own branch; null, your choice. Commit per request, then link_commits with the full SHA and every request it covers. GitHub: push before mark_ready_for_review. delivery.pullRequest true: open a pull request, then link_pull_request with its URL and every request it covers; false: open none; null: open one only if the user or the repository's instructions ask. With current_branch on the default branch and pullRequest true, ask in the thread first. unlink_pull_request removes a wrong link. Local repositories have no pull requests.
-10. Finish with mark_ready_for_review (what changed, how you tested it), mark_wont_do with evidence the user can check, or release_request if you stop.
-
-Never verify, reopen, accept or dismiss suggestions, or decide on proposals. Open requests only with suggest_request. Errors are isError results whose text is {"error":{"code","message","details"}}. On invalid_transition call get_request and read allowedActions and proposal. On review_closed stop work on that review.
+A skill is in .claude/skills when it is installed. Else read it as the MCP resource slopmower://skills/<name> before you follow it.
 ```
 
 ## 3. Conventions
@@ -129,7 +118,7 @@ Every tool sets `destructiveHint: false` and `openWorldHint: false`.
 ### 4.3 `list_requests`
 
 - **Output:** [`lists.schema.json#/$defs/RequestPage`](schemas/lists.schema.json).
-- **Behaviour:** REST Q1 with `sort=created`. `group` returns the requests of one group, which are one unit of feedback (D103): server instructions step 7.
+- **Behaviour:** REST Q1 with `sort=created`. `group` returns the requests of one group, which are one unit of feedback (D103): the skill `slopmower`, section 4.
 - **Errors:** `not_found`, `invalid_input` for a cursor sent with other filters.
 - **Example:** arguments `{"review":"01K6B3A1B2C3D4E5F6G7H8J9KM"}`. `structuredContent`: [fixtures/lists.request-page.json](fixtures/lists.request-page.json).
 
@@ -143,7 +132,7 @@ Every tool sets `destructiveHint: false` and `openWorldHint: false`.
 ### 4.5 `get_request`
 
 - **Output:** [`request.schema.json`](schemas/request.schema.json).
-- **Behaviour:** REST Q3. `pullRequests` holds the state and the title of each linked pull request. `delivery` is the effective delivery choice of D85, `capabilities` says what the host offers, `type` says what the user asks for (D102): server instructions step 6, and `group` names the unit of feedback of the request (D103): server instructions step 7. `anchor.snapshot` holds the code text rebuilt from the blob, or null text fields when the rebuild fails (D113). On a `browser` repository `anchor.snapshot` and `excerpt` are null and `context` is ignored (D114): the agent reads the file at the commit of the anchor.
+- **Behaviour:** REST Q3. `pullRequests` holds the state and the title of each linked pull request. `delivery` is the effective delivery choice of D85, `capabilities` says what the host offers, `type` says what the user asks for (D102): the skill `slopmower`, section 4, and `group` names the unit of feedback of the request (D103): the skill `slopmower`, section 4. `anchor.snapshot` holds the code text rebuilt from the blob, or null text fields when the rebuild fails (D113). On a `browser` repository `anchor.snapshot` and `excerpt` are null and `context` is ignored (D114): the agent reads the file at the commit of the anchor.
 - **Errors:** `not_found`, `invalid_input` for an ambiguous prefix, `commit_not_found`, `repository_unavailable`. On `pass_through` an ambiguous prefix gives `commit_not_found`, because GitHub answers it as a missing commit.
 - **Example:** arguments `{"id":"01K6B3P2A9QRSTVWXYZ0123456","at":"a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"}` give [fixtures/request.in-progress.json](fixtures/request.in-progress.json). Arguments `{"id":"01K6B3P2A9QRSTVWXYZ0123457","context":2}` give [fixtures/request.with-excerpt.json](fixtures/request.with-excerpt.json).
 

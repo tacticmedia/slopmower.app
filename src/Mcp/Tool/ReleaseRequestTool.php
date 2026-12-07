@@ -23,7 +23,7 @@ use Mcp\Schema\ToolAnnotations;
 #[McpTool(
     name: 'release_request',
     title: 'Release request',
-    description: 'Give back a request that you claimed but will not finish. Its status returns to what it was before the claim (open or reopened).',
+    description: 'Give back a request that you claimed. Its status returns to what it was before the claim, open or reopened.',
     annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false),
     outputSchema: BundledSchemas::REQUEST_WRITE_RESULT,
 )]

@@ -24,7 +24,7 @@ use Mcp\Schema\ToolAnnotations;
 #[McpTool(
     name: 'start_review',
     title: 'Start review',
-    description: 'Start a review of one repository, pinned to one commit, when the user asks you to review code and no review was named. Without ref, the review pins the head of the default branch. Read the code at the returned commitSha, then call suggest_request once per finding.',
+    description: 'Start a review of one repository, pinned to one commit: the head of the default branch, or ref. The result has the commitSha of the review.',
     annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false),
     outputSchema: BundledSchemas::REVIEW,
 )]

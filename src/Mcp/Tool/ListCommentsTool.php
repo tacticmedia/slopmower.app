@@ -22,7 +22,7 @@ use Mcp\Schema\ToolAnnotations;
 #[McpTool(
     name: 'list_comments',
     title: 'List comments',
-    description: 'List the comments of every issue of one project, newest first, each with the key of its issue, its label, its body, and its questions. issues has the summary of each issue once. A replaced comment is left out. issue returns only the comments of that issue, and no summary. label returns only the comments with one of these labels: every decision of the project or of one issue is one call. question returns the questions that wait for the user, because the answers and a dismissal replace their question comment.',
+    description: 'List the comments of the issues of one project, newest first, each with the key of its issue, and the summary of each issue once in issues. A replaced comment is left out.',
     annotations: new ToolAnnotations(readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false),
     outputSchema: BundledSchemas::LIST_COMMENTS_RESULT,
 )]
@@ -40,9 +40,9 @@ final readonly class ListCommentsTool
     public function __invoke(
         #[Schema(description: 'Project key from list_projects, for example SM', pattern: Input::PROJECT_KEY)]
         string $project,
-        #[Schema(description: 'Only the comments of this issue of the project, for example SM-12', pattern: Input::ISSUE_KEY)]
+        #[Schema(description: 'Only the comments of this issue of the project, for example SM-12. issues is then empty', pattern: Input::ISSUE_KEY)]
         ?string $issue = null,
-        #[Schema(description: 'Only the comments with one of these labels', items: ['type' => 'string', 'enum' => Input::COMMENT_LABELS], uniqueItems: true)]
+        #[Schema(description: 'Only the comments with one of these labels. question: the questions that wait for the user', items: ['type' => 'string', 'enum' => Input::COMMENT_LABELS], uniqueItems: true)]
         array $label = [],
         #[Schema(description: 'nextCursor of the previous page', minLength: 1, pattern: Input::NO_NUL)]
         ?string $cursor = null,

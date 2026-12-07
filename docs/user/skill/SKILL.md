@@ -22,41 +22,42 @@ To track work as issues of the Slopmower issue tracker, use the skill
 
 ## Tools
 
-| Tool | Parameters | Use it to |
-|---|---|---|
-| `list_repositories` | `cursor?`, `limit?` | See the repositories that the token can see, with `id`, `source`, and `name` |
-| `list_reviews` | `repository`, `includeClosed?`, `cursor?`, `limit?` | Find the open reviews of the repository |
-| `start_review` | `repository`, `ref?`, `title?` | Start a review for a code review, when the user named none |
-| `list_requests` | `review`, `status?`, `awaiting?`, `path?`, `outdated?`, `suggestion?`, `group?`, `cursor?`, `limit?` | List request summaries of one review |
-| `get_updates` | `review`, `cursor?`, `limit?` | See what waits for you, and what changed since `cursor` |
-| `get_request` | `id`, `at?`, `context?` | Read one request in full |
-| `claim_request` | `id` | Take a request before you edit code |
-| `release_request` | `id`, `note?` | Give back a request that you will not finish |
-| `reply_to_request` | `id`, `body`, `question?`, `questions?` | Answer, or ask with `questions` or `question: true` |
-| `link_commits` | `commitSha`, `requestIds`, `note?` | Record that a commit implements requests that you hold |
-| `unlink_commit` | `commitSha`, `requestId` | Remove a link that you made by mistake |
-| `link_pull_request` | `url`, `requestIds`, `note?` | Record that a pull request implements requests that you hold, or that are ready for review |
-| `unlink_pull_request` | `url`, `requestId` | Remove a pull request link that you made by mistake |
-| `mark_ready_for_review` | `id`, `note` | Finish a request that you hold |
-| `mark_wont_do` | `id`, `reason` | Decline a request, with evidence |
-| `propose_solution` | `id`, `plan`, `diff?` | Propose a plan, with a diff for a straightforward change, before you link commits |
-| `suggest_request` | `review`, `title`, `body`, `anchorKind?`, `path?`, `startLine?`, `endLine?`, `symbol?`, `diff?` | Suggest one change that the user accepts or dismisses, with a diff for a straightforward change |
-| `set_request_title` | `id`, `title` | Give a request without a title one, before you claim it |
+| Tool | Use it to |
+|---|---|
+| `list_repositories` | See the repositories that the token can see |
+| `list_reviews` | Find the open reviews of the repository |
+| `start_review` | Start a review for a code review, when the user named none |
+| `list_requests` | List request summaries of one review |
+| `get_updates` | See what waits for you, and what changed since `cursor` |
+| `get_request` | Read one request in full |
+| `claim_request` | Take a request before you edit code |
+| `release_request` | Give back a request that you will not finish |
+| `reply_to_request` | Answer, or ask the user |
+| `link_commits` | Record that a commit implements requests that you hold |
+| `unlink_commit` | Remove a link that you made by mistake |
+| `link_pull_request` | Record that a pull request implements requests |
+| `unlink_pull_request` | Remove a pull request link that you made by mistake |
+| `mark_ready_for_review` | Finish a request that you hold |
+| `mark_wont_do` | Decline a request, with evidence |
+| `propose_solution` | Propose a plan, with a diff for a straightforward change, before you link commits |
+| `suggest_request` | Suggest one change that the user accepts or dismisses |
+| `set_request_title` | Give a request without a title one, before you claim it |
 
-A `?` marks an optional parameter.
+The description of a tool says what it does, what it returns, and what the
+server refuses. The description of a parameter has the rules of that
+parameter. Read them before the first call of a tool.
 
 ## 1. Identify the repository
 
-`repository` accepts three forms:
+Send as `repository`:
 
-- the repository ID from `list_repositories`;
 - for a GitHub repository, `owner/name` from `git remote get-url origin`;
-- for a local repository, the name of the repository's root directory, from
+- for a local repository, the name of its root directory, from
   `basename "$(git rev-parse --show-toplevel)"`. In a worktree, use the
   directory name of the main repository.
 
 If you are not sure, call `list_repositories` and pick the entry whose `name`
-matches. Its `source` is `github` or `local`.
+matches.
 
 ## 2. Find the review
 
@@ -70,12 +71,10 @@ matches. Its `source` is `github` or `local`.
 
 ## 3. See what waits for you
 
-1. Call `get_updates` with `review` and no cursor. The result lists every
-   request that waits for you, with the events that you did not see yet.
-2. Keep the returned `cursor`. Pass it in the next `get_updates` call. If
-   `hasMore` is true, call again at once with the new cursor.
-3. If `reviewState` is `closed`, stop working on this review and tell the user.
-4. `omittedEvents` counts older events that the result left out. Read them with
+1. Call `get_updates` with `review` and no cursor, then with each returned
+   `cursor`, as its description says.
+2. If `reviewState` is `closed`, stop working on this review and tell the user.
+3. `omittedEvents` counts older events that the result left out. Read them with
    `get_request`.
 
 `list_requests` with `awaiting: "agent"` gives the same requests as summaries,
@@ -108,8 +107,7 @@ and read their whole thread, because the user rejected an earlier result.
    - The user can change `type` and `group` until you claim the request. Read
      both again in the `claim_request` result, and work by those values.
    - A request with `title` null has no title. Before you claim it, call
-     `set_request_title` with one line of at most 80 characters that
-     summarizes its body.
+     `set_request_title`.
    - `location` is computed at the default-branch head that the server reads.
      Your working tree can differ. Find the code with the lines of
      `anchor.snapshot`, its `before` and `after` lines, and
@@ -120,35 +118,22 @@ and read their whole thread, because the user rejected an earlier result.
      code: `anchor.snapshot` and `excerpt` are null, and `location` can be
      `unverified`, at the old lines of a changed file. Read `anchor.path` at
      `anchor.commitSha` in your clone, then find those lines at your commit.
-   - `context` adds an excerpt of the located code with that many lines around
-     it, at most 50.
-   - `at` locates the anchor at another commit that the server can read. Use a
-     SHA of 7 to 64 hex digits.
    - If the code is gone and the request no longer applies, mark it `wont_do`
      with evidence.
-   - A general request has `anchor`, `location`, and `excerpt` null. It belongs
-     to the whole review. Find what to change from `body`, `thread`, and the
-     codebase. If the scope is not clear, ask with `question: true`. Call
-     `list_requests` without a `path` filter to see all work, because a `path`
-     filter never matches a general request.
-2. If the request is not clear, call `reply_to_request` with `questions`, then
-   take the next request. Do not guess. Each question is one line of at most
-   200 characters, with an optional Markdown `detail` that gives the context.
-   Ask at most 10, each one that the user can answer with Yes, No, or a short
-   text. Use `question: true` without `questions` for an open question. The
-   user's answer comes back through `get_updates`: a user comment whose
-   `questions` repeat your questions, each with its `answer`.
-3. Call `claim_request` before you edit code. If it fails with
-   `invalid_transition`, another agent holds the request or its status does not
-   allow a claim. Take the next request.
+   - A general request belongs to the whole review. Find what to change from
+     `body`, `thread`, and the codebase. If the scope is not clear, ask with
+     `question: true`. To see all work, call `list_requests` without `path`.
+2. If the request is not clear, call `reply_to_request` with `questions`, or
+   with `question: true` for an open question. Then take the next request. Do
+   not guess.
+3. Call `claim_request` before you edit code. If it fails, take the next
+   request.
 4. Propose first when `requireApproval` is true, or when the request is unclear
    or large. `proposal` in `get_request` holds the current proposal and its
    `state`.
-   - Write `plan` as the section "Writing" says. The detail of the change
-     goes into `diff`, when you send one.
    - Plan only: describe the change in `plan`. Do not edit code.
-   - Plan with a diff, when the change is straightforward and touches fewer than
-     10 files: start from a clean working tree, make the change, run
+   - Plan with a diff, when the change is straightforward: start from a clean
+     working tree, make the change, run
      `git add -A`, and pass the output of `git diff --cached` as `diff`. Then run
      `git stash push -m "slopmower <requestId>"`.
    - Call `propose_solution`, then take the next request. The user's decision
@@ -164,9 +149,6 @@ and read their whole thread, because the user rejected an earlier result.
      and propose again.
    - `rejected`: drop that stash entry, read the note of the
      `request.proposal_rejected` entry, and propose again.
-   - Link no commit while the proposal is pending or rejected, or while
-     `requireApproval` is true and no proposal is approved. The server refuses
-     with `invalid_transition`.
 5. Work where `delivery.workspace` says:
    - `current_branch`: commit on the checked-out branch.
    - `new_branch`: one branch per review, named by you.
@@ -178,10 +160,7 @@ and read their whole thread, because the user rejected an earlier result.
 6. Commit. Use one commit per request when possible. One commit may cover
    several requests when the changes cannot be separated. Put the request IDs in
    the commit message.
-7. Call `link_commits` with the full SHA from `git rev-parse HEAD` and every
-   request ID that the commit covers: 1 to 50 IDs, all from this review, all
-   claimed by you. A link stays `pending` until the server has the commit. A
-   linked commit does not finish a request.
+7. Call `link_commits` with the commit and every request that it covers.
 8. Make the commit available to the server:
    - GitHub repository: push the branch.
    - Local repository: the commit must be on a branch of the connected
@@ -191,13 +170,9 @@ and read their whole thread, because the user rejected an earlier result.
    false, and when it is null only when the user or the repository's
    instructions ask for it. With `current_branch` on the default branch and
    `pullRequest` true, ask in the thread first. Link the pull request with
-   `link_pull_request`: its URL and every request ID that it covers. The URL
-   must be a pull request of the GitHub repository. A local repository has no
-   pull requests. While the request is in progress, the proposal rule of step 4
-   applies as for commits. You can also link it after step 10.
-10. Call `mark_ready_for_review` with a note: what you changed and how you
-    tested it. The server fetches once. If a linked commit is still missing, it
-    refuses with `commits_not_available`.
+   `link_pull_request` and every request that it covers. You can also link it
+   after step 10.
+10. Call `mark_ready_for_review`.
 
 ## 5. When you have nothing left
 
@@ -250,31 +225,16 @@ changes" or "Review the src/Mcp directory with Slopmower and suggest changes".
 2. Read the code at the `commitSha` of the review, so that your line numbers
    match. If your working tree is at another commit, read each file with
    `git show <commitSha>:<path>`. Stay in the scope that the user named.
-3. Call `suggest_request` once per finding. Give each suggestion a `title` of
-   at most 80 characters, and write in `body` what to change and why. Use the
-   narrowest anchor:
-   - `anchorKind` `line` or `range`, with `path`, `startLine`, and `endLine`.
-     For one line, `startLine` equals `endLine`.
-   - `anchorKind` `symbol`, with `path` and the fully qualified name in
-     `symbol`, for example `App\Billing\InvoiceTotals::total()`. If the server
-     does not find the symbol, use a range.
-   - `anchorKind` `file`, with `path`, for a finding about the whole file.
-   - No `anchorKind`, for a finding about the whole review.
-
-   When the change is clear, put it in `diff`: the output of `git diff`
-   against the `commitSha` of the review, 1 to 9 files.
-4. Do not edit code, claim, or commit for a suggestion, and do not change your
-   working tree for a diff. While a suggestion is pending, only
-   `reply_to_request` works on it.
+3. Call `suggest_request` once per finding, with a `title`, a `body`, and the
+   narrowest anchor. When the change is clear, add `diff`.
+4. Do not edit code, claim, or commit for a suggestion.
 5. When you are finished, tell the user the review ID and how many changes you
    suggested.
 
 The user accepts or dismisses each suggestion. An accepted suggestion is an
 ordinary request that waits for you: work on it with section 4 when the user
-asks, for example "Work on Slopmower review 01K6B3A1B2C3D4E5F6G7H8J9KM". The
-user can edit the text when accepting: work from `body` of `get_request`,
-which can differ from the first entry of the thread. A dismissed suggestion is
-closed. A review holds at most 500 pending suggestions.
+asks, for example "Work on Slopmower review 01K6B3A1B2C3D4E5F6G7H8J9KM". Work
+from `body` of `get_request`. A dismissed suggestion is closed.
 
 ## Writing
 
@@ -290,19 +250,14 @@ in one pass.
 | Content | Only what the user needs: a fact with its source, a decision with its reason, a question, or a next step. |
 | Unchecked | Write "Not checked" for a fact that you did not check. Do not hedge a fact that you checked. |
 | No slop | No greeting, praise, apology, thanks, filler, or closing summary. Do not repeat the request or an earlier text. No judging words, for example "robust", "comprehensive", or "seamless". No bold label on each list item. No em dash. |
-| `plan` | For the user: what changes, one line each; out of scope; risk. No file lists, tests, sources, or quotes of the user. |
-| Note | `mark_ready_for_review`: what changed and how you tested it, in at most 5 lines. |
+
+Each `plan`, note, and reason has its own rules in the description of its
+parameter.
 
 ## Rules
 
 - Claim before you edit.
-- Never mark a request ready while a linked commit is not available to the
-  server. A request that needs no code change may have no commits: say why in
-  the note.
-- If you decide not to do a request, call `mark_wont_do` with a reason that the
-  user can check: a file and line, a test result, a conflicting requirement, or
-  why the request is wrong. "Not needed" is not a reason. The server refuses a
-  reason shorter than 20 characters.
+- If you decide not to do a request, call `mark_wont_do`.
 - If you stop before you finish, call `release_request` with a note.
 - Never verify or reopen requests, never accept or dismiss a suggestion, never
   approve or reject a proposal, and never close a review. That is the user's
@@ -321,7 +276,7 @@ A tool error is a result with `isError: true`. Its text is JSON:
 | `unauthorized` | The token is missing, wrong, revoked, or expired. It arrives as HTTP 401 from the server, not as a tool result. | Tell the user to check `SLOPMOWER_TOKEN` and the token in Settings. Stop. |
 | `forbidden` | The caller may not do this. The MCP tools do not return it. | Tell the user |
 | `not_found` | No such repository, review, or request for this token. A token for one repository sees only that repository. | Check the ID or name, then list again. If it is still missing, tell the user. |
-| `invalid_input` | The input failed a check, for example a blank body, a reason under 20 characters after trimming, requests from several reviews, a commit that is not linked, a pull request of another repository or on a local repository, an ambiguous SHA prefix, an anchor that the file at the review commit does not have, a title with a line break, or more than 500 pending suggestions in a review | Read `details.violations`, fix the input, and call again |
+| `invalid_input` | The input failed a check, or the call breaks a rule. The message and `details.violations` name it. | Do what the message says, and call again |
 | `invalid_transition` | The status, the claim holder, the proposal state, or a title that is set does not allow the action | Call `get_request` and read `allowedActions`, `proposal`, and `details.claimedBy`. `set_request_title` on a request with a title: go on without it. A pending proposal or a pending suggestion: take the next request. You hold the request, and `proposal` is null or rejected: propose with `propose_solution`. Otherwise take the next request. |
 | `review_closed` | The user closed the review | Stop working on this review. Tell the user. Do not retry. |
 | `commits_not_available` | The commits in `details.pendingCommits` are not in the server's copy after one fetch | GitHub: push them. Local: make sure that they are on a branch of the connected repository. Then call `mark_ready_for_review` again. |
