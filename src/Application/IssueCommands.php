@@ -55,9 +55,9 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 final class IssueCommands
 {
     private const int REVIEW_NOTE_MIN_CHARACTERS = 20;
-    private const int AGENT_SECTION_MAX_CHARACTERS = 1500;
     private const int NOTES_MAX_CHARACTERS = 65536;
-    private const array AGENT_LIMITED_SECTIONS = [IssueSection::Problem, IssueSection::AcceptanceCriteria, IssueSection::Plan, IssueSection::Result];
+    private const int AGENT_COMMENT_MAX_CHARACTERS = 4000;
+    private const int AGENT_NOTE_MAX_CHARACTERS = 3000;
     private const array HAND_OVER_ON_USER_APPROVAL = [IssueStatus::Draft, IssueStatus::Todo, IssueStatus::InProgress];
     private const string YOLO_MODE_OFF = 'YOLO mode must be enabled by the user. Please ask the user to go to Project Settings and tick the YOLO mode checkbox';
 
@@ -218,6 +218,7 @@ final class IssueCommands
         return $this->write($key, $actor, $session, function (Issue $issue, \DateTimeImmutable $now, IssueState $before) use ($status, $waitingFor, $note, $reviewer, $actor, $session, $statement): void {
             $after = $before->withStatus($status, $waitingFor);
             $statement->check($before->status, $after->status, $actor->kind);
+            self::limitAgentText($actor, 'note', $note, self::AGENT_NOTE_MAX_CHARACTERS);
             $authoredAt = $statement->firstCommitAuthoredAt();
 
             if (null !== $authoredAt) {
@@ -264,6 +265,8 @@ final class IssueCommands
                 if (mb_strlen(trim($reviewNote ?? ''), 'UTF-8') < self::REVIEW_NOTE_MIN_CHARACTERS) {
                     throw InvalidInput::field('reviewNote', 'Must have at least 20 characters after trimming.');
                 }
+
+                self::limitAgentText($actor, 'reviewNote', $reviewNote, self::AGENT_NOTE_MAX_CHARACTERS);
             }
 
             $approval = IssueEntry::planApproved($issue, $actor, $session, $reviewer, $reviewNote, $planRevision, $now);
@@ -315,6 +318,8 @@ final class IssueCommands
             if (null !== $planRevision && ActorKind::User !== $actor->kind) {
                 throw InvalidInput::field('planRevision', 'Only a signed-in user requests changes of a plan.');
             }
+
+            self::limitAgentText($actor, 'body', $body, self::AGENT_COMMENT_MAX_CHARACTERS);
 
             if ([] === $questions && !$dismiss) {
                 self::requireText('body', $body);
@@ -687,9 +692,7 @@ final class IssueCommands
     private function changeSection(Issue $issue, IssueSection $section, string $text, Actor $actor, ?string $session, \DateTimeImmutable $now): void
     {
         if ($text !== $issue->getSection($section)) {
-            if (ActorKind::Agent === $actor->kind && \in_array($section, self::AGENT_LIMITED_SECTIONS, true) && mb_strlen($text, 'UTF-8') > self::AGENT_SECTION_MAX_CHARACTERS) {
-                throw InvalidInput::field($section->value, 'At most 1,500 characters. Put research and steps into notes.');
-            }
+            self::limitAgentText($actor, $section->value, $text, $section->agentMaxCharacters(), $section->agentLimitAdvice());
 
             $issue->changeSection($section, $text, $now);
             $this->entityManager->persist(IssueEntry::sectionChanged($issue, $actor, $session, $section, $text, $now));
@@ -745,6 +748,18 @@ final class IssueCommands
         $violations = RequestDecider::titleViolations($title);
 
         return [] === $violations ? trim($title) : throw new InvalidInput($violations);
+    }
+
+    /**
+     * D169: the limits of a new text of an agent. A text of a user has none.
+     *
+     * @throws InvalidInput
+     */
+    private static function limitAgentText(Actor $actor, string $field, ?string $text, int $maxCharacters, string $advice = 'Shorten the text, or split it into parts.'): void
+    {
+        if (ActorKind::Agent === $actor->kind && mb_strlen($text ?? '', 'UTF-8') > $maxCharacters) {
+            throw InvalidInput::field($field, \sprintf('At most %s characters. %s', number_format($maxCharacters), $advice));
+        }
     }
 
     /**

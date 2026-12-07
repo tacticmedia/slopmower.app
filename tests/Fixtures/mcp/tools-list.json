@@ -24,7 +24,7 @@
                 },
                 "reviewNote": {
                     "type": "string",
-                    "description": "Markdown, at least 20 characters: the findings of the review. In the approval self: what you checked",
+                    "description": "Markdown, 20 to 3,000 characters: the findings of the review. In the approval self: what you checked",
                     "minLength": 20,
                     "maxLength": 65536,
                     "pattern": "^[^\\x00]*$"
@@ -102,7 +102,7 @@
                 },
                 "body": {
                     "type": "string",
-                    "description": "Markdown comment, one thing per comment, not started with its label as a word",
+                    "description": "Markdown comment, one thing per comment, not started with its label as a word, at most 4,000 characters",
                     "minLength": 1,
                     "maxLength": 65536,
                     "pattern": "^[^\\x00]*$"
@@ -1472,7 +1472,7 @@
                         "string"
                     ],
                     "default": null,
-                    "description": "Markdown: why, for the thread; for approved in agent_review, the findings of the reviewer. Required for wont_do, and in agent_review for approved, wont_do, and done not from approved",
+                    "description": "Markdown, at most 3,000 characters: why, for the thread; for approved in agent_review, the findings of the reviewer. Required for wont_do, and in agent_review for approved, wont_do, and done not from approved",
                     "minLength": 1,
                     "maxLength": 65536,
                     "pattern": "^[^\\x00]*$"
@@ -1868,7 +1868,7 @@
                         "string"
                     ],
                     "default": null,
-                    "description": "Markdown: what came up and was left out",
+                    "description": "Markdown: what came up and was left out. At most 4,000 characters",
                     "minLength": 1,
                     "maxLength": 65536,
                     "pattern": "^[^\\x00]*$"
@@ -1879,7 +1879,7 @@
                         "string"
                     ],
                     "default": null,
-                    "description": "Markdown, for the agents: research with sources, steps with files, tests, what is not checked, and progress. A decision, a finding, or a deviation is a comment with that label, and notes name its entry ID. A question to the user is a question comment. One ## heading per topic. A change keeps the plan approval. Write it at milestones and before a hand-over",
+                    "description": "Markdown, for the agents: research with sources, steps with files, tests, what is not checked, and progress. A decision, a finding, or a deviation is a comment with that label, and notes name its entry ID. A question to the user is a question comment. One ## heading per topic. At most 15,000 characters. A change keeps the plan approval. Write it at milestones and before a hand-over",
                     "minLength": 1,
                     "maxLength": 65536,
                     "pattern": "^[^\\x00]*$"

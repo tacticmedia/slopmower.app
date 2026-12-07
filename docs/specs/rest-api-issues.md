@@ -124,6 +124,7 @@ An entry is replaced when its `replacedBy` is not null, as the [issue tools](mcp
     - on `dismiss`, for a token, and with `questions`;
     - on `planRevision`, for a token;
     - on `body`, "Must contain a non-whitespace character.", for a comment without questions and without `dismiss`;
+    - on `body`, for a body of a token of more than 4,000 characters (D169);
     - on `label`, for a value outside `CommentLabel`, and for `question`, `answer`, or `dismissal` on a comment without questions and without `dismiss`;
     - on `replaces`, for a value that is no ULID, and for answers or `dismiss` without it;
     - on `planRevision`, for a value that is no ULID;
@@ -201,7 +202,7 @@ A token call gives the same result as the MCP tool `create_issue`.
   - on `category`, for a value outside `IssueCategory`;
   - on `approval`, for `by_issue`, for a project of another approval mode, and for a change of a token to another value than `user`;
   - on `requester`, for `agent` when the approval of the issue is `user`;
-  - on `problem`, `acceptanceCriteria`, `plan`, or `result`, for a new text of a token of more than 1,500 characters (D144, D147);
+  - on `problem`, `acceptanceCriteria`, `plan`, or `result`, for a new text of a token of more than 1,500 characters (D144, D147), on `followUps` of more than 4,000, and on `notes` of more than 15,000 after the join (D169);
   - on `notesSection`, without `notes`, and for a heading that `notes` has more than once;
   - on `notes`, for a text that is not exactly the part under `notesSection` after the join, and for `notes` of more than 65,536 characters after the join;
   - on the field of a broken rule of the [issue tools](mcp.md#issue-tools), for example on `plan` for a plan of whitespace only in `in_progress`.

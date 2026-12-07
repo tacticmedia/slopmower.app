@@ -48,7 +48,7 @@ final readonly class SetIssueStatusTool
         IssueStatus $status,
         #[Schema(description: 'requester or assignee after the move. Null: the default of the status: the requester in draft and in_review, the assignee in todo, in_progress, and approved, nobody in backlog, done, and wont_do. To hand the issue over for a decision, send the status that it has: allowedStatuses does not list it, and the hand-over is allowed')]
         ?WaitingFor $waitingFor = null,
-        #[Schema(description: 'Markdown: why, for the thread; for approved in agent_review, the findings of the reviewer. Required for wont_do, and in agent_review for approved, wont_do, and done not from approved', minLength: 1, maxLength: 65536, pattern: Input::NO_NUL)]
+        #[Schema(description: 'Markdown, at most 3,000 characters: why, for the thread; for approved in agent_review, the findings of the reviewer. Required for wont_do, and in agent_review for approved, wont_do, and done not from approved', minLength: 1, maxLength: 65536, pattern: Input::NO_NUL)]
         ?string $note = null,
         #[Schema(description: 'The session name of the agent that reviewed the result. A reviewer subagent uses its own: the session of its parent, a hyphen, r, and 4 hex digits. Refused when it is the session of this call or the session that wrote the plan. Required in agent_review for approved, wont_do, and done not from approved, and for wont_do of a bug', minLength: 1, maxLength: 64, pattern: Input::NO_NUL)]
         ?string $reviewer = null,

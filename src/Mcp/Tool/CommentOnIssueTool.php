@@ -48,7 +48,7 @@ final readonly class CommentOnIssueTool
         string $issue,
         #[Schema(description: Input::SESSION, minLength: 1, maxLength: 64, pattern: Input::NO_NUL)]
         string $session,
-        #[Schema(description: 'Markdown comment, one thing per comment, not started with its label as a word', minLength: 1, maxLength: 65536, pattern: Input::NO_NUL)]
+        #[Schema(description: 'Markdown comment, one thing per comment, not started with its label as a word, at most 4,000 characters', minLength: 1, maxLength: 65536, pattern: Input::NO_NUL)]
         string $body,
         #[Schema(description: 'comment: a remark. decision: a choice about the product or the design, with its reason. question, answer, and dismissal: the server sets them, and refuses them on a comment without questions. finding: a fact that the user needs, with its source; research goes into notes. deviation: the work differs from the plan. scope_creep: work that came up and was left out, or was added. review: the findings of a reviewing agent. coordination: an agreement between agents, for example the order of merges; the web UI hides it until the user shows it.')]
         CommentLabel $label = CommentLabel::Comment,

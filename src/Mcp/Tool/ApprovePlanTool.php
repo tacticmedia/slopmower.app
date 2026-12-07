@@ -44,7 +44,7 @@ final readonly class ApprovePlanTool
         string $session,
         #[Schema(description: 'planRevision of the issue, as the reviewer read it', pattern: Input::ULID)]
         string $planRevision,
-        #[Schema(description: 'Markdown, at least 20 characters: the findings of the review. In the approval self: what you checked', minLength: 20, maxLength: 65536, pattern: Input::NO_NUL)]
+        #[Schema(description: 'Markdown, 20 to 3,000 characters: the findings of the review. In the approval self: what you checked', minLength: 20, maxLength: 65536, pattern: Input::NO_NUL)]
         string $reviewNote,
         #[Schema(description: 'The session name of the reviewing agent. A reviewer subagent uses its own: the session of its parent, a hyphen, r, and 4 hex digits. Refused when it is the session of this call or the session that wrote the plan. Required in agent_review. None in self', minLength: 1, maxLength: 64, pattern: Input::NO_NUL)]
         ?string $reviewer = null,
