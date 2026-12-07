@@ -205,8 +205,8 @@ done
 
 - The next issue is `list_issues` with `status: todo`,
   `waitingForKind: agent`, and `limit: 1`.
-- Skip it when its `claim` names another session, or when it has a
-  `blocked_by` link to an open issue. Then take that blocker if it is
+- Skip it when its `claim` names another session, or when its
+  `blockedBy` names an open blocker. Then take that blocker if it is
   `todo`, else the next issue.
 - Do not go down the list for an easier issue. Only the user moves an issue.
 

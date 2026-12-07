@@ -179,10 +179,11 @@ final class IssueController extends AbstractController
         $order = static fn (Issue $issue): array => [$issue->getKey()->projectKey, $issue->getKey()->number];
         usort($issues, static fn (Issue $first, Issue $second): int => $order($first) <=> $order($second));
         usort($dependencies, static fn (IssueLink $first, IssueLink $second): int => [$order($first->getIssue()), $order($first->getTarget())] <=> [$order($second->getIssue()), $order($second->getTarget())]);
+        $openBlockers = $this->issues->openBlockers($issues);
         $now = $clock->now();
 
         return $this->json(new IssueGraph(
-            array_map(static fn (Issue $issue): IssueSummaryView => IssueSummaryView::of($issue, $now), $issues),
+            array_map(static fn (Issue $issue): IssueSummaryView => IssueSummaryView::of($issue, $now, $openBlockers), $issues),
             array_map(static fn (IssueLink $link): array => ['issue' => $link->getIssue()->getKey(), 'blockedBy' => $link->getTarget()->getKey()], $dependencies),
             max(0, (int) $ofProject('COUNT(issue.id)', 'NOT IN', $ended)->getSingleScalarResult() - \count(array_filter($issues, static fn (Issue $issue): bool => $issue->getProject() === $project))),
         ));

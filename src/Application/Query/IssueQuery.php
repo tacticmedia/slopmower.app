@@ -16,6 +16,7 @@ use App\Domain\Issue\IssueCategory;
 use App\Domain\Issue\IssueClaim;
 use App\Domain\Issue\IssueEntryKind;
 use App\Domain\Issue\IssueKey;
+use App\Domain\Issue\IssueLinkKind;
 use App\Domain\Issue\IssuePartyKind;
 use App\Domain\Issue\IssueRules;
 use App\Domain\Issue\IssueSection;
@@ -174,13 +175,15 @@ final class IssueQuery
 
         /** @var list<Issue> $rows */
         $rows = $builder->getQuery()->getResult();
+        $page = array_slice($rows, 0, $limit);
+        $openBlockers = $this->openBlockers($page);
         $now = $this->clock->now();
         $sortKey = IssueSort::Rank === $sort
             ? static fn (Issue $issue): array => [$listedAt->getTimestamp(), $issue->getCategory()->value, $issue->getRank()]
             : static fn (Issue $issue): array => [$listedAt->getTimestamp(), $issue->getUpdatedAt()->getTimestamp(), $issue->getId()->toString()];
 
         return new IssuePage(
-            array_map(static fn (Issue $issue): IssueSummaryView => IssueSummaryView::of($issue, $now), array_slice($rows, 0, $limit)),
+            array_map(static fn (Issue $issue): IssueSummaryView => IssueSummaryView::of($issue, $now, $openBlockers), $page),
             Cursor::next($rows, $limit, $filters, $sortKey),
         );
     }
@@ -316,10 +319,12 @@ final class IssueQuery
 
         /** @var list<IssueEntry> $rows */
         $rows = $builder->getQuery()->getResult();
+        $page = array_slice($rows, 0, $limit);
+        $openBlockers = $this->openBlockers(array_map(static fn (IssueEntry $entry): Issue => $entry->getIssue(), $page));
         $now = $this->clock->now();
 
         return new IssueCommentPage(
-            array_map(static fn (IssueEntry $entry): array => ['id' => $entry->getId(), 'issue' => IssueSummaryView::of($entry->getIssue(), $now), 'label' => $entry->getLabel(), 'actor' => $entry->getActor(), 'session' => $entry->getSession(), 'createdAt' => $entry->getCreatedAt(), 'body' => $bodies ? $entry->getBody() : null, 'chars' => $bodies ? null : IssueThread::chars($entry, $entry->getBody()), 'questions' => $bodies ? $entry->getQuestions() : []], array_slice($rows, 0, $limit)),
+            array_map(static fn (IssueEntry $entry): array => ['id' => $entry->getId(), 'issue' => IssueSummaryView::of($entry->getIssue(), $now, $openBlockers), 'label' => $entry->getLabel(), 'actor' => $entry->getActor(), 'session' => $entry->getSession(), 'createdAt' => $entry->getCreatedAt(), 'body' => $bodies ? $entry->getBody() : null, 'chars' => $bodies ? null : IssueThread::chars($entry, $entry->getBody()), 'questions' => $bodies ? $entry->getQuestions() : []], $page),
             Cursor::next($rows, $limit, $filters, static fn (IssueEntry $entry): array => [$entry->getId()->toString()]),
         );
     }
@@ -356,9 +361,10 @@ final class IssueQuery
                 ->getQuery()
                 ->getResult();
 
+            $openBlockers = $this->openBlockers($inWork);
             $now = $this->clock->now();
 
-            return new IssueUpdatesPage($newest, false, array_map(static fn (Issue $issue): IssueSummaryView => IssueSummaryView::of($issue, $now), $inWork), []);
+            return new IssueUpdatesPage($newest, false, array_map(static fn (Issue $issue): IssueSummaryView => IssueSummaryView::of($issue, $now, $openBlockers), $inWork), []);
         }
 
         if ($cursor > $newest) {
@@ -399,6 +405,7 @@ final class IssueQuery
         $hasMore = count($rows) > $limit;
         $read = array_slice($rows, 0, $limit);
         $versions = $this->versions(array_map(static fn (IssueEntry $entry): Issue => $entry->getIssue(), $read));
+        $openBlockers = $this->openBlockers(array_map(static fn (IssueEntry $entry): Issue => $entry->getIssue(), $read));
         $entries = [];
         $now = $this->clock->now();
 
@@ -406,7 +413,7 @@ final class IssueQuery
             [$replaces, $replacedBy, $planSession] = $versions[$entry->getId()->toString()];
 
             if (null === $replacedBy) {
-                $entries[] = ['issue' => IssueSummaryView::of($entry->getIssue(), $now), 'entry' => IssueThread::entry($entry, false, $replaces, null, bodies: false, planSession: $planSession)];
+                $entries[] = ['issue' => IssueSummaryView::of($entry->getIssue(), $now, $openBlockers), 'entry' => IssueThread::entry($entry, false, $replaces, null, bodies: false, planSession: $planSession)];
             }
         }
 
@@ -665,6 +672,40 @@ final class IssueQuery
     }
 
     /**
+     * The open issues that block each of $issues through a `blocked_by` link, in key order (D172).
+     *
+     * @param list<Issue> $issues
+     *
+     * @return array<string, non-empty-list<IssueKey>> By issue ID, only an issue with an open blocker
+     */
+    public function openBlockers(array $issues): array
+    {
+        /** @var list<IssueLink> $links */
+        $links = [] === $issues ? [] : $this->entityManager->createQueryBuilder()
+            ->select('link', 'blocker', 'blockerProject')
+            ->from(IssueLink::class, 'link')
+            ->join('link.target', 'blocker')
+            ->join('blocker.project', 'blockerProject')
+            ->where('link.issue IN (:issues)')
+            ->andWhere('link.kind = :blockedBy')
+            ->andWhere('blocker.status NOT IN (:ended)')
+            ->setParameter('issues', array_values(array_unique(array_map(static fn (Issue $issue): string => $issue->getId()->toRfc4122(), $issues))), ArrayParameterType::STRING)
+            ->setParameter('blockedBy', IssueLinkKind::BlockedBy)
+            ->setParameter('ended', IssueStatus::ended())
+            ->orderBy('blockerProject.key')
+            ->addOrderBy('blocker.number')
+            ->getQuery()
+            ->getResult();
+        $openBlockers = [];
+
+        foreach ($links as $link) {
+            $openBlockers[$link->getIssue()->getId()->toString()][] = $link->getTarget()->getKey();
+        }
+
+        return $openBlockers;
+    }
+
+    /**
      * @return list<array<string, mixed>> Each an IssueLink of issue.schema.json, oldest first
      */
     private function links(Issue $issue): array
@@ -684,9 +725,10 @@ final class IssueQuery
             ->addOrderBy('target.id')
             ->getQuery()
             ->getResult();
+        $openBlockers = $this->openBlockers(array_map(static fn (IssueLink $link): Issue => $link->other($issue), $links));
         $now = $this->clock->now();
 
-        return array_map(static fn (IssueLink $link): array => ['issue' => IssueSummaryView::of($link->other($issue), $now), 'kind' => $link->kindFor($issue), 'note' => $link->getNote(), 'createdBy' => $link->getCreatedBy(), 'createdAt' => $link->getCreatedAt()], $links);
+        return array_map(static fn (IssueLink $link): array => ['issue' => IssueSummaryView::of($link->other($issue), $now, $openBlockers), 'kind' => $link->kindFor($issue), 'note' => $link->getNote(), 'createdBy' => $link->getCreatedBy(), 'createdAt' => $link->getCreatedAt()], $links);
     }
 
     /**

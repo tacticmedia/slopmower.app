@@ -33,7 +33,8 @@
       "waitingFor": "assignee",
       "updatedAt": "2026-10-02T09:20:05Z",
       "lastActivityAt": "2026-10-02T09:20:05Z",
-      "commitsBeforeApproval": null
+      "commitsBeforeApproval": null,
+      "blockedBy": null
     },
     {
       "key": "BILL-14",
@@ -55,7 +56,8 @@
       "waitingFor": "requester",
       "updatedAt": "2026-10-02T09:16:40Z",
       "lastActivityAt": "2026-10-02T09:16:40Z",
-      "commitsBeforeApproval": null
+      "commitsBeforeApproval": null,
+      "blockedBy": null
     }
   ],
   "entries": []

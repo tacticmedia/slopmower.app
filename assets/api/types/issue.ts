@@ -94,6 +94,8 @@ export type IssueSummary = {
     lastActivityAt: DateTime | null;
     /** The first commit that an agent stated for the issue came before its plan approval, or the plan has none (D167). */
     commitsBeforeApproval: true | null;
+    /** The open issues that block it, in key order. Null for none (D172). */
+    blockedBy: IssueKey[] | null;
 };
 
 /** `issue` is the other issue. With `blocked_by`, the issue that is read waits for it. */

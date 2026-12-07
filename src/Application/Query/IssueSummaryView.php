@@ -32,11 +32,16 @@ final readonly class IssueSummaryView
         public ?\DateTimeImmutable $lastActivityAt,
         /** True or null, so a tool result leaves out the usual case (D167). */
         public ?bool $commitsBeforeApproval,
+        /** @var non-empty-list<IssueKey>|null The open issues that block it, null for none (D172) */
+        public ?array $blockedBy,
     ) {
     }
 
-    public static function of(Issue $issue, \DateTimeImmutable $now): self
+    /**
+     * @param array<string, non-empty-list<IssueKey>> $openBlockers {@see IssueQuery::openBlockers()}
+     */
+    public static function of(Issue $issue, \DateTimeImmutable $now, array $openBlockers): self
     {
-        return new self($issue->getKey(), $issue->getTitle(), $issue->getCategory(), $issue->getStatus(), $issue->getShownApproval(), IssueClaim::held($issue->getClaim(), $now), $issue->getRequester(), $issue->getAssignee(), $issue->getWaitingFor(), $issue->getUpdatedAt(), $issue->getLastActivityAt(), $issue->hasCommitsBeforeApproval() ? true : null);
+        return new self($issue->getKey(), $issue->getTitle(), $issue->getCategory(), $issue->getStatus(), $issue->getShownApproval(), IssueClaim::held($issue->getClaim(), $now), $issue->getRequester(), $issue->getAssignee(), $issue->getWaitingFor(), $issue->getUpdatedAt(), $issue->getLastActivityAt(), $issue->hasCommitsBeforeApproval() ? true : null, $openBlockers[$issue->getId()->toString()] ?? null);
     }
 }

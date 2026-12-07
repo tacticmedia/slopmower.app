@@ -130,6 +130,16 @@ test.describe('Issues', () => {
         await expect(page.getByTestId('issue-row').filter({ has: page.getByTestId('commits-before-approval') })).toHaveText([/Fix a typo in the README.*Commits before approval.*BILL-13/]);
     });
 
+    test('The issue list shows "Blocked by" with the keys of the open blockers of an issue', async ({ page, api }) => {
+        const issues = new FakeIssues(api);
+        issues.add(issueDetail());
+        issues.add(issueDetail({ key: 'BILL-13', title: 'Fix a typo in the README', updatedAt: '2026-10-02T09:04:18Z' }));
+        issues.blockedBy.set('BILL-13', ['BILL-9', 'BILL-12']);
+        await page.goto('/projects/BILL');
+
+        await expect(page.getByTestId('issue-row').filter({ has: page.getByTestId('blocked-by') })).toHaveText([/Fix a typo in the README.*Blocked by BILL-9, BILL-12.*BILL-13/]);
+    });
+
     test('A row of the issue list names the party that the issue waits for', async ({ page, api }) => {
         const issues = new FakeIssues(api);
         issues.add(issueDetail());

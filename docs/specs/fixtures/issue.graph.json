@@ -31,7 +31,8 @@
       "waitingFor": "assignee",
       "updatedAt": "2026-10-02T09:20:05Z",
       "lastActivityAt": "2026-10-02T09:20:05Z",
-      "commitsBeforeApproval": null
+      "commitsBeforeApproval": null,
+      "blockedBy": null
     },
     {
       "key": "BILL-13",
@@ -53,7 +54,8 @@
       "waitingFor": "requester",
       "updatedAt": "2026-10-02T09:04:18Z",
       "lastActivityAt": null,
-      "commitsBeforeApproval": null
+      "commitsBeforeApproval": null,
+      "blockedBy": ["BILL-12", "DOC-3"]
     },
     {
       "key": "BILL-14",
@@ -75,7 +77,8 @@
       "waitingFor": "requester",
       "updatedAt": "2026-10-02T09:16:40Z",
       "lastActivityAt": "2026-10-02T09:16:40Z",
-      "commitsBeforeApproval": null
+      "commitsBeforeApproval": null,
+      "blockedBy": ["BILL-12"]
     },
     {
       "key": "DOC-3",
@@ -97,7 +100,8 @@
       "waitingFor": "requester",
       "updatedAt": "2026-10-02T09:18:22Z",
       "lastActivityAt": "2026-10-02T09:18:22Z",
-      "commitsBeforeApproval": null
+      "commitsBeforeApproval": null,
+      "blockedBy": null
     }
   ],
   "links": [

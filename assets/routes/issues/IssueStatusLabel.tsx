@@ -1,5 +1,5 @@
 import { Label, type LabelProps } from '@primer/react';
-import type { IssueApproval, IssueCategory, IssueStatus } from '../../api/types/common';
+import type { IssueApproval, IssueCategory, IssueKey, IssueStatus } from '../../api/types/common';
 import { APPROVAL_MODE_NAMES } from './ApprovalModeField';
 
 export const ISSUE_STATUS_TEXT: Record<IssueStatus, string> = {
@@ -57,6 +57,15 @@ export function CommitsBeforeApprovalLabel({ commitsBeforeApproval }: { commitsB
             Commits before approval
         </Label>
     ) : null;
+}
+
+/** The open issues that block the issue (D172). */
+export function BlockedByLabel({ blockedBy }: { blockedBy: IssueKey[] | null }) {
+    return null === blockedBy ? null : (
+        <Label variant="severe" data-testid="blocked-by">
+            Blocked by {blockedBy.join(', ')}
+        </Label>
+    );
 }
 
 export function IssueStatusLabel({ status }: { status: IssueStatus }) {

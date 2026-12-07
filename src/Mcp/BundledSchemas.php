@@ -2713,6 +2713,16 @@ final class BundledSchemas
                         ],
                         'description' => 'true when the first commit that an agent stated for the issue came before its plan approval, or the plan has no approval (D167). Else null, which a tool result leaves out.',
                     ],
+                    'blockedBy' => [
+                        'anyOf' => [
+                            [
+                                'type' => 'array',
+                                'items' => ['$ref' => '#/$defs/IssueKey'],
+                            ],
+                            ['type' => 'null'],
+                        ],
+                        'description' => 'The keys of the open issues that block it with a blocked_by link, in key order. An issue in done or wont_do blocks none (D172). Null for none, which a tool result leaves out.',
+                    ],
                 ],
             ],
             'NextCursor' => [
@@ -2911,6 +2921,16 @@ final class BundledSchemas
                             ['type' => 'null'],
                         ],
                         'description' => 'true when the first commit that an agent stated for the issue came before its plan approval, or the plan has no approval (D167). Else null, which a tool result leaves out.',
+                    ],
+                    'blockedBy' => [
+                        'anyOf' => [
+                            [
+                                'type' => 'array',
+                                'items' => ['$ref' => '#/$defs/IssueKey'],
+                            ],
+                            ['type' => 'null'],
+                        ],
+                        'description' => 'The keys of the open issues that block it with a blocked_by link, in key order. An issue in done or wont_do blocks none (D172). Null for none, which a tool result leaves out.',
                     ],
                 ],
             ],
@@ -3376,6 +3396,16 @@ final class BundledSchemas
                         ],
                         'description' => 'true when the first commit that an agent stated for the issue came before its plan approval, or the plan has no approval (D167). Else null, which a tool result leaves out.',
                     ],
+                    'blockedBy' => [
+                        'anyOf' => [
+                            [
+                                'type' => 'array',
+                                'items' => ['$ref' => '#/$defs/IssueKey'],
+                            ],
+                            ['type' => 'null'],
+                        ],
+                        'description' => 'The keys of the open issues that block it with a blocked_by link, in key order. An issue in done or wont_do blocks none (D172). Null for none, which a tool result leaves out.',
+                    ],
                 ],
             ],
             'PlanApproval' => [
@@ -3727,6 +3757,16 @@ final class BundledSchemas
                             ['type' => 'null'],
                         ],
                         'description' => 'true when the first commit that an agent stated for the issue came before its plan approval, or the plan has no approval (D167). Else null, which a tool result leaves out.',
+                    ],
+                    'blockedBy' => [
+                        'anyOf' => [
+                            [
+                                'type' => 'array',
+                                'items' => ['$ref' => '#/$defs/IssueKey'],
+                            ],
+                            ['type' => 'null'],
+                        ],
+                        'description' => 'The keys of the open issues that block it with a blocked_by link, in key order. An issue in done or wont_do blocks none (D172). Null for none, which a tool result leaves out.',
                     ],
                 ],
             ],

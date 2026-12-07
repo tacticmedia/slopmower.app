@@ -246,7 +246,7 @@
     },
     "IssueSummary": {
       "type": "object",
-      "required": ["key", "title", "category", "status", "approval", "claim", "requester", "assignee", "waitingFor", "updatedAt", "lastActivityAt", "commitsBeforeApproval"],
+      "required": ["key", "title", "category", "status", "approval", "claim", "requester", "assignee", "waitingFor", "updatedAt", "lastActivityAt", "commitsBeforeApproval", "blockedBy"],
       "properties": {
         "key": {
           "$ref": "common.schema.json#/$defs/IssueKey"
@@ -327,6 +327,21 @@
             }
           ],
           "description": "true when the first commit that an agent stated for the issue came before its plan approval, or the plan has no approval (D167). Else null, which a tool result leaves out."
+        },
+        "blockedBy": {
+          "anyOf": [
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "common.schema.json#/$defs/IssueKey"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The keys of the open issues that block it with a blocked_by link, in key order. An issue in done or wont_do blocks none (D172). Null for none, which a tool result leaves out."
         }
       }
     },
