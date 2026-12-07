@@ -5,7 +5,9 @@
       "sha": "4f1c2a9e8d7b6c5a4f3e2d1c0b9a8f7e6d5c4b3a",
       "subject": "fix: BILL-12 round invoice totals once per invoice",
       "authorName": "Grace Hopper",
+      "authoredAt": "2026-10-02T10:58:41Z",
       "committedAt": "2026-10-02T11:02:10Z",
+      "beforeApproval": false,
       "onDefaultBranch": true,
       "branch": null,
       "htmlUrl": "https://github.com/acme/billing/commit/4f1c2a9e8d7b6c5a4f3e2d1c0b9a8f7e6d5c4b3a"
@@ -15,7 +17,9 @@
       "sha": "b7e3d2c1a0f9e8d7c6b5a4f3e2d1c0b9a8f7e6d5",
       "subject": "test: three invoice lines of 0.335",
       "authorName": "Grace Hopper",
+      "authoredAt": "2026-10-02T08:40:12Z",
       "committedAt": "2026-10-02T10:14:30Z",
+      "beforeApproval": true,
       "onDefaultBranch": false,
       "branch": "bill-12-round-totals",
       "htmlUrl": "https://github.com/acme/billing/commit/b7e3d2c1a0f9e8d7c6b5a4f3e2d1c0b9a8f7e6d5"

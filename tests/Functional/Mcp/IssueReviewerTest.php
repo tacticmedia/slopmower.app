@@ -84,7 +84,7 @@ final class IssueReviewerTest extends WebTestCase
         $review = ['status' => 'approved', 'note' => 'The test passes.'];
 
         $fromInProgress = $this->refusal('set_issue_status', $issue + $review + ['reviewer' => self::REVIEWER]);
-        $this->call('set_issue_status', $issue + ['status' => 'in_review']);
+        $this->call('set_issue_status', $issue + ['status' => 'in_review', 'firstCommitAuthoredAt' => 'none']);
         $byBuilder = $this->refusal('set_issue_status', $issue + $review + ['reviewer' => self::BUILDER]);
         $approved = $this->call('set_issue_status', $issue + $review + ['reviewer' => self::REVIEWER]);
 

@@ -50,6 +50,15 @@ export function NoApprovalLabel({ approval }: { approval: IssueApproval | null }
     ) : null;
 }
 
+/** The first commit that an agent stated came before the plan approval, or the plan has none (D167). */
+export function CommitsBeforeApprovalLabel({ commitsBeforeApproval }: { commitsBeforeApproval: true | null }) {
+    return true === commitsBeforeApproval ? (
+        <Label variant="attention" data-testid="commits-before-approval">
+            Commits before approval
+        </Label>
+    ) : null;
+}
+
 export function IssueStatusLabel({ status }: { status: IssueStatus }) {
     return (
         <Label variant={VARIANTS[status]} data-testid="issue-status">

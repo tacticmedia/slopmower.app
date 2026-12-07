@@ -131,7 +131,7 @@ final class IssueToolsTest extends WebTestCase
         self::approveOwnPlan($this->mcp, 'SM-1', self::SESSION);
         $issue = ['issue' => 'SM-1'];
 
-        $waiting = array_map(fn (string $status): array => [$status, $this->call('set_issue_status', $issue + ['status' => $status])['waitingFor']], ['backlog', 'todo', 'in_progress', 'in_review', 'approved', 'draft']);
+        $waiting = array_map(fn (string $status): array => [$status, $this->call('set_issue_status', $issue + ['status' => $status, 'firstCommitAuthoredAt' => 'none'])['waitingFor']], ['backlog', 'todo', 'in_progress', 'in_review', 'approved', 'draft']);
         $refused = $this->refusal('set_issue_status', $issue + ['status' => 'backlog', 'waitingFor' => 'requester']);
         $handedOver = $this->call('set_issue_status', $issue + ['status' => 'draft', 'waitingFor' => 'assignee']);
         $entry = array_last($this->call('get_issue', $issue + ['history' => true] + self::WHOLE_ISSUE)['thread']);
@@ -225,15 +225,16 @@ final class IssueToolsTest extends WebTestCase
         self::assertSame('in_progress', $this->call('set_issue_status', $issue + ['status' => 'in_progress'])['status']);
 
         // in_review needs a result.
-        self::assertSame('result', $this->refusal('set_issue_status', $issue + ['status' => 'in_review'])['field']);
+        self::assertSame('result', $this->refusal('set_issue_status', $issue + ['status' => 'in_review', 'firstCommitAuthoredAt' => 'none'])['field']);
         $this->call('update_issue', $issue + ['result' => self::RESULT]);
-        self::assertSame('in_review', $this->call('set_issue_status', $issue + ['status' => 'in_review'])['status']);
+        self::assertSame('firstCommitAuthoredAt', $this->refusal('set_issue_status', $issue + ['status' => 'in_review'])['field']);
+        self::assertSame('in_review', $this->call('set_issue_status', $issue + ['status' => 'in_review', 'firstCommitAuthoredAt' => 'none'])['status']);
 
         // wont_do needs a note, and an agent ends an issue as the mode says.
         $duplicate = ['issue' => $create('A duplicate')['key'], 'status' => 'wont_do'];
 
         if (ApprovalMode::User === $mode) {
-            self::assertSame('status', $this->refusal('set_issue_status', $issue + ['status' => 'done'] + $review)['field']);
+            self::assertSame('status', $this->refusal('set_issue_status', $issue + ['status' => 'done', 'firstCommitAuthoredAt' => 'none'] + $review)['field']);
             self::assertSame('status', $this->refusal('set_issue_status', $duplicate + $review)['field']);
             self::assertSame(['draft', 'backlog', 'todo', 'in_progress'], $this->call('get_issue', $issue + self::WHOLE_ISSUE)['issue']['allowedStatuses']);
 
@@ -241,13 +242,13 @@ final class IssueToolsTest extends WebTestCase
         }
 
         if (ApprovalMode::AgentReview === $mode) {
-            self::assertSame('reviewer', $this->refusal('set_issue_status', $issue + ['status' => 'done', 'note' => $review['note']])['field']);
-            self::assertSame('note', $this->refusal('set_issue_status', $issue + ['status' => 'done', 'reviewer' => $review['reviewer']])['field']);
+            self::assertSame('reviewer', $this->refusal('set_issue_status', $issue + ['status' => 'done', 'firstCommitAuthoredAt' => 'none', 'note' => $review['note']])['field']);
+            self::assertSame('note', $this->refusal('set_issue_status', $issue + ['status' => 'done', 'firstCommitAuthoredAt' => 'none', 'reviewer' => $review['reviewer']])['field']);
         }
 
         self::assertSame('note', $this->refusal('set_issue_status', $duplicate + ['reviewer' => $review['reviewer']])['field']);
         self::assertSame('wont_do', $this->call('set_issue_status', $duplicate + $review)['status']);
-        $done = $this->call('set_issue_status', $issue + ['status' => 'done'] + (ApprovalMode::AgentReview === $mode ? $review : []));
+        $done = $this->call('set_issue_status', $issue + ['status' => 'done', 'firstCommitAuthoredAt' => 'none'] + (ApprovalMode::AgentReview === $mode ? $review : []));
         self::assertSame(['done', []], [$done['status'], $done['allowedStatuses']]);
     }
 
@@ -351,7 +352,7 @@ final class IssueToolsTest extends WebTestCase
         $planInProgress = $this->refusal('update_issue', $issue + ['plan' => 'Another plan.']);
         $this->call('update_issue', $issue + ['plan' => self::PLAN, 'result' => self::RESULT]);
         $sameStatus = $this->refusal('set_issue_status', $issue + ['status' => 'in_progress']);
-        $this->call('set_issue_status', $issue + ['status' => 'done']);
+        $this->call('set_issue_status', $issue + ['status' => 'done', 'firstCommitAuthoredAt' => 'none']);
         $fieldOfDone = $this->refusal('update_issue', $issue + ['followUps' => 'Round the shipping totals.']);
         $statusOfDone = $this->refusal('set_issue_status', $issue + ['status' => 'todo']);
         $commented = $this->call('comment_on_issue', $issue + ['body' => 'Released in 2.4.']);

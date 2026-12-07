@@ -24,7 +24,7 @@ use Mcp\Schema\ToolAnnotations;
 #[McpTool(
     name: 'set_issue_status',
     title: 'Set issue status',
-    description: 'Move an issue to another status, or hand it to the other party in the status that it has. The server checks the state after the move: backlog, todo, in_progress, in_review, approved, and done need problem; in_progress, in_review, approved, and done need a plan that is approved as the approval of the issue says; in_review, approved, and done need result. approved, done, and wont_do from an agent are refused in the approval user. In agent_review an agent sets approved and done only from in_review. wont_do of a bug from an agent needs a reviewer in every approval. A reviewer is never the session of the call or the session that wrote the plan. done from approved is free in each approval. A refusal is invalid_input on the field of the rule. allowedStatuses lists the other statuses that you can set now.',
+    description: 'Move an issue to another status, or hand it to the other party in the status that it has. The server checks the state after the move: backlog, todo, in_progress, in_review, approved, and done need problem; in_progress, in_review, approved, and done need a plan that is approved as the approval of the issue says; in_review, approved, and done need result. approved, done, and wont_do from an agent are refused in the approval user. In agent_review an agent sets approved and done only from in_review. wont_do of a bug from an agent needs a reviewer in every approval. A reviewer is never the session of the call or the session that wrote the plan. done from approved is free in each approval. in_review and done from another status need firstCommitAuthoredAt. A refusal is invalid_input on the field of the rule. allowedStatuses lists the other statuses that you can set now.',
     annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false),
     outputSchema: BundledSchemas::ISSUE_WRITE_RESULT,
 )]
@@ -51,11 +51,13 @@ final readonly class SetIssueStatusTool
         ?string $note = null,
         #[Schema(description: 'The session name of the agent that reviewed the result. A reviewer subagent uses its own: the session of its parent, a hyphen, r, and 4 hex digits. Refused when it is the session of this call or the session that wrote the plan. Required in agent_review for approved, wont_do, and done not from approved, and for wont_do of a bug', minLength: 1, maxLength: 64, pattern: Input::NO_NUL)]
         ?string $reviewer = null,
+        #[Schema(description: 'The author time of the first commit of the issue, as `git log --format=%aI` prints it, or none. Required for in_review and done from another status. The issue keeps the earliest', minLength: 1, maxLength: 32, pattern: Input::NO_NUL)]
+        ?string $firstCommitAuthoredAt = null,
     ): CallToolResult {
-        return $this->toolCall->run('set_issue_status', function () use ($issue, $session, $status, $waitingFor, $note, $reviewer): IssueWriteResult {
+        return $this->toolCall->run('set_issue_status', function () use ($issue, $session, $status, $waitingFor, $note, $reviewer, $firstCommitAuthoredAt): IssueWriteResult {
             $actor = $this->currentActor->get();
 
-            return $this->issues->writeResult($this->issueCommands->setStatus(IssueKey::fromString($issue, 'issue'), $status, $note, $reviewer, $actor, $session, $waitingFor), $actor);
+            return $this->issues->writeResult($this->issueCommands->setStatus(IssueKey::fromString($issue, 'issue'), $status, $note, $reviewer, $actor, $session, $waitingFor, $firstCommitAuthoredAt), $actor);
         });
     }
 }

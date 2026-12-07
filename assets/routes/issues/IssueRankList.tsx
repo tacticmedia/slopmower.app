@@ -8,7 +8,7 @@ import type { IssueSummary } from '../../api/types/issue';
 import { dragScrollStepPx } from '../../code/scrollTarget';
 import rowStyles from '../../requests/RequestRow.module.css';
 import listStyles from '../requests/RequestList.module.css';
-import { BugLabel, IssueStatusLabel, NoApprovalLabel } from './IssueStatusLabel';
+import { BugLabel, CommitsBeforeApprovalLabel, IssueStatusLabel, NoApprovalLabel } from './IssueStatusLabel';
 import styles from './Issues.module.css';
 import type { RankIntent } from './issueData';
 import { WaitingLabel } from './WaitingLabel';
@@ -89,6 +89,7 @@ export function IssueRankList({ heading, issues, rankable }: { heading: string; 
                                         <WaitingLabel issue={issue} />
                                         <BugLabel category={issue.category} />
                                         <NoApprovalLabel approval={issue.approval} />
+                                        <CommitsBeforeApprovalLabel commitsBeforeApproval={issue.commitsBeforeApproval} />
                                     </span>
                                 </div>
                                 <div className={rowStyles.meta}>

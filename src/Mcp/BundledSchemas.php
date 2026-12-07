@@ -3086,6 +3086,13 @@ final class BundledSchemas
                         ],
                         'description' => 'As lastActivityAt of Issue.',
                     ],
+                    'commitsBeforeApproval' => [
+                        'anyOf' => [
+                            ['const' => true],
+                            ['type' => 'null'],
+                        ],
+                        'description' => 'true when the first commit that an agent stated for the issue came before its plan approval, or the plan has no approval (D167). Else null, which a tool result leaves out.',
+                    ],
                 ],
             ],
             'NextCursor' => [
@@ -3344,6 +3351,13 @@ final class BundledSchemas
                             ['type' => 'null'],
                         ],
                         'description' => 'As lastActivityAt of Issue.',
+                    ],
+                    'commitsBeforeApproval' => [
+                        'anyOf' => [
+                            ['const' => true],
+                            ['type' => 'null'],
+                        ],
+                        'description' => 'true when the first commit that an agent stated for the issue came before its plan approval, or the plan has no approval (D167). Else null, which a tool result leaves out.',
                     ],
                 ],
             ],
@@ -3864,6 +3878,13 @@ final class BundledSchemas
                         ],
                         'description' => 'As lastActivityAt of Issue.',
                     ],
+                    'commitsBeforeApproval' => [
+                        'anyOf' => [
+                            ['const' => true],
+                            ['type' => 'null'],
+                        ],
+                        'description' => 'true when the first commit that an agent stated for the issue came before its plan approval, or the plan has no approval (D167). Else null, which a tool result leaves out.',
+                    ],
                 ],
             ],
             'PlanApproval' => [
@@ -4270,6 +4291,13 @@ final class BundledSchemas
                             ['type' => 'null'],
                         ],
                         'description' => 'As lastActivityAt of Issue.',
+                    ],
+                    'commitsBeforeApproval' => [
+                        'anyOf' => [
+                            ['const' => true],
+                            ['type' => 'null'],
+                        ],
+                        'description' => 'true when the first commit that an agent stated for the issue came before its plan approval, or the plan has no approval (D167). Else null, which a tool result leaves out.',
                     ],
                 ],
             ],

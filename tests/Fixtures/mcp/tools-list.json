@@ -960,7 +960,7 @@
                 "project"
             ]
         },
-        "description": "List the issues of one project as summaries. By default in the order of the user: the bugs first, then by rank, and without status only the open issues. claim names the session that holds an issue, and waitingFor the party with the next step.",
+        "description": "List the issues of one project as summaries. By default in the order of the user: the bugs first, then by rank, and without status only the open issues. claim names the session that holds an issue, and waitingFor the party with the next step. commitsBeforeApproval marks an issue whose first commit came before its plan approval.",
         "annotations": {
             "readOnlyHint": true,
             "destructiveHint": false,
@@ -1484,6 +1484,17 @@
                     "minLength": 1,
                     "maxLength": 64,
                     "pattern": "^[^\\x00]*$"
+                },
+                "firstCommitAuthoredAt": {
+                    "type": [
+                        "null",
+                        "string"
+                    ],
+                    "default": null,
+                    "description": "The author time of the first commit of the issue, as `git log --format=%aI` prints it, or none. Required for in_review and done from another status. The issue keeps the earliest",
+                    "minLength": 1,
+                    "maxLength": 32,
+                    "pattern": "^[^\\x00]*$"
                 }
             },
             "required": [
@@ -1492,7 +1503,7 @@
                 "status"
             ]
         },
-        "description": "Move an issue to another status, or hand it to the other party in the status that it has. The server checks the state after the move: backlog, todo, in_progress, in_review, approved, and done need problem; in_progress, in_review, approved, and done need a plan that is approved as the approval of the issue says; in_review, approved, and done need result. approved, done, and wont_do from an agent are refused in the approval user. In agent_review an agent sets approved and done only from in_review. wont_do of a bug from an agent needs a reviewer in every approval. A reviewer is never the session of the call or the session that wrote the plan. done from approved is free in each approval. A refusal is invalid_input on the field of the rule. allowedStatuses lists the other statuses that you can set now.",
+        "description": "Move an issue to another status, or hand it to the other party in the status that it has. The server checks the state after the move: backlog, todo, in_progress, in_review, approved, and done need problem; in_progress, in_review, approved, and done need a plan that is approved as the approval of the issue says; in_review, approved, and done need result. approved, done, and wont_do from an agent are refused in the approval user. In agent_review an agent sets approved and done only from in_review. wont_do of a bug from an agent needs a reviewer in every approval. A reviewer is never the session of the call or the session that wrote the plan. done from approved is free in each approval. in_review and done from another status need firstCommitAuthoredAt. A refusal is invalid_input on the field of the rule. allowedStatuses lists the other statuses that you can set now.",
         "annotations": {
             "readOnlyHint": false,
             "destructiveHint": false,

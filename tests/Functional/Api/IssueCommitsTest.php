@@ -77,11 +77,29 @@ final class IssueCommitsTest extends WebTestCase
             'sha' => $sha,
             'subject' => 'feat: SM-1 round totals once',
             'authorName' => 'Test',
+            'authoredAt' => gmdate('Y-m-d\TH:i:s\Z', (int) trim($this->source->git('log', '-1', '--format=%at', $sha))),
             'committedAt' => gmdate('Y-m-d\TH:i:s\Z', (int) trim($this->source->git('log', '-1', '--format=%ct', $sha))),
+            'beforeApproval' => true,
             'onDefaultBranch' => true,
             'branch' => null,
             'htmlUrl' => null,
         ]], $commits['items']);
+    }
+
+    #[TestDox('A commit authored before the plan approval has beforeApproval, and one authored after it has not')]
+    public function testBeforeApproval(): void
+    {
+        $before = $this->source->commit(message: 'feat: SM-1 early work', date: '2026-11-25T08:59:59Z');
+        $after = $this->source->commit(message: 'feat: SM-1 planned work', date: '2026-11-25T09:00:00Z');
+        $this->connectTo('SM');
+        $planRevision = self::assertApiResponse(self::apiRequest($this->client, 'PATCH', '/api/v1/issues/SM-1', ['problem' => 'Totals round each line.', 'plan' => 'Round once per invoice.']), 200, 'issue.schema.json#/$defs/IssueWriteResult')['planRevision'];
+        $unapproved = array_column($this->commits()['items'], 'beforeApproval', 'sha');
+        self::assertApiResponse(self::apiRequest($this->client, 'POST', '/api/v1/issues/SM-1/plan-approval', ['planRevision' => $planRevision]), 200, 'issue.schema.json#/$defs/IssueWriteResult');
+
+        $approved = array_column($this->commits()['items'], 'beforeApproval', 'sha');
+
+        self::assertSame([true, true], [$unapproved[$before] ?? null, $unapproved[$after] ?? null], 'Without a plan approval.');
+        self::assertSame([true, false], [$approved[$before] ?? null, $approved[$after] ?? null]);
     }
 
     #[TestDox('A commit that names SM-12 or ASM-1 is not listed for SM-1')]

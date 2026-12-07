@@ -120,6 +120,10 @@ class Issue implements TenantOwned
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $lastActivityAt = null;
 
+    /** The earliest author time of a commit that an agent stated at a move (D167). */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $firstCommitAuthoredAt = null;
+
     public function __construct(Project $project, int $number, int $rank, string $title, IssueCategory $category, IssueStatus $status, IssueParty $requester, IssueParty $assignee, Actor $createdBy, \DateTimeImmutable $createdAt)
     {
         $this->id = IssueId::generate();
@@ -307,6 +311,29 @@ class Issue implements TenantOwned
     public function recordActivity(\DateTimeImmutable $now): void
     {
         $this->lastActivityAt = $now;
+    }
+
+    public function getFirstCommitAuthoredAt(): ?\DateTimeImmutable
+    {
+        return $this->firstCommitAuthoredAt;
+    }
+
+    /**
+     * Keeps the earliest time, so a later statement after a rebase or an amend does not hide an early commit.
+     */
+    public function recordFirstCommit(\DateTimeImmutable $authoredAt): void
+    {
+        if (null === $this->firstCommitAuthoredAt || $authoredAt < $this->firstCommitAuthoredAt) {
+            $this->firstCommitAuthoredAt = $authoredAt;
+        }
+    }
+
+    /**
+     * The first commit came before the plan approval in force, or the plan has none (D167).
+     */
+    public function hasCommitsBeforeApproval(): bool
+    {
+        return null !== $this->firstCommitAuthoredAt && (null === $this->planApproval || $this->firstCommitAuthoredAt < $this->planApproval->getCreatedAt());
     }
 
     public function rename(string $title, \DateTimeImmutable $now): void

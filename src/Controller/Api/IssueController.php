@@ -134,10 +134,12 @@ final class IssueController extends AbstractController
         $ended = IssueStatus::ended();
         /** @var list<IssueLink> $dependencies */
         $dependencies = $entityManager->createQueryBuilder()
-            ->select('link', 'waiting', 'blocker')
+            ->select('link', 'waiting', 'blocker', 'waitingApproval', 'blockerApproval')
             ->from(IssueLink::class, 'link')
             ->join('link.issue', 'waiting')
             ->join('link.target', 'blocker')
+            ->leftJoin('waiting.planApproval', 'waitingApproval')
+            ->leftJoin('blocker.planApproval', 'blockerApproval')
             ->where('link.kind = :blockedBy')
             ->andWhere('waiting.project = :project OR blocker.project = :project')
             ->andWhere('waiting.status NOT IN (:ended)')
@@ -156,7 +158,7 @@ final class IssueController extends AbstractController
             ->setParameter('statuses', $statuses)
             ->getQuery();
         /** @var list<Issue> $nodes A draft is a node only with a dependency, because it is an idea that waits (D134). */
-        $nodes = IssueQuery::whereWaitsFor($entityManager->createQueryBuilder()->select('issue')->from(Issue::class, 'issue'), IssuePartyKind::User)
+        $nodes = IssueQuery::whereWaitsFor($entityManager->createQueryBuilder()->select('issue', 'approval')->from(Issue::class, 'issue')->leftJoin('issue.planApproval', 'approval'), IssuePartyKind::User)
             ->andWhere('issue.project = :project')
             ->andWhere('issue.status <> :draft')
             ->setParameter('project', $project->getId(), ProjectId::class)
@@ -240,7 +242,7 @@ final class IssueController extends AbstractController
     ): JsonResponse {
         \assert(null !== $input->status);
         $actor = $this->currentActor->get();
-        $moved = $this->commands->setStatus($issue->getKey(), $input->status, $input->note, $input->reviewer, $actor, $input->session, $input->waitingFor);
+        $moved = $this->commands->setStatus($issue->getKey(), $input->status, $input->note, $input->reviewer, $actor, $input->session, $input->waitingFor, $input->firstCommitAuthoredAt);
 
         return $this->json($this->issues->writeResult($moved, $actor));
     }
@@ -296,7 +298,7 @@ final class IssueController extends AbstractController
             }
 
             try {
-                array_push($items, ...self::commitsOf($repository, $reader, $issue->getKey()));
+                array_push($items, ...self::commitsOf($repository, $reader, $issue->getKey(), $issue->getPlanApproval()?->getCreatedAt()));
             } catch (GitFailed $failure) {
                 $logger->error('I12 could not read the clone of the repository {repositoryId}.', ['repositoryId' => $repository->getId()->toString(), 'exception' => $failure]);
                 $unavailable[] = ['repository' => $name, 'reason' => 'read_failed'];
@@ -333,9 +335,11 @@ final class IssueController extends AbstractController
     }
 
     /**
-     * @return list<array{repository: string, sha: CommitSha, subject: string, authorName: string, committedAt: \DateTimeImmutable, onDefaultBranch: bool, branch: string|null, htmlUrl: string|null}> Newest first
+     * @param \DateTimeImmutable|null $approvedAt The plan approval in force (D167)
+     *
+     * @return list<array{repository: string, sha: CommitSha, subject: string, authorName: string, authoredAt: \DateTimeImmutable, committedAt: \DateTimeImmutable, beforeApproval: bool, onDefaultBranch: bool, branch: string|null, htmlUrl: string|null}> Newest first
      */
-    private static function commitsOf(Repository $repository, GitCodeReader $reader, IssueKey $key): array
+    private static function commitsOf(Repository $repository, GitCodeReader $reader, IssueKey $key, ?\DateTimeImmutable $approvedAt): array
     {
         // An issue key holds no metacharacter of either syntax.
         $inMessage = "(^|[^A-Za-z0-9_]){$key}([^A-Za-z0-9_]|$)";
@@ -377,7 +381,9 @@ final class IssueController extends AbstractController
             'sha' => $entry[0]->sha,
             'subject' => $entry[0]->subject,
             'authorName' => $entry[0]->authorName,
+            'authoredAt' => $entry[0]->authoredAt,
             'committedAt' => $entry[0]->committedAt,
+            'beforeApproval' => null === $approvedAt || $entry[0]->authoredAt < $approvedAt,
             'onDefaultBranch' => null === $entry[1],
             'branch' => $entry[1],
             'htmlUrl' => null === $commitUrl ? null : $commitUrl.$entry[0]->sha,

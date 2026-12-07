@@ -23,6 +23,8 @@ final readonly class IssueStatusInput
         public ?string $reviewer = null,
         #[Assert\Length(min: 1, max: 64)]
         public ?string $session = null,
+        #[Assert\Length(min: 1, max: 32)]
+        public ?string $firstCommitAuthoredAt = null,
     ) {
     }
 }

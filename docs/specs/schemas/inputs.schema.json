@@ -1303,7 +1303,20 @@
               "type": "null"
             }
           ],
-          "description": "The name of the agent that reviewed the result. approved, wont_do, and done from another status than approved, set by an agent, need one in the approval mode agent_review."
+          "description": "The session name of the agent that reviewed the result (D166). approved, wont_do, and done from another status than approved, set by an agent, need one in the approval mode agent_review, and so does wont_do of a bug in every approval."
+        },
+        "firstCommitAuthoredAt": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The author time of the first commit of the issue, an ISO 8601 time with its offset as `git log --format=%aI` prints it, or `none` (D167). A move of an agent to in_review or done from another status needs it. The issue keeps the earliest time."
         },
         "session": {
           "anyOf": [

@@ -337,7 +337,7 @@ final class IssueApiTest extends WebTestCase
         self::storeProject($this->user->getTenantId(), 'SM');
         $planRevision = $this->plannedIssue('in_progress');
         $this->agent('update_issue', ['issue' => 'SM-1', 'result' => 'Branch sm-1 with a1b2c3d.']);
-        $this->agent('set_issue_status', ['issue' => 'SM-1', 'status' => 'in_review']);
+        $this->agent('set_issue_status', ['issue' => 'SM-1', 'status' => 'in_review', 'firstCommitAuthoredAt' => 'none']);
 
         $inReview = self::assertApiResponse($this->approve('SM-1', $planRevision), 200, self::ISSUE);
         $this->agent('set_issue_status', ['issue' => 'SM-1', 'status' => 'approved', 'waitingFor' => 'requester']);
@@ -355,10 +355,10 @@ final class IssueApiTest extends WebTestCase
         self::assertApiResponse($this->approve('SM-1', $this->plannedIssue('todo')), 200, self::ISSUE);
         $this->agent('set_issue_status', ['issue' => 'SM-1', 'status' => 'in_progress']);
         $this->agent('update_issue', ['issue' => 'SM-1', 'result' => 'Branch sm-1 with a1b2c3d.']);
-        $inReview = $this->agent('set_issue_status', ['issue' => 'SM-1', 'status' => 'in_review']);
+        $inReview = $this->agent('set_issue_status', ['issue' => 'SM-1', 'status' => 'in_review', 'firstCommitAuthoredAt' => 'none']);
 
         $approved = self::assertApiResponse(self::apiRequest($this->client, 'POST', '/api/v1/issues/SM-1/status', ['status' => 'approved']), 200, self::ISSUE);
-        $done = $this->agent('set_issue_status', ['issue' => 'SM-1', 'status' => 'done']);
+        $done = $this->agent('set_issue_status', ['issue' => 'SM-1', 'status' => 'done', 'firstCommitAuthoredAt' => 'none']);
 
         self::assertSame(['requester', ['draft', 'backlog', 'todo', 'in_progress']], [$inReview['waitingFor'], $inReview['allowedStatuses']], 'Neither approved nor done for the agent.');
         self::assertSame(['approved', 'assignee'], [$approved['status'], $approved['waitingFor']]);
@@ -513,7 +513,7 @@ final class IssueApiTest extends WebTestCase
         $this->plannedIssue('todo');
         self::approveOwnPlan($this->mcp, 'SM-1', self::SESSION);
         $this->agent('update_issue', ['issue' => 'SM-1', 'result' => 'Added `TaxRounding::perInvoice()` in a1b2c3d.']);
-        $this->agent('set_issue_status', ['issue' => 'SM-1', 'status' => 'in_review']);
+        $this->agent('set_issue_status', ['issue' => 'SM-1', 'status' => 'in_review', 'firstCommitAuthoredAt' => 'none']);
 
         foreach (['SM' => ['Add the rounding mode', 'Show the rounding mode', 'Round the shipping totals', 'Round the quotes'], 'DOC' => ['Name the rounding modes', 'Name the tax terms']] as $project => $titles) {
             foreach ($titles as $title) {

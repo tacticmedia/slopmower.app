@@ -92,6 +92,8 @@ export type IssueSummary = {
     waitingFor: WaitingFor | null;
     updatedAt: DateTime;
     lastActivityAt: DateTime | null;
+    /** The first commit that an agent stated for the issue came before its plan approval, or the plan has none (D167). */
+    commitsBeforeApproval: true | null;
 };
 
 /** `issue` is the other issue. With `blocked_by`, the issue that is read waits for it. */
@@ -216,7 +218,11 @@ export type IssueCommits = {
         /** The first paragraph of the message on one line. Empty for an empty message. */
         subject: string;
         authorName: string;
+        /** The author time that the commit records. Its author can set it. */
+        authoredAt: DateTime;
         committedAt: DateTime;
+        /** `authoredAt` is before the plan approval in force, or the issue has no plan approval (D167). */
+        beforeApproval: boolean;
         onDefaultBranch: boolean;
         /** Null on the default branch. Else a branch that has the commit, a branch with the key in its name first. */
         branch: string | null;

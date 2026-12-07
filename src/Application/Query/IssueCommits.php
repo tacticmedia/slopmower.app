@@ -12,8 +12,8 @@ use App\Domain\Git\CommitSha;
 final readonly class IssueCommits
 {
     /**
-     * @param list<array{repository: string, sha: CommitSha, subject: string, authorName: string, committedAt: \DateTimeImmutable, onDefaultBranch: bool, branch: string|null, htmlUrl: string|null}> $items
-     * @param list<array{repository: string, reason: string}>                                                                                                                                         $unavailable
+     * @param list<array{repository: string, sha: CommitSha, subject: string, authorName: string, authoredAt: \DateTimeImmutable, committedAt: \DateTimeImmutable, beforeApproval: bool, onDefaultBranch: bool, branch: string|null, htmlUrl: string|null}> $items
+     * @param list<array{repository: string, reason: string}>                                                                                                                                                                                               $unavailable
      */
     public function __construct(
         public array $items,

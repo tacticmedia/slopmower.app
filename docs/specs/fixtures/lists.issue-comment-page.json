@@ -32,7 +32,8 @@
         },
         "waitingFor": "assignee",
         "updatedAt": "2026-10-02T09:20:05Z",
-        "lastActivityAt": "2026-10-02T09:20:05Z"
+        "lastActivityAt": "2026-10-02T09:20:05Z",
+        "commitsBeforeApproval": null
       },
       "label": "comment",
       "actor": {
@@ -80,7 +81,8 @@
         },
         "waitingFor": "assignee",
         "updatedAt": "2026-10-02T09:20:05Z",
-        "lastActivityAt": "2026-10-02T09:20:05Z"
+        "lastActivityAt": "2026-10-02T09:20:05Z",
+        "commitsBeforeApproval": null
       },
       "label": "decision",
       "actor": {
@@ -117,7 +119,8 @@
         },
         "waitingFor": null,
         "updatedAt": "2026-10-02T09:03:30Z",
-        "lastActivityAt": "2026-10-02T09:03:30Z"
+        "lastActivityAt": "2026-10-02T09:03:30Z",
+        "commitsBeforeApproval": null
       },
       "label": "finding",
       "actor": {

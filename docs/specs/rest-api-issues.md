@@ -69,7 +69,7 @@ Whitespace only in `approvalGuidelines` removes the guidelines. They stay when t
 
 - **Request:** `GET /api/v1/projects/{projectKey}/issues`
 - **Authentication:** S, B
-- **Success:** 200 [`IssuePage`](schemas/lists.schema.json): the summaries of the issues of the project. Example: [fixtures/lists.issue-page.json](fixtures/lists.issue-page.json), with `sort=updated`.
+- **Success:** 200 [`IssuePage`](schemas/lists.schema.json): the summaries of the issues of the project. `commitsBeforeApproval` of a summary is true or null, as "First commit" of the [issue tools](mcp.md#issue-tools) says (D167). Example: [fixtures/lists.issue-page.json](fixtures/lists.issue-page.json), with `sort=updated`.
 - **Errors:** 422 `invalid_input`:
   - on `idleForHours` or `noActivity`, for a second activity filter in one call: at most one of `activeWithinHours`, `idleForHours`, and `noActivity=true`;
   - for a cursor sent with another `sort`, `status`, `category`, `waitingForKind`, or activity filter than that of the page that returned it.
@@ -212,11 +212,11 @@ The call has no precondition: the last write wins. A token call gives the same r
 
 - **Request:** `POST /api/v1/issues/{issueKey}/status`
 - **Authentication:** S, B
-- **Body:** [`IssueStatusInput`](schemas/inputs.schema.json), `{status, waitingFor, note, reviewer, session}`. `waitingFor` is `requester` or `assignee`, by default that of the status, as "Who has the next step" of the [issue tools](mcp.md#issue-tools) says. The status that the issue has with the other `waitingFor` is a hand-over (D134). Example: [fixtures/inputs.issue-status.json](fixtures/inputs.issue-status.json).
+- **Body:** [`IssueStatusInput`](schemas/inputs.schema.json), `{status, waitingFor, note, reviewer, session, firstCommitAuthoredAt}`. A token states `firstCommitAuthoredAt` at a move to `in_review` or `done`, as "First commit" of the [issue tools](mcp.md#issue-tools) says (D167). `waitingFor` is `requester` or `assignee`, by default that of the status, as "Who has the next step" of the [issue tools](mcp.md#issue-tools) says. The status that the issue has with the other `waitingFor` is a hand-over (D134). Example: [fixtures/inputs.issue-status.json](fixtures/inputs.issue-status.json).
 - **Success:** 200 [`IssueWriteResult`](schemas/issue.schema.json). The move writes a `status_changed` entry with `from`, `to`, `waitingFor`, `note`, and `reviewer`, and a hand-over one with `from` equal to `to`. Any status can follow any other status when the rules hold. A move to `wont_do` also dismisses each open question comment of the issue: one `comment` entry with the label `dismissal` each, with the caller as its actor and the body "Dismissed: the issue is won't do." (D124).
-- **Errors:** 422 `invalid_input` on `session`, for a token without it and for an issue that another session holds, and on the field of a broken rule of the [issue tools](mcp.md#issue-tools): `problem`, `plan`, `result`, `note`, `reviewer`, `status`, `waitingFor`, `requester`, or `issue`. The message says what is missing.
+- **Errors:** 422 `invalid_input` on `session`, for a token without it and for an issue that another session holds, on `firstCommitAuthoredAt`, for a token without it at a move to `in_review` or `done` and for a time of another form, and on the field of a broken rule of the [issue tools](mcp.md#issue-tools): `problem`, `plan`, `result`, `note`, `reviewer`, `status`, `waitingFor`, `requester`, or `issue`. The message says what is missing.
 
-A user needs no approval of the plan and no reviewer. The status and the `waitingFor` that the issue has answer 200 for a user and write no entry, when the content rules hold: `wont_do` still needs its `note`. A token call gives the same result as the MCP tool `set_issue_status`.
+A user needs no approval of the plan, no reviewer, and no `firstCommitAuthoredAt`. The status and the `waitingFor` that the issue has answer 200 for a user and write no entry, when the content rules hold: `wont_do` still needs its `note`. A token call gives the same result as the MCP tool `set_issue_status`.
 
 ### I9 Get the dependency graph of a project
 
@@ -284,6 +284,7 @@ The server reads the server clone of each repository of the project that the cal
 - **Copies:** a commit of a branch other than the default branch is left out when the default branch has it, or has a commit with the same patch after the fork point of the branch, as `git log --cherry-pick` compares them. So the old copy of a rebased or cherry-picked commit is not listed. Known limit: the commits of a branch that was squash-merged from several commits stay listed until the branch is deleted, because the patch of the squashed commit differs from each of theirs.
 - `onDefaultBranch` is true when the default branch has the commit, and `branch` is null then. Else `branch` names a branch that has the commit, a branch with the key in its name first.
 - At most 100 commits per repository, the newest `committedAt` first. `items` is sorted by `committedAt` descending.
+- `beforeApproval` is true when `authoredAt` is before the plan approval in force, or the issue has no plan approval, in every approval (D167). A new plan text clears the approval, so each commit before the next approval has the mark. The author of a commit can set its author time.
 - `subject` and `authorName` are as in [R9](rest-api.md#r9-list-the-latest-commits). `htmlUrl` is `https://github.com/{owner}/{name}/commit/{sha}` for a GitHub repository and null for a local one, as in V17 (D127).
 - `unavailable` names each repository of the project whose clone the server cannot read, in name order, with its `reason`: `no_server_copy` for the code access `pass_through` and `browser`, `read_failed` when git fails on the clone, else the reason of `repository_unavailable` of R9: `cloning`, `clone_failed`, or `removed`.
 

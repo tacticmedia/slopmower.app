@@ -102,6 +102,8 @@ The issue list of a project shows the name, the key, the approval mode, and the 
 - **Activity** shows the issues with activity in a time span, or without activity for a time span.
 - **Sort** orders the list by **Rank**, the default, or by **Last update**.
 
+A row has the label **Commits before approval** when the first commit of the issue came before its plan approval. The agent states the time of the first commit when it moves the issue to **In review** or **Done**, so the label also works for a repository without a server copy.
+
 The rank is the order of work. While the list is sorted by **Rank**, each row has a handle at its right end. To change the rank, drag the handle to the new place. Without a mouse, the handle opens a menu with **Move to top**, **Move up**, **Move down**, and **Move to bottom**.
 
 **Comments**, **Graph**, and **Board** open the other views of the project. **Project settings** and **New issue** are in the page header.
@@ -116,7 +118,7 @@ The row **Current** links to the current version of each section. **Revise** ope
 - When the agent asks questions, answer each one with **Yes**, **No**, or a text, then click **Send answers**. **Send answers and hand over** also gives the next step back to the agent. **Dismiss** closes the questions without an answer.
 - The comment box has a **Label** menu. The **Label** menu above the timeline shows only the comments of one label.
 
-The sidebar shows the project, the links of the issue, and its commits. The commits are the commits whose message or branch name has the issue key. Slopmower reads them from the server copy of each repository of the project each time the page loads. When it cannot read a repository, for example a repository without a server copy, the sidebar says that the commits of that repository are not listed, and why. Its menus change the category, the requester, the assignee, and, in a project with **Per issue**, the approval.
+The sidebar shows the project, the links of the issue, and its commits. The commits are the commits whose message or branch name has the issue key. Slopmower reads them from the server copy of each repository of the project each time the page loads. A commit that was written before the current plan approval, or while the plan has no approval, has the mark **before approval**. Slopmower reads the author time of the commit, which its author can set. When it cannot read a repository, for example a repository without a server copy, the sidebar says that the commits of that repository are not listed, and why. Its menus change the category, the requester, the assignee, and, in a project with **Per issue**, the approval.
 
 ## The board
 

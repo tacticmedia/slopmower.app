@@ -120,6 +120,16 @@ test.describe('Issues', () => {
         await expect(page.getByTestId('issue-row').filter({ has: page.getByTestId('no-approval') })).toHaveText([/Fix a typo in the README.*No approval.*BILL-13/]);
     });
 
+    test('The issue list shows "Commits before approval" on an issue whose first commit came before its plan approval', async ({ page, api }) => {
+        const issues = new FakeIssues(api);
+        issues.add(issueDetail());
+        issues.add(issueDetail({ key: 'BILL-13', title: 'Fix a typo in the README', updatedAt: '2026-10-02T09:04:18Z' }));
+        issues.commitsBeforeApproval.add('BILL-13');
+        await page.goto('/projects/BILL');
+
+        await expect(page.getByTestId('issue-row').filter({ has: page.getByTestId('commits-before-approval') })).toHaveText([/Fix a typo in the README.*Commits before approval.*BILL-13/]);
+    });
+
     test('A row of the issue list names the party that the issue waits for', async ({ page, api }) => {
         const issues = new FakeIssues(api);
         issues.add(issueDetail());

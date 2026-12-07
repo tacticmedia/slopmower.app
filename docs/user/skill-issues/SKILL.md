@@ -98,7 +98,10 @@ The statuses are `draft`, `backlog` or `todo`, `in_progress`, `in_review`,
 7. Review. Keep the work on a branch, or in a pull request when the
    repository or the requester asks for one. Write `result` with the branch
    or the pull request URL. Name no commit SHA, because a rebase changes it.
-   Then set `in_review`.
+   Then set `in_review` with `firstCommitAuthoredAt`: the author time of the
+   first commit of the issue, as `git log --format=%aI` prints it, or `none`.
+   Do the same when you set `done`. An issue whose first commit came before
+   its plan approval shows "commits before approval" to the user.
 8. Acceptance. Do what the column "Result" of the table says.
 9. Delivery. After `approved`, the session that built the branch rebases it
    onto the default branch, runs the checks, and merges it as the repository

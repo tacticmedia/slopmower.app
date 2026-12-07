@@ -232,7 +232,7 @@
     },
     "IssueSummary": {
       "type": "object",
-      "required": ["key", "title", "category", "status", "approval", "claim", "requester", "assignee", "waitingFor", "updatedAt", "lastActivityAt"],
+      "required": ["key", "title", "category", "status", "approval", "claim", "requester", "assignee", "waitingFor", "updatedAt", "lastActivityAt", "commitsBeforeApproval"],
       "properties": {
         "key": {
           "$ref": "common.schema.json#/$defs/IssueKey"
@@ -302,6 +302,17 @@
             }
           ],
           "description": "As lastActivityAt of Issue."
+        },
+        "commitsBeforeApproval": {
+          "anyOf": [
+            {
+              "const": true
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "true when the first commit that an agent stated for the issue came before its plan approval, or the plan has no approval (D167). Else null, which a tool result leaves out."
         }
       }
     },
@@ -1020,7 +1031,7 @@
           "type": "array",
           "items": {
             "type": "object",
-            "required": ["repository", "sha", "subject", "authorName", "committedAt", "onDefaultBranch", "branch", "htmlUrl"],
+            "required": ["repository", "sha", "subject", "authorName", "authoredAt", "committedAt", "beforeApproval", "onDefaultBranch", "branch", "htmlUrl"],
             "properties": {
               "repository": {
                 "type": "string",
@@ -1039,8 +1050,16 @@
                 "type": "string",
                 "description": "As the commit records it, without a mailmap."
               },
+              "authoredAt": {
+                "$ref": "common.schema.json#/$defs/DateTime",
+                "description": "The author time that the commit records. Its author can set it."
+              },
               "committedAt": {
                 "$ref": "common.schema.json#/$defs/DateTime"
+              },
+              "beforeApproval": {
+                "type": "boolean",
+                "description": "authoredAt is before the plan approval in force, or the issue has no plan approval (D167)."
               },
               "onDefaultBranch": {
                 "type": "boolean"

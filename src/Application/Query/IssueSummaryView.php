@@ -30,11 +30,13 @@ final readonly class IssueSummaryView
         public ?WaitingFor $waitingFor,
         public \DateTimeImmutable $updatedAt,
         public ?\DateTimeImmutable $lastActivityAt,
+        /** True or null, so a tool result leaves out the usual case (D167). */
+        public ?bool $commitsBeforeApproval,
     ) {
     }
 
     public static function of(Issue $issue, \DateTimeImmutable $now): self
     {
-        return new self($issue->getKey(), $issue->getTitle(), $issue->getCategory(), $issue->getStatus(), $issue->getShownApproval(), IssueClaim::held($issue->getClaim(), $now), $issue->getRequester(), $issue->getAssignee(), $issue->getWaitingFor(), $issue->getUpdatedAt(), $issue->getLastActivityAt());
+        return new self($issue->getKey(), $issue->getTitle(), $issue->getCategory(), $issue->getStatus(), $issue->getShownApproval(), IssueClaim::held($issue->getClaim(), $now), $issue->getRequester(), $issue->getAssignee(), $issue->getWaitingFor(), $issue->getUpdatedAt(), $issue->getLastActivityAt(), $issue->hasCommitsBeforeApproval() ? true : null);
     }
 }

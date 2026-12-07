@@ -43,6 +43,8 @@ export class FakeIssues {
     readonly issues = new Map<string, IssueDetail>();
     /** I12 by issue key. Without an entry, I12 lists no commit. */
     readonly commits = new Map<string, IssueCommits>();
+    /** The issue keys whose summary has commitsBeforeApproval. */
+    readonly commitsBeforeApproval = new Set<string>();
     /** The issue keys in rank order: {@link add} order, then the place of a priority or a move (D137). */
     readonly ranked: string[] = [];
 
@@ -226,7 +228,7 @@ export class FakeIssues {
                         active(issue),
                 )
                 .toSorted((first, second) => (byUpdate ? second.updatedAt.localeCompare(first.updatedAt) : rankOrder(first)[0] - rankOrder(second)[0] || rankOrder(first)[1] - rankOrder(second)[1]))
-                .map(summary);
+                .map((issue) => ({ ...summary(issue), commitsBeforeApproval: this.commitsBeforeApproval.has(issue.key) ? (true as const) : null }));
 
             return json('lists.schema.json#/$defs/IssuePage', { items, nextCursor: null });
         });
@@ -432,7 +434,7 @@ function written(issue: Issue, status = 200, entryId: string | null = null): Moc
 }
 
 function summary({ key, title, category, status, approval, claim, requester, assignee, waitingFor, updatedAt, lastActivityAt }: Issue): IssueSummary {
-    return { key, title, category, status, approval, claim, requester, assignee, waitingFor, updatedAt, lastActivityAt };
+    return { key, title, category, status, approval, claim, requester, assignee, waitingFor, updatedAt, lastActivityAt, commitsBeforeApproval: null };
 }
 
 /** `user` is the signed-in user. */

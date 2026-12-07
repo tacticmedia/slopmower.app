@@ -1,4 +1,4 @@
-import { Link, RelativeTime } from '@primer/react';
+import { Label, Link, RelativeTime } from '@primer/react';
 import { ApiError } from '../../api/client';
 import type { IssueCommits, IssueCommitsUnavailableReason } from '../../api/types/issue';
 import sidebarStyles from '../../requests/RequestSidebar.module.css';
@@ -13,7 +13,7 @@ const UNAVAILABLE_REASONS: Record<IssueCommitsUnavailableReason, string> = {
     read_failed: 'the server could not read its clone',
 };
 
-/** I12 (D132): the commits whose message or branch name has the issue key. */
+/** I12 (D132): the commits whose message or branch name has the issue key, each authored before the plan approval with a mark (D167). */
 export function IssueCommitList({ commits }: { commits: IssueCommits | ApiError }) {
     if (commits instanceof ApiError) {
         return <span className={styles.muted}>{commits.message}</span>;
@@ -36,6 +36,11 @@ export function IssueCommitList({ commits }: { commits: IssueCommits | ApiError 
                                     </Link>
                                 )}
                                 {commit.subject}
+                                {commit.beforeApproval && (
+                                    <Label variant="attention" data-testid="before-approval">
+                                        before approval
+                                    </Label>
+                                )}
                             </span>
                             <span className={styles.muted}>
                                 {commit.repository} · {null === commit.branch ? 'On the default branch' : <code>{commit.branch}</code>} · <RelativeTime datetime={commit.committedAt} />

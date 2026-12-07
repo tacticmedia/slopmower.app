@@ -208,14 +208,26 @@ final class IssueCommands
     /**
      * Without $waitingFor, a new status takes its default party and the status that the issue has keeps its party. The
      * status that the issue has with another party is a hand-over (D134). A move to wont_do dismisses each open question
-     * comment (D124).
+     * comment (D124). A move of an agent to in_review or done states the author time of the first commit, or none (D167).
+     *
+     * @param string|null $firstCommitAuthoredAt An ISO 8601 time with its offset, or `none`
      *
      * @throws NotFound|InvalidInput
      */
-    public function setStatus(IssueKey $key, IssueStatus $status, ?string $note, ?string $reviewer, Actor $actor, ?string $session, ?WaitingFor $waitingFor = null): Issue
+    public function setStatus(IssueKey $key, IssueStatus $status, ?string $note, ?string $reviewer, Actor $actor, ?string $session, ?WaitingFor $waitingFor = null, ?string $firstCommitAuthoredAt = null): Issue
     {
-        return $this->write($key, $actor, $session, function (Issue $issue, \DateTimeImmutable $now, IssueState $before) use ($status, $waitingFor, $note, $reviewer, $actor, $session): void {
+        return $this->write($key, $actor, $session, function (Issue $issue, \DateTimeImmutable $now, IssueState $before) use ($status, $waitingFor, $note, $reviewer, $actor, $session, $firstCommitAuthoredAt): void {
             $after = $before->withStatus($status, $waitingFor);
+            $needsFirstCommit = ActorKind::Agent === $actor->kind && $after->status !== $before->status && \in_array($after->status, [IssueStatus::InReview, IssueStatus::Done], true);
+
+            if (null === $firstCommitAuthoredAt && $needsFirstCommit) {
+                throw InvalidInput::field('firstCommitAuthoredAt', "{$after->status->value} needs the author time of the first commit of the issue, as `git log --format=%aI` prints it, or none.");
+            }
+
+            if (null !== $firstCommitAuthoredAt && 'none' !== $firstCommitAuthoredAt) {
+                $issue->recordFirstCommit(self::authoredAt($firstCommitAuthoredAt));
+            }
+
             $this->move($issue, $actor, $session, $after->status, $after->waitingFor, $note, $reviewer, $now);
 
             if ($after->status !== $before->status && IssueStatus::WontDo === $after->status) {
@@ -733,6 +745,20 @@ final class IssueCommands
         $violations = RequestDecider::titleViolations($title);
 
         return [] === $violations ? trim($title) : throw new InvalidInput($violations);
+    }
+
+    /**
+     * @throws InvalidInput
+     */
+    private static function authoredAt(string $time): \DateTimeImmutable
+    {
+        $authoredAt = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i:sP', $time);
+
+        if (false === $authoredAt || false !== \DateTimeImmutable::getLastErrors()) {
+            throw InvalidInput::field('firstCommitAuthoredAt', 'Must be an ISO 8601 time with its offset, for example 2026-10-02T09:12:40+10:30, or none.');
+        }
+
+        return $authoredAt->setTimezone(new \DateTimeZone('UTC'));
     }
 
     /**

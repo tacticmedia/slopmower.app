@@ -23,7 +23,7 @@ use Mcp\Schema\ToolAnnotations;
 #[McpTool(
     name: 'list_issues',
     title: 'List issues',
-    description: 'List the issues of one project as summaries. By default in the order of the user: the bugs first, then by rank, and without status only the open issues. claim names the session that holds an issue, and waitingFor the party with the next step.',
+    description: 'List the issues of one project as summaries. By default in the order of the user: the bugs first, then by rank, and without status only the open issues. claim names the session that holds an issue, and waitingFor the party with the next step. commitsBeforeApproval marks an issue whose first commit came before its plan approval.',
     annotations: new ToolAnnotations(readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false),
     outputSchema: BundledSchemas::ISSUE_PAGE,
 )]

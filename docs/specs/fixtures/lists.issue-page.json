@@ -30,7 +30,8 @@
       },
       "waitingFor": "assignee",
       "updatedAt": "2026-10-02T09:20:05Z",
-      "lastActivityAt": "2026-10-02T09:20:05Z"
+      "lastActivityAt": "2026-10-02T09:20:05Z",
+      "commitsBeforeApproval": null
     },
     {
       "key": "BILL-13",
@@ -51,7 +52,8 @@
       },
       "waitingFor": "requester",
       "updatedAt": "2026-10-02T09:04:18Z",
-      "lastActivityAt": null
+      "lastActivityAt": null,
+      "commitsBeforeApproval": null
     },
     {
       "key": "BILL-9",
@@ -72,7 +74,8 @@
       },
       "waitingFor": null,
       "updatedAt": "2026-10-02T09:03:30Z",
-      "lastActivityAt": "2026-10-02T09:03:30Z"
+      "lastActivityAt": "2026-10-02T09:03:30Z",
+      "commitsBeforeApproval": null
     }
   ],
   "nextCursor": null

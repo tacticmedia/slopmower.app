@@ -110,9 +110,11 @@ final class IssueQuery
         }
 
         $filters = ['project' => $projectKey, 'sort' => $sort->value, 'status' => $status?->value, 'category' => $category?->value, 'waitingForKind' => $waitingForKind?->value] + $activityFilters;
+        // Each query of summaries joins the plan approval, so commitsBeforeApproval needs no query per issue.
         $builder = $this->entityManager->createQueryBuilder()
-            ->select('issue')
+            ->select('issue', 'approval')
             ->from(Issue::class, 'issue')
+            ->leftJoin('issue.planApproval', 'approval')
             ->where('issue.project = :project')
             ->setParameter('project', $this->project($projectKey)->getId(), ProjectId::class)
             ->setMaxResults($limit + 1);
@@ -283,9 +285,10 @@ final class IssueQuery
         sort($labelValues);
         $filters = ['project' => $projectKey, 'issue' => $issue?->toString(), 'label' => [] === $labelValues ? null : implode(',', $labelValues), 'since' => $since?->toString(), 'bodies' => $bodies];
         $builder = $this->entityManager->createQueryBuilder()
-            ->select('entry', 'issue')
+            ->select('entry', 'issue', 'approval')
             ->from(IssueEntry::class, 'entry')
             ->join('entry.issue', 'issue')
+            ->leftJoin('issue.planApproval', 'approval')
             ->where('issue.project = :project')
             ->andWhere('entry.kind = :kind')
             ->andWhere('NOT EXISTS (SELECT newer.id FROM '.IssueEntry::class.' newer WHERE newer.replaces = entry)')
@@ -340,8 +343,9 @@ final class IssueQuery
         if (null === $cursor) {
             /** @var list<Issue> $inWork */
             $inWork = $this->entityManager->createQueryBuilder()
-                ->select('issue')
+                ->select('issue', 'approval')
                 ->from(Issue::class, 'issue')
+                ->leftJoin('issue.planApproval', 'approval')
                 ->where('issue.project = :project')
                 ->andWhere('issue.status IN (:inWork)')
                 ->setParameter('project', $project->getId(), ProjectId::class)
@@ -362,9 +366,10 @@ final class IssueQuery
         }
 
         $builder = $this->entityManager->createQueryBuilder()
-            ->select('entry', 'issue')
+            ->select('entry', 'issue', 'approval')
             ->from(IssueEntry::class, 'entry')
             ->join('entry.issue', 'issue')
+            ->leftJoin('issue.planApproval', 'approval')
             ->where('issue.project = :project')
             ->andWhere('entry.seq > :after')
             ->andWhere('entry.seq <= :newest')
@@ -666,10 +671,12 @@ final class IssueQuery
     {
         /** @var list<IssueLink> $links */
         $links = $this->entityManager->createQueryBuilder()
-            ->select('link', 'source', 'target')
+            ->select('link', 'source', 'target', 'sourceApproval', 'targetApproval')
             ->from(IssueLink::class, 'link')
             ->join('link.issue', 'source')
             ->join('link.target', 'target')
+            ->leftJoin('source.planApproval', 'sourceApproval')
+            ->leftJoin('target.planApproval', 'targetApproval')
             ->where('link.issue = :issue OR link.target = :issue')
             ->setParameter('issue', $issue->getId(), IssueId::class)
             ->orderBy('link.createdAt')
